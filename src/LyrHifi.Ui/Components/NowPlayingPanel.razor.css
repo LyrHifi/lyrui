@@ -11,7 +11,7 @@
 /* A square cover, centred; grey while there is no image. */
 .cover-area { display: grid; container-type: size; contain-intrinsic-block-size: 100cqw; place-items: center; }
 .cover { width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: hidden; background: var(--colorNeutralBackground3); border-radius: var(--borderRadiusMedium); box-shadow: var(--shadow4); }
-.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover ::deep img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lines { min-width: 0; }
 .lines h2 { margin: 0; overflow-wrap: anywhere; font-size: var(--fontSizeBase500); line-height: var(--lineHeightBase500); }
 .lines p { margin: 0; overflow-wrap: anywhere; }

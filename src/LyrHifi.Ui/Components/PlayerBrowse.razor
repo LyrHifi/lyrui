@@ -427,14 +427,7 @@
         @<div class="level-header detail-header">
             <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
             <span class="detail-image">
-                @if (imageKey is not null)
-                {
-                    <img src="@PlayerApi.ImageUrl(imageKey, ImageSize.List)" alt="" />
-                }
-                else
-                {
-                    <FluentIcon Value="@icon" Color="Color.Primary" />
-                }
+                <ServerImage ImageKey="@imageKey"><FluentIcon Value="@icon" Color="Color.Primary" /></ServerImage>
             </span>
             <div class="level-titles">
                 <h3 class="level-title">@title</h3>

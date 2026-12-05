@@ -1,4 +1,3 @@
-@inject IPlayerControlApi PlayerApi
 
 @*
     A row of music: the image or the number, the title with a line under it, a value, the actions of the row and, for a row that
@@ -14,14 +13,12 @@
     else if (ImageKey is not null || ImageSlot)
     {
         <span class="thumb">
-            @if (ImageKey is { } image)
-            {
-                <img src="@PlayerApi.ImageUrl(image, ImageSize.List)" alt="" loading="lazy" />
-            }
-            else if (Icon is not null)
-            {
-                <FluentIcon Value="@Icon" Color="Color.Primary" />
-            }
+            <ServerImage ImageKey="@ImageKey" Lazy>
+                @if (Icon is not null)
+                {
+                    <FluentIcon Value="@Icon" Color="Color.Primary" />
+                }
+            </ServerImage>
         </span>
     }
     <span class="lines">

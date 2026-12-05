@@ -1,0 +1,35 @@
+@inject IPlayerControlApi PlayerApi
+
+@*
+    An image of the server by its key. An image the server does not give, such as one its music server no longer has,
+    leaves its place to the content in its place, as an item without an image.
+*@
+@if (ImageKey is { } key && key != failedKey)
+{
+    <img src="@PlayerApi.ImageUrl(key, Size)" alt="" loading="@(Lazy ? "lazy" : null)" @onerror="@(() => failedKey = key)" />
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>The image the server last failed to give.</summary>
+    private string? failedKey;
+
+    /// <summary>The key of the image, for <see cref="IPlayerControlApi.ImageUrl"/>.</summary>
+    [Parameter]
+    public string? ImageKey { get; set; }
+
+    /// <summary>The size of the image.</summary>
+    [Parameter]
+    public ImageSize Size { get; set; } = ImageSize.List;
+
+    /// <summary>The image loads when it comes near the view.</summary>
+    [Parameter]
+    public bool Lazy { get; set; }
+
+    /// <summary>What stands in the place of the image without one.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -14,10 +14,7 @@
 <section class="panel now-playing" aria-label="@L["player.nowPlaying"]">
     <div class="cover-area">
         <div class="cover">
-            @if (Track?.ImageKey is { } image)
-            {
-                <img src="@PlayerApi.ImageUrl(image, ImageSize.NowPlaying)" alt="" />
-            }
+            <ServerImage ImageKey="@Track?.ImageKey" Size="ImageSize.NowPlaying" />
         </div>
     </div>
     @if (Track is { } track)

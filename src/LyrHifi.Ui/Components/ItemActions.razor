@@ -9,7 +9,9 @@
         <IconButton Icon="@PlayIcon" Label="@L["player.actions.play_now"]" AccessibleName="@L["player.playNowNamed", Title]" Disabled="@Disabled"
                     OnClick="@(() => OnAction.InvokeAsync(ItemAction.PlayNow))" />
     </span>
-    <FluentButton Id="@menuId" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly IconStart="@MoreIcon"
+    @* With Play now only, the menu holds nothing on a wide screen, where Play now stands beside the item. *@
+    <FluentButton Id="@menuId" Class="@(Queues || StartsRadio || OnRename.HasDelegate || OnDelete.HasDelegate ? null : "narrow-only")"
+                  Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly IconStart="@MoreIcon"
                   title="@L["player.actions"]" aria-label="@L["player.actionsNamed", Title]" Disabled="@Disabled" />
     <FluentMenu Trigger="@menuId">
         <FluentMenuList>
