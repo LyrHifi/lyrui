@@ -146,6 +146,27 @@ public sealed partial class Formats(IStringLocalizer<Strings> localizer)
         return $"{time.ToString(dayMonth, CultureInfo.CurrentCulture)} {clock}";
     }
 
+    /// <summary>A volume level in dB with one decimal, <c>-∞ dB</c> for silence.</summary>
+    /// <param name="level">The level, <see langword="null"/> for silence.</param>
+    /// <returns>The label.</returns>
+    public string LevelLabel(double? level) =>
+        (level is { } db ? NumberLabel(db, 1) : CultureInfo.CurrentCulture.NumberFormat.NegativeInfinitySymbol) + " dB";
+
+    /// <summary>The parts of a line that have a text, joined by a middle dot: <c>Mira Volante · Northern Lights</c>.</summary>
+    /// <param name="parts">The parts, in order; blank ones are left out.</param>
+    /// <returns>The line.</returns>
+    public static string JoinedParts(params IEnumerable<string?> parts) =>
+        string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
+
+    /// <summary>A time within a track, or the duration of one: <c>4:52</c>, <c>1:02:07</c>.</summary>
+    /// <param name="seconds">The seconds.</param>
+    /// <returns>The label.</returns>
+    public static string TrackTimeLabel(double seconds)
+    {
+        var time = TimeSpan.FromSeconds(Math.Floor(Math.Max(0, seconds)));
+        return time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>
     /// A count in the short compact notation of the language in use, at three significant digits: <c>1.23K</c>,
     /// <c>12,3 Mln</c>.

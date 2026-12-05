@@ -1,0 +1,242 @@
+@inject IPlayerControlApi PlayerApi
+@inject Toasts Toasts
+
+@*
+    The queue of the followed player, read a page at a time and again whenever its version changes. Choosing a row
+    plays the queue from it. With an editable queue the rows move by their handles and go with their bin, and the queue
+    is saved as a playlist or cleared.
+*@
+<section class="panel queue" aria-labelledby="@titleId">
+    <div class="queue-header">
+        <div>
+            <h2 id="@titleId">@L["player.queue"]</h2>
+            @if (Queue is { Count: > 0 } summary)
+            {
+                var tracks = L[summary.Count == 1 ? "player.tracks.one" : "player.tracks.other", Formats.NumberLabel(summary.Count)].Value;
+                var remaining = summary.RemainingSeconds ?? 0;
+                var minutes = (int)Math.Round(remaining / 60);
+                var left = remaining < 60 ? Formats.TrackTimeLabel(remaining)
+                    : minutes >= 60 ? L["player.hoursMinutes", minutes / 60, minutes % 60].Value
+                    : L["player.minutes", minutes].Value;
+                <p class="muted">@(summary.RemainingSeconds is null ? tracks : L["player.queueSummary", tracks, left])</p>
+            }
+        </div>
+        @if (Control.EditableQueue)
+        {
+            <div class="section-tools">
+                <IconButton Icon="@SaveIcon" Label="@L["player.saveQueue"]" Disabled="@(Disabled || Queue is not { Count: > 0 })" OnClick="@(() => saveDialog!.ShowAsync(string.Empty))" />
+                <IconButton Icon="@DeleteIcon" Label="@L["player.clearQueue"]" Danger Disabled="@(Disabled || Queue is not { Count: > 0 })" OnClick="@(() => clearDialog!.ShowAsync())" />
+            </div>
+        }
+    </div>
+    @if (Queue is { Count: 0 })
+    {
+        <p class="queue-empty">@L["player.queueEmpty"]</p>
+    }
+    else if (Queue is not null)
+    {
+        <div class="queue-rows">
+            <PagedList @key="PlayerId" @ref="list" TItem="QueueItem" LoadPage="LoadAsync" AriaLabel="@L["player.queue"]"
+                       Reorderable="@Control.EditableQueue" Disabled="@Disabled"
+                       OnMove="@(move => MoveAsync(move.From, move.To))">
+                <RowTemplate>
+                    <MediaRow Title="@context.Item.Line1"
+                              Subtitle="@Formats.JoinedParts(context.Item.Line2, context.Item.Line3)"
+                              ImageKey="@context.Item.ImageKey"
+                              ImageSlot
+                              Value="@(context.Item.Duration is { } duration ? Formats.TrackTimeLabel(duration) : null)"
+                              Current="@(context.Index == current)"
+                              Disabled="@Disabled"
+                              OnClick="@(() => PlayFromAsync(context.Item))">
+                        <Actions>
+                            @if (Control.EditableQueue)
+                            {
+                                <IconButton Icon="@DeleteIcon" Label="@L["player.remove"]" AccessibleName="@L["player.removeNamed", context.Item.Line1]" Danger Disabled="@Disabled"
+                                            OnClick="@(() => RemoveAsync(context.Index))" />
+                            }
+                        </Actions>
+                    </MediaRow>
+                </RowTemplate>
+            </PagedList>
+        </div>
+    }
+</section>
+
+<NameDialog @ref="saveDialog" Title="@L["player.saveQueueTitle"]" ConfirmLabel="@L["common.save"]" Disabled="@(busy || Disabled)" Confirmed="SaveAsync" />
+
+<ConfirmDialog @ref="clearDialog"
+               Title="@L["player.clearQueueTitle"]"
+               Text="@L[Queue?.Count == 1 ? "player.clearQueueText.one" : "player.clearQueueText.other", Formats.NumberLabel(Queue?.Count ?? 0), PlayerName]"
+               CancelLabel="@L["common.cancel"]"
+               ConfirmLabel="@L["player.clear"]"
+               ConfirmDisabled="@(busy || Disabled)"
+               Danger
+               Confirmed="ClearAsync" />
+
+@code {
+    private static readonly Icon SaveIcon = new Icons.Regular.Size20.Save();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+
+    private readonly string titleId = Identifier.NewId();
+    private PagedList<QueueItem>? list;
+    private NameDialog? saveDialog;
+    private ConfirmDialog? clearDialog;
+    private bool busy;
+
+    /// <summary>The version of the queue the rows shown belong to.</summary>
+    private string? version;
+
+    /// <summary>The index of the current item the server reported last.</summary>
+    private int? reported;
+
+    /// <summary>The index of the current item in the rows shown, which follows the rows moved and removed here.</summary>
+    private int? current;
+
+    /// <summary>The followed player.</summary>
+    [Parameter, EditorRequired]
+    public string PlayerId { get; set; } = string.Empty;
+
+    /// <summary>The name of the followed player.</summary>
+    [Parameter]
+    public string PlayerName { get; set; } = string.Empty;
+
+    /// <summary>The control of the server, with its capabilities.</summary>
+    [Parameter, EditorRequired]
+    public ControlInfo Control { get; set; } = default!;
+
+    /// <summary>The summary of the queue in the last state of the player; <see langword="null"/> before it arrives.</summary>
+    [Parameter]
+    public QueueSummary? Queue { get; set; }
+
+    /// <summary>The controls that change the queue are disabled: the state may be old.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Brings the current track forward, as on a phone where the panels are tabs.</summary>
+    [Parameter]
+    public EventCallback ShowNowPlaying { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Queue is not { Count: > 0 })
+        {
+            // The list goes with the rows.
+            list = null;
+        }
+        if (Queue?.Version != version || Queue?.CurrentIndex != reported)
+        {
+            current = reported = Queue?.CurrentIndex;
+        }
+        if (Queue?.Version != version)
+        {
+            version = Queue?.Version;
+            if (list is not null)
+            {
+                await list.ReloadAsync();
+            }
+        }
+    }
+
+    /// <summary>A page of the queue of the version shown; a page of another version is left out until the state of the player reports it.</summary>
+    private async Task<(List<QueueItem> Items, int Count)?> LoadAsync(int offset, int count, CancellationToken cancellationToken)
+    {
+        var player = PlayerId;
+        try
+        {
+            var page = await PlayerApi.GetQueueAsync(player, offset, count, cancellationToken);
+            return page.Version == version && player == PlayerId ? (page.Items, page.Count) : null;
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["player.queueFailed"], L.ApiErrorMessage(failure, string.Empty));
+            return null;
+        }
+    }
+
+    private async Task PlayFromAsync(QueueItem item)
+    {
+        if (await SendAsync(new PlayerCommand.PlayFromQueue(item.Id)))
+        {
+            await ShowNowPlaying.InvokeAsync();
+        }
+    }
+
+    private Task MoveAsync(int from, int to)
+    {
+        if (current == from)
+        {
+            current = to;
+        }
+        else if (from < current && current <= to)
+        {
+            current--;
+        }
+        else if (to <= current && current < from)
+        {
+            current++;
+        }
+        return SendAsync(new PlayerCommand.MoveInQueue(from, to));
+    }
+
+    private async Task RemoveAsync(int index)
+    {
+        current = index == current ? null : index < current ? current - 1 : current;
+        await list!.RemoveAsync(index);
+        await SendAsync(new PlayerCommand.RemoveFromQueue(index));
+    }
+
+    private async Task SaveAsync(string name)
+    {
+        busy = true;
+        try
+        {
+            if (await SendAsync(new PlayerCommand.SaveQueue(name)))
+            {
+                await saveDialog!.HideAsync();
+                await Toasts.SuccessAsync(L["player.queueSaved", name]);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        busy = true;
+        try
+        {
+            if (await SendAsync(new PlayerCommand.ClearQueue()))
+            {
+                await clearDialog!.HideAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>Sends a command to the player; a refused change of the rows reads them again, with the current item the server reported.</summary>
+    /// <returns>Whether the server took the command.</returns>
+    private async Task<bool> SendAsync(PlayerCommand command)
+    {
+        try
+        {
+            await PlayerApi.SendCommandAsync(PlayerId, command);
+            return true;
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["player.commandFailed"], L.ApiErrorMessage(failure, string.Empty));
+            current = reported;
+            if (list is not null)
+            {
+                await list.ReloadAsync();
+            }
+            return false;
+        }
+    }
+}

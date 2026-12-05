@@ -27,7 +27,11 @@ public enum ControlState
 /// <param name="Id">The id of the player on the server.</param>
 /// <param name="Name">The name of the player.</param>
 /// <param name="Playing">Whether the player plays.</param>
-public sealed record PlayerEntry(string Id, string Name, bool Playing);
+/// <param name="LyrDspPlayerId">
+/// The id of the LyrDSP player this player of the server is, the <see cref="PlayerStatus.Id"/> of the player;
+/// <see langword="null"/> for the other players of the server.
+/// </param>
+public sealed record PlayerEntry(string Id, string Name, bool Playing, string? LyrDspPlayerId);
 
 /// <summary>The players of the server with their revision, as the live channel sends them.</summary>
 /// <param name="Players">The players.</param>
@@ -135,22 +139,19 @@ public enum RadioState
     Unavailable,
 }
 
-/// <summary>The volume of a player.</summary>
+/// <summary>The volume of a player, in dB.</summary>
 /// <param name="Kind">Absolute on a scale, by steps only, or fixed.</param>
-/// <param name="Value">The volume on the scale, with <see cref="VolumeKind.Absolute"/>.</param>
-/// <param name="Min">The bottom of the scale, with <see cref="VolumeKind.Absolute"/>.</param>
-/// <param name="Max">The top of the scale, with <see cref="VolumeKind.Absolute"/>.</param>
-/// <param name="Step">The step of the scale, with <see cref="VolumeKind.Absolute"/>.</param>
-/// <param name="Decibels">Whether the scale is in dB rather than a plain number.</param>
+/// <param name="Value">
+/// The level in dB, one of <paramref name="Scale"/>, with <see cref="VolumeKind.Absolute"/>; <see langword="null"/> is
+/// silence.
+/// </param>
+/// <param name="Scale">
+/// The levels in dB the volume takes, from the lowest position of the control of the server to the highest, with
+/// <see cref="VolumeKind.Absolute"/>; <see langword="null"/> is silence. Each level appears once, so a slider moves
+/// over their positions.
+/// </param>
 /// <param name="Muted">Whether the player is muted.</param>
-public sealed record PlayerVolume(
-    VolumeKind Kind,
-    double? Value,
-    double? Min,
-    double? Max,
-    double? Step,
-    bool Decibels,
-    bool Muted);
+public sealed record PlayerVolume(VolumeKind Kind, double? Value, List<double?>? Scale, bool Muted);
 
 /// <summary>How the volume of a player changes.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<VolumeKind>))]
@@ -282,8 +283,8 @@ public abstract record PlayerCommand
     public sealed record SetRadio(bool On) : PlayerCommand;
 
     /// <summary>Sets the volume, for <see cref="VolumeKind.Absolute"/>.</summary>
-    /// <param name="Value">The volume on the scale of the player.</param>
-    public sealed record SetVolume(double Value) : PlayerCommand;
+    /// <param name="Value">The level in dB, one of <see cref="PlayerVolume.Scale"/>; <see langword="null"/> is silence.</param>
+    public sealed record SetVolume(double? Value) : PlayerCommand;
 
     /// <summary>Changes the volume by steps.</summary>
     /// <param name="Steps">The steps, positive up and negative down.</param>

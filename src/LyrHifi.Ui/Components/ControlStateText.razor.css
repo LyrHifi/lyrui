@@ -1,0 +1,2 @@
+.control-state { display: inline-flex; align-items: center; gap: var(--spacingHorizontalS); min-width: 0; }
+.control-state.large { flex-direction: column; justify-content: center; width: 100%; padding: var(--spacingVerticalXXL) var(--spacingHorizontalL); font-weight: var(--fontWeightSemibold); text-align: center; }

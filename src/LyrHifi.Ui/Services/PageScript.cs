@@ -58,6 +58,30 @@ public sealed class PageScript(IJSRuntime js) : IAsyncDisposable
     /// <returns>A task that completes when the list scrolled.</returns>
     public async Task RevealChildAsync(ElementReference list, int index) => await (await ModuleAsync()).InvokeVoidAsync("revealChild", list, index);
 
+    /// <summary>
+    /// Sends the events of a pressed pointer to an element until the pointer is released, wherever it moves, so that the
+    /// element sees its release.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="pointerId">The pointer, as <see cref="Microsoft.AspNetCore.Components.Web.PointerEventArgs.PointerId"/> gives it.</param>
+    /// <returns>A task that completes when the element captures the pointer.</returns>
+    public async Task CapturePointerAsync(ElementReference element, long pointerId) =>
+        await (await ModuleAsync()).InvokeVoidAsync("capturePointer", element, pointerId);
+
+    /// <summary>
+    /// Lets the rows of a list be reordered by their handles, by pointer and by the arrow keys: each row carries
+    /// <c>data-index</c>, its handle <c>data-drag-handle</c>, and the list the number of rows in <c>data-count</c>. A
+    /// move calls <c>MoveAsync(from, to)</c> of <paramref name="target"/>, <c>to</c> being the position of the row once
+    /// moved.
+    /// </summary>
+    /// <typeparam name="T">The type of the object that takes the moves.</typeparam>
+    /// <param name="list">The list.</param>
+    /// <param name="target">The object that takes the moves.</param>
+    /// <returns>The reordering; disposing it stops it.</returns>
+    public async Task<IJSObjectReference> ReorderRowsAsync<T>(ElementReference list, DotNetObjectReference<T> target)
+        where T : class =>
+        await (await ModuleAsync()).InvokeAsync<IJSObjectReference>("reorderRows", list, target);
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {

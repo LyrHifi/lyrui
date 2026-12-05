@@ -42,7 +42,8 @@
     font-weight: var(--fontWeightRegular);
     border-radius: 0;
   }
-  .main-nav ::deep .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* A label that does not fit goes on a second line, a long word hyphenated in the language of the page. */
+  .main-nav ::deep .nav-item span { display: -webkit-box; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; hyphens: auto; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .main-nav ::deep svg { width: 24px; height: 24px; }
   .main-nav ::deep .nav-item.active { font-weight: var(--fontWeightSemibold); background: none; }
 }

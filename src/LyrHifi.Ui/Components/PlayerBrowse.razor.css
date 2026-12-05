@@ -1,0 +1,20 @@
+.browse { display: grid; gap: var(--spacingVerticalS); align-content: start; }
+.level-header { display: flex; align-items: center; gap: var(--spacingHorizontalXS); min-width: 0; }
+.level-titles { flex: 1 1 auto; min-width: 0; }
+.level-titles h3 { margin: 0; overflow-wrap: anywhere; font-size: var(--fontSizeBase400); line-height: var(--lineHeightBase400); }
+.count { flex: none; }
+.root-row { border-bottom: 1px solid var(--colorNeutralStroke2); }
+.root-row:last-child { border-bottom: 0; }
+/* A heading among the items, as the kinds of a search. */
+.header-row { flex: 1 1 auto; margin: 0; padding: var(--spacingVerticalM) var(--spacingHorizontalXS) var(--spacingVerticalXS); color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); font-weight: var(--fontWeightSemibold); }
+.rows ::deep .paged-row:has(> .header-row) { min-height: 0; }
+.input-row { display: flex; flex: 1 1 auto; align-items: center; gap: var(--spacingHorizontalS); min-width: 0; padding-block: var(--spacingVerticalS); }
+.input-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--colorNeutralBackground3); border-radius: var(--borderRadiusSmall); }
+.input-row ::deep fluent-text-input { flex: 1 1 auto; }
+/* Play now stands beside an item on a wide screen and in its menu on a narrow one. */
+@media (min-width: 1024px) {
+  .browse ::deep .narrow-only { display: none; }
+}
+@media (max-width: 1023px) {
+  .browse ::deep .wide-only { display: none; }
+}

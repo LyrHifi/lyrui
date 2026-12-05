@@ -1,0 +1,175 @@
+@implements IDisposable
+@inject Toasts Toasts
+
+@*
+    The volume of a player: mute, and for an absolute volume a slider over the positions of the scale of the server with
+    the level in dB, grey while muted. A fixed volume shows nothing. While the slider moves, the levels go to the server one at a time,
+    the latest waiting one in place of the others, and the position moved to stays until the server reports it.
+*@
+@if (Volume.Volume is { Kind: not VolumeKind.Fixed } volume)
+{
+    <div class="player-volume">
+        <ToggleIconButton Icon="@(volume.Muted ? MutedIcon : SpeakerIcon)"
+                          Label="@(volume.Muted ? L["player.unmute"] : L["player.mute"])"
+                          AccessibleName="@L["player.mute"]"
+                          Pressed="@volume.Muted"
+                          Disabled="@Disabled"
+                          OnClick="@(() => MuteAsync(!volume.Muted))" />
+        @if (volume is { Kind: VolumeKind.Absolute, Scale: { Count: > 1 } scale })
+        {
+            // The position moved to while the server has not reported it, otherwise the one of the level it reports.
+            var position = held is { } moved && moved < scale.Count ? moved : Math.Max(0, scale.IndexOf(volume.Value));
+            <FluentSlider TValue="int"
+                          Class="@(volume.Muted ? "volume-slider plain silenced" : "volume-slider plain")"
+                          Min="0"
+                          Max="@(scale.Count - 1)"
+                          Step="1"
+                          Immediate
+                          ImmediateDelay="50"
+                          AriaLabel="@L["player.volume"]"
+                          aria-valuetext="@Formats.LevelLabel(scale[position])"
+                          Disabled="@Disabled"
+                          Value="@position"
+                          ValueChanged="MoveAsync" />
+            <span class="level">@Formats.LevelLabel(scale[position])</span>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>How long a position moved to stays without the server reporting it.</summary>
+    private static readonly TimeSpan Hold = TimeSpan.FromSeconds(2);
+
+    private static readonly Icon SpeakerIcon = new Icons.Regular.Size20.Speaker2();
+    private static readonly Icon MutedIcon = new Icons.Regular.Size20.SpeakerMute();
+
+    private readonly CancellationTokenSource closing = new();
+    private IPlayerVolume? shown;
+
+    /// <summary>
+    /// The position moved to, on the scale of <see cref="heldOn"/>, until the server reports it, <see cref="Hold"/>
+    /// passes or the scale changes.
+    /// </summary>
+    private int? held;
+    private IReadOnlyList<double?> heldOn = [];
+    private DateTime heldAt;
+
+    /// <summary>The level waiting to be sent, while another one is on its way.</summary>
+    private (double? Level, bool Set) waiting;
+    private bool sending;
+
+    /// <summary>The volume of the player.</summary>
+    [Parameter, EditorRequired]
+    public IPlayerVolume Volume { get; set; } = default!;
+
+    /// <summary>The volume cannot be changed now.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(shown, Volume))
+        {
+            if (shown is not null)
+            {
+                shown.Changed -= OnChanged;
+            }
+            shown = Volume;
+            shown.Changed += OnChanged;
+            (held, waiting) = (null, default);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (shown is not null)
+        {
+            shown.Changed -= OnChanged;
+        }
+        closing.Cancel();
+    }
+
+    /// <summary>
+    /// The position moved to goes once the server reports it, after the last level sent, or once the scale changes, its
+    /// positions then being others; the level waiting goes with the scale too.
+    /// </summary>
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (held is { } position
+            && (Volume.Volume?.Scale is not { } scale
+                || !scale.SequenceEqual(heldOn)
+                || !sending && scale.IndexOf(Volume.Volume.Value) == position))
+        {
+            (held, waiting) = (null, default);
+        }
+        StateHasChanged();
+    });
+
+    private async Task MoveAsync(int position)
+    {
+        if (Volume.Volume?.Scale is not { } scale || position < 0 || position >= scale.Count)
+        {
+            return;
+        }
+        (held, heldOn, heldAt, waiting) = (position, scale, DateTime.UtcNow, (scale[position], true));
+        if (sending)
+        {
+            return;
+        }
+        sending = true;
+        try
+        {
+            while (waiting is (var next, true))
+            {
+                waiting = default;
+                await Volume.SetLevelAsync(next, closing.Token);
+                heldAt = DateTime.UtcNow;
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            (held, waiting) = (null, default);
+            await Toasts.ErrorAsync(L["player.volumeFailed"], L.ApiErrorMessage(failure, string.Empty));
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            sending = false;
+        }
+        // The position comes back to what the server reports when it does not report the one moved to.
+        try
+        {
+            await Task.Delay(Hold, closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (!sending && DateTime.UtcNow - heldAt >= Hold)
+        {
+            held = null;
+        }
+    }
+
+    private async Task MuteAsync(bool muted)
+    {
+        try
+        {
+            await Volume.SetMutedAsync(muted, closing.Token);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["player.volumeFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+        catch (OperationCanceledException)
+        {
+            // The page closed.
+        }
+    }
+}

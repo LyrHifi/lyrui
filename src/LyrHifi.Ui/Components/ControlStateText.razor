@@ -1,0 +1,29 @@
+@* The state of the control of the server, an icon and its text, beside the choice of the control and in place of the Player page; nothing without a control. *@
+@if (State != ControlState.None)
+{
+    <span class="control-state @(Large ? "large" : null)" role="status">
+        <FluentIcon Value="@Mark.Icon" Color="@Mark.Color" />
+        <span>@L["control.state." + Models.Json.SnakeCaseEnumConverter<ControlState>.Name(State)]</span>
+    </span>
+}
+
+@code {
+    /// <summary>The state.</summary>
+    [Parameter]
+    public ControlState State { get; set; }
+
+    /// <summary>Shown alone, centred under a larger icon, in place of a page.</summary>
+    [Parameter]
+    public bool Large { get; set; }
+
+    /// <summary>The icon of the state: a check when connected, a warning while waiting for the user, an error otherwise.</summary>
+    private (Icon Icon, Color Color) Mark => (State, Large) switch
+    {
+        (ControlState.Connected, false) => (new Icons.Filled.Size20.CheckmarkCircle(), Color.Success),
+        (ControlState.Connected, true) => (new Icons.Filled.Size24.CheckmarkCircle(), Color.Success),
+        (ControlState.AwaitingAuthorization, false) => (new Icons.Filled.Size20.Warning(), Color.Warning),
+        (ControlState.AwaitingAuthorization, true) => (new Icons.Filled.Size24.Warning(), Color.Warning),
+        (_, false) => (new Icons.Filled.Size20.ErrorCircle(), Color.Error),
+        _ => (new Icons.Filled.Size24.ErrorCircle(), Color.Error),
+    };
+}

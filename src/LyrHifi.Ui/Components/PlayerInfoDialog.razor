@@ -24,7 +24,7 @@
                         <dl class="facts aligned">
                             @Fact(L["playerInfo.name"], p.Name)
                             @Fact(L["playerInfo.id"], p.Id)
-                            @Fact(L["playerInfo.version"], string.Join(" · ", new[] { p.Info.Version.Version, p.Info.Version.Commit, p.Info.Version.BuildDate }.Where(part => !string.IsNullOrEmpty(part))))
+                            @Fact(L["playerInfo.version"], Formats.JoinedParts(p.Info.Version.Version, p.Info.Version.Commit, p.Info.Version.BuildDate))
                             @Fact(L["playerInfo.system"], $"{p.Info.Platform.OsVersion ?? p.Info.Platform.Os} · {p.Info.Platform.Arch}")
                             @Fact(L["playerInfo.host"], p.Info.Platform.HostName ?? none)
                             @Fact(L["playerInfo.addresses"], p.Addresses.Audio is { Length: > 0 } audio && audio != p.Addresses.Control ? L["playerInfo.addressValue", p.Addresses.Control, audio] : p.Addresses.Control)

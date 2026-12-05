@@ -1,0 +1,4 @@
+.queue-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacingHorizontalS); margin-bottom: var(--spacingVerticalS); }
+.queue-header h2 { margin: 0; }
+/* An empty queue reads as the empty rows of the tables. */
+.queue-empty { margin: 0; padding: var(--spacingVerticalS) 0; color: var(--colorNeutralForeground3); border-top: 1px solid var(--colorNeutralStroke2); }

@@ -1,5 +1,8 @@
-.address-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--spacingVerticalS) var(--spacingHorizontalS); }
+.address-row, .choice-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--spacingVerticalS) var(--spacingHorizontalS); }
 .address-row ::deep fluent-field { flex: 1 1 14rem; max-width: 25rem; }
+/* A select as wide as a short field, the state of the control beside it on the line of the control. */
+.choice-row ::deep fluent-field { flex: 0 1 12rem; }
+.choice-row ::deep .control-state { min-height: 32px; }
 @media (max-width: 640px) {
-  .address-row ::deep fluent-field { flex-basis: 100%; max-width: none; }
+  .address-row ::deep fluent-field, .choice-row ::deep fluent-field { flex-basis: 100%; max-width: none; }
 }

@@ -1,0 +1,54 @@
+@* Asks a name before an action, as saving or renaming: the action can be taken once the name is not blank. *@
+<FluentDialog @ref="dialog" Class="confirm-dialog" aria-labelledby="@titleId">
+    <form @onsubmit="SubmitAsync" novalidate>
+        <FluentDialogBody>
+            <TitleTemplate><h2 id="@titleId">@Title</h2></TitleTemplate>
+            <ChildContent>
+                <FluentTextInput Label="@L["player.name"]" Name="name" MaxLength="255" Autofocus Immediate @bind-Value="name" />
+            </ChildContent>
+            <ActionTemplate>
+                <FluentButton Type="ButtonType.Button" OnClick="HideAsync">@L["common.cancel"]</FluentButton>
+                <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(Disabled || string.IsNullOrWhiteSpace(name))">@ConfirmLabel</FluentButton>
+            </ActionTemplate>
+        </FluentDialogBody>
+    </form>
+</FluentDialog>
+
+@code {
+    private readonly string titleId = Identifier.NewId();
+    private FluentDialog? dialog;
+    private string? name;
+
+    /// <summary>What the name is for.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>The label of the button that takes the action.</summary>
+    [Parameter, EditorRequired]
+    public string ConfirmLabel { get; set; } = string.Empty;
+
+    /// <summary>The action cannot be taken, as while it runs.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Takes the name, without its surrounding blanks; the caller closes the dialog when its action ends.</summary>
+    [Parameter]
+    public EventCallback<string> Confirmed { get; set; }
+
+    /// <summary>Opens the dialog.</summary>
+    /// <param name="initial">The name the field starts with.</param>
+    /// <returns>A task that completes when the dialog is open.</returns>
+    public Task ShowAsync(string initial)
+    {
+        name = initial;
+        StateHasChanged();
+        return dialog!.ShowAsync();
+    }
+
+    /// <summary>Closes the dialog.</summary>
+    /// <returns>A task that completes when the dialog is closed.</returns>
+    public Task HideAsync() => dialog!.HideAsync();
+
+    private Task SubmitAsync() =>
+        Disabled || string.IsNullOrWhiteSpace(name) ? Task.CompletedTask : Confirmed.InvokeAsync(name.Trim());
+}

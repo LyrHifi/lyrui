@@ -4,8 +4,22 @@
 @inject LiveState Live
 @inject Toasts Toasts
 
-@* The address of the music source, its reachability check, the web interface of LMS, which a server may lack, and their saving. *@
+@*
+    The connector to the music server: its kind, the address of the server with its reachability check, the control of
+    the server among those the connector takes, with the state of the saved one beside it, and their saving.
+*@
 <form class="stack" @onsubmit="SaveAsync" novalidate>
+    <div class="choice-row">
+        <FluentSelect TOption="Choice"
+                      TValue="string"
+                      Label="@L["source.connector"]"
+                      Name="connector"
+                      Items="connectors"
+                      OptionValue="@(choice => choice.Value)"
+                      OptionText="@(choice => choice.Label)"
+                      @bind-Value="connector"
+                      @bind-Value:after="EditedAsync" />
+    </div>
     <div class="address-row">
         <FluentTextInput LabelTemplate="@AddressLabel"
                          Name="sourceAddress"
@@ -19,8 +33,25 @@
             @(checking ? L["common.checking"] : L["common.check"])
         </FluentButton>
     </div>
-    <FluentSwitch LabelTemplate="@WebEnabledLabel" LabelPosition="LabelPosition.After" Name="webEnabled" @bind-Value="webEnabled" @bind-Value:after="EditedAsync" />
-    @if (webEnabled)
+    @if (controls.Count > 1)
+    {
+        <div class="choice-row">
+            <FluentSelect TOption="Choice"
+                          TValue="string"
+                          LabelTemplate="@ControlLabel"
+                          Name="control"
+                          Items="controls"
+                          OptionValue="@(choice => choice.Value)"
+                          OptionText="@(choice => choice.Label)"
+                          @bind-Value="control"
+                          @bind-Value:after="EditedAsync" />
+            @if (control == SavedControl)
+            {
+                <ControlStateText State="@(Live.Snapshot?.Control ?? ControlState.None)" />
+            }
+        </div>
+    }
+    @if (control == LmsValue)
     {
         <div class="form-grid">
             <FluentNumberInput TValue="int?"
@@ -49,6 +80,28 @@
                              @bind-Value:after="EditedAsync" />
         </div>
     }
+    else if (control == RoonValue)
+    {
+        <div class="form-grid">
+            <FluentTextInput LabelTemplate="@RoonHostLabel"
+                             Name="roonHost"
+                             AutoComplete="off"
+                             Spellcheck="false"
+                             Placeholder="@SocketAddressConverter.Parse(address.Trim())?.Address.ToString()"
+                             Immediate
+                             @bind-Value="roonHost"
+                             @bind-Value:after="EditedAsync" />
+            <FluentNumberInput TValue="int?"
+                               Label="@L["source.roonPort"]"
+                               Name="roonPort"
+                               Min="1"
+                               Max="65535"
+                               Step="1"
+                               Immediate
+                               @bind-Value="roonPort"
+                               @bind-Value:after="EditedAsync" />
+        </div>
+    }
     <div class="actions">
         <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(saving || !Dirty || Live.Stale)">
             @(saving ? L["common.saving"] : L["common.save"])
@@ -61,13 +114,37 @@
 </form>
 
 @code {
+    /// <summary>The choice of no control.</summary>
+    private const string NoneValue = "none";
+
+    /// <summary>The choice of the LMS control.</summary>
+    private const string LmsValue = "lms";
+
+    /// <summary>The choice of the Roon control.</summary>
+    private const string RoonValue = "roon";
+
+    /// <summary>The port of the web interface of LMS a new LMS control starts with.</summary>
+    private const int LmsPort = 9000;
+
+    /// <summary>The port of the extension API of Roon a new Roon control starts with.</summary>
+    private const int RoonPort = 9330;
+
+    /// <summary>A choice of a select: its value and its text.</summary>
+    private sealed record Choice(string Value, string Label);
+
+    private SystemInfo? system;
     private RuntimeSettings? settings;
     private RuntimeSettings? liveSettings;
+    private IReadOnlyList<Choice> connectors = [];
+    private IReadOnlyList<Choice> controls = [];
+    private string connector = string.Empty;
     private string address = string.Empty;
-    private bool webEnabled = true;
-    private int? webPort = 9000;
+    private string control = NoneValue;
+    private int? webPort = LmsPort;
     private string username = string.Empty;
     private string password = string.Empty;
+    private string roonHost = string.Empty;
+    private int? roonPort = RoonPort;
     private SourceCheck? result;
     private string checkedAddress = string.Empty;
     private bool checking;
@@ -80,21 +157,34 @@
     public EventCallback<bool> ReadyChanged { get; set; }
 
     private RenderFragment AddressLabel => @<span>@L["source.address"]<InfoHint Text="@(L["source.help"] + " " + L["source.saveHelp"])" /></span>;
-    private RenderFragment WebEnabledLabel => @<span>@L["source.webEnabled"]<InfoHint Text="@L["source.webEnabledHelp"]" /></span>;
+    private RenderFragment ControlLabel => @<span>@L["source.control"]<InfoHint Text="@L["source.controlHelp"]" /></span>;
     private RenderFragment WebPortLabel => @<span>@L["source.webPort"]<InfoHint Text="@L["source.webPortHelp"]" /></span>;
     private RenderFragment UsernameLabel => @<span>@L["source.username"]<InfoHint Text="@L["source.credentialsHelp"]" /></span>;
+    private RenderFragment RoonHostLabel => @<span>@L["source.roonHost"]<InfoHint Text="@L["source.roonHostHelp"]" /></span>;
+
+    /// <summary>The choice of the saved control.</summary>
+    private string SavedControl => settings?.Connector.Control switch
+    {
+        ControlSettings.Lms => LmsValue,
+        ControlSettings.Roon => RoonValue,
+        _ => NoneValue,
+    };
 
     /// <summary>The fields differ from the saved settings.</summary>
     private bool Dirty =>
         settings is not null
-        && (address.Trim() != settings.Connector.ServerAddress.ToString()
-            || webEnabled != (settings.Connector.Control is ControlSettings.Lms)
-            || webPort != StoredLms.Port
-            || username != (StoredLms.Credentials?.Username ?? string.Empty)
-            || password.Length > 0);
+        && (connector != SnakeCaseEnumConverter<ConnectorKind>.Name(settings.Connector.Kind)
+            || address.Trim() != settings.Connector.ServerAddress.ToString()
+            || control != SavedControl
+            || control == LmsValue
+                && (webPort != StoredLms.Port || username != (StoredLms.Credentials?.Username ?? string.Empty) || password.Length > 0)
+            || control == RoonValue && (roonHost.Trim() != (StoredRoon.Host ?? string.Empty) || roonPort != StoredRoon.Port));
 
     /// <summary>The stored LMS control, or the defaults of one when the stored connector has none.</summary>
-    private ControlSettings.Lms StoredLms => settings?.Connector.Control as ControlSettings.Lms ?? new ControlSettings.Lms(9000, null);
+    private ControlSettings.Lms StoredLms => settings?.Connector.Control as ControlSettings.Lms ?? new ControlSettings.Lms(LmsPort, null);
+
+    /// <summary>The stored Roon control, or the defaults of one when the stored connector has none.</summary>
+    private ControlSettings.Roon StoredRoon => settings?.Connector.Control as ControlSettings.Roon ?? new ControlSettings.Roon(null, RoonPort);
 
     /// <summary>The server keeps the stored password: it belongs to the user written.</summary>
     private bool KeepsPassword => username.Length > 0 && username == StoredLms.Credentials?.Username;
@@ -108,6 +198,7 @@
         Live.Changed += OnLiveChanged;
         try
         {
+            system = await Api.GetSystemAsync();
             await AcceptAsync(await Api.GetSettingsAsync(), false);
         }
         catch (Exception failure) when (failure is ApiException or HttpRequestException)
@@ -116,7 +207,7 @@
         }
     }
 
-    /// <summary>Saved settings that arrive by the live state replace the fields not being edited.</summary>
+    /// <summary>Saved settings, and the state of the control, that arrive by the live state replace the fields not being edited.</summary>
     private void OnLiveChanged() => _ = InvokeAsync(async () =>
     {
         var current = Live.Snapshot?.Settings;
@@ -132,7 +223,34 @@
     {
         result = null;
         error = string.Empty;
+        ListChoices();
         return EmitReadyAsync();
+    }
+
+    /// <summary>
+    /// The connectors the server offers, and None with the controls the chosen connector takes; a control saved or
+    /// chosen stays listed.
+    /// </summary>
+    private void ListChoices()
+    {
+        var offered = system?.Connectors ?? [];
+        connectors =
+        [
+            .. offered.Select(entry => SnakeCaseEnumConverter<ConnectorKind>.Name(entry.Kind))
+                .Append(connector)
+                .Where(value => value.Length > 0)
+                .Distinct()
+                .Select(value => new Choice(value, L["source.connectors." + value])),
+        ];
+        var takes = offered.FirstOrDefault(entry => SnakeCaseEnumConverter<ConnectorKind>.Name(entry.Kind) == connector)?.Controls ?? [];
+        controls =
+        [
+            .. takes.Select(kind => SnakeCaseEnumConverter<ControlKind>.Name(kind))
+                .Prepend(NoneValue)
+                .Append(control)
+                .Distinct()
+                .Select(value => new Choice(value, L["source.controls." + value])),
+        ];
     }
 
     private async Task CheckAsync()
@@ -174,43 +292,54 @@
         {
             return;
         }
-        // With the web interface off its hidden fields keep the stored values.
-        var stored = StoredLms;
-        if (!webEnabled)
-        {
-            webPort = stored.Port;
-            username = stored.Credentials?.Username ?? string.Empty;
-            password = string.Empty;
-        }
-        if (webPort is not (>= 1 and <= 65535))
-        {
-            error = L["source.webPortInvalid"];
-            return;
-        }
-        if ((username.Length == 0) != (password.Length == 0 && !KeepsPassword))
-        {
-            error = L["source.credentialsIncomplete"];
-            return;
-        }
         if (SocketAddressConverter.Parse(address.Trim()) is not { } endpoint)
         {
             error = L["source.invalidAddress"];
             return;
         }
+        ControlUpdate? update;
+        switch (control)
+        {
+            case LmsValue:
+                if (webPort is not (>= 1 and <= 65535))
+                {
+                    error = L["source.portInvalid"];
+                    return;
+                }
+                if ((username.Length == 0) != (password.Length == 0 && !KeepsPassword))
+                {
+                    error = L["source.credentialsIncomplete"];
+                    return;
+                }
+                update = new ControlUpdate.Lms(
+                    (ushort)webPort.Value,
+                    username.Length > 0 ? new CredentialsUpdate(username, password.Length > 0 ? password : null) : null);
+                break;
+            case RoonValue:
+                if (roonPort is not (>= 1 and <= 65535))
+                {
+                    error = L["source.portInvalid"];
+                    return;
+                }
+                // An empty host is the host of the server address, shown as the placeholder: it follows the address,
+                // as does that host written as it is.
+                var host = roonHost.Trim();
+                update = new ControlUpdate.Roon(host.Length == 0 || host == endpoint.Address.ToString() ? null : host, (ushort)roonPort.Value);
+                break;
+            default:
+                update = null;
+                break;
+        }
         saving = true;
         error = string.Empty;
-        var credentials = username.Length > 0 ? new CredentialsUpdate(username, password.Length > 0 ? password : null) : null;
         try
         {
-            // The switch maps to the LMS control or none; a control of another kind stays while the switch is off.
             var saved = await Api.UpdateSettingsAsync(new SettingsUpdate(
                 settings.Revision,
                 new ConnectorUpdate(
-                    settings.Connector.Kind,
+                    Enum.GetValues<ConnectorKind>().Single(kind => SnakeCaseEnumConverter<ConnectorKind>.Name(kind) == connector),
                     endpoint,
-                    webEnabled
-                        ? new ControlUpdate.Lms((ushort)webPort.Value, credentials)
-                        : settings.Connector.Control is ControlSettings.Lms ? null : settings.Connector.Unchanged().Control),
+                    update),
                 settings.MaxPipelines,
                 settings.Engine));
             saving = false;
@@ -248,12 +377,16 @@
         settings = saved;
         if (!keepDraft)
         {
+            connector = SnakeCaseEnumConverter<ConnectorKind>.Name(saved.Connector.Kind);
             address = saved.Connector.ServerAddress.ToString();
-            webEnabled = saved.Connector.Control is ControlSettings.Lms;
+            control = SavedControl;
             webPort = StoredLms.Port;
             username = StoredLms.Credentials?.Username ?? string.Empty;
             password = string.Empty;
+            roonHost = StoredRoon.Host ?? string.Empty;
+            roonPort = StoredRoon.Port;
         }
+        ListChoices();
         await EmitReadyAsync();
     }
 

@@ -54,6 +54,9 @@
   <data name="titles.players" xml:space="preserve">
     <value>Player</value>
   </data>
+  <data name="titles.player" xml:space="preserve">
+    <value>Riproduzione</value>
+  </data>
   <data name="titles.profiles" xml:space="preserve">
     <value>Profili</value>
   </data>
@@ -379,7 +382,7 @@
     <value>Le informazioni del server non sono state lette.</value>
   </data>
   <data name="source.address" xml:space="preserve">
-    <value>Indirizzo della sorgente (IP:porta)</value>
+    <value>Indirizzo del server (IP:porta)</value>
   </data>
   <data name="source.help" xml:space="preserve">
     <value>Il server musicale SlimProto a cui LyrDSP si collega come player, di solito sulla porta 3483.</value>
@@ -405,20 +408,11 @@
   <data name="source.conflict" xml:space="preserve">
     <value>Le impostazioni sono cambiate sul server nel frattempo: controlla l'indirizzo e salva di nuovo.</value>
   </data>
-  <data name="source.webEnabled" xml:space="preserve">
-    <value>Interfaccia web di LMS</value>
-  </data>
-  <data name="source.webEnabledHelp" xml:space="preserve">
-    <value>Spegnila per un server senza l'interfaccia web di LMS, come Roon: i player ne seguono il volume in un solo verso, e i livelli impostati sui loro dispositivi vengono sostituiti dal suo volume successivo.</value>
-  </data>
   <data name="source.webPort" xml:space="preserve">
     <value>Porta web di LMS</value>
   </data>
   <data name="source.webPortHelp" xml:space="preserve">
     <value>La porta dell'interfaccia web di LMS, sull'host della sorgente: LyrDSP ci controlla LMS e le manda il volume impostato sul DAC di un player.</value>
-  </data>
-  <data name="source.webPortInvalid" xml:space="preserve">
-    <value>La porta deve essere fra 1 e 65535.</value>
   </data>
   <data name="source.username" xml:space="preserve">
     <value>Utente di LMS</value>
@@ -434,6 +428,39 @@
   </data>
   <data name="source.credentialsIncomplete" xml:space="preserve">
     <value>Scrivi sia l'utente sia la password, oppure nessuno dei due.</value>
+  </data>
+  <data name="source.connector" xml:space="preserve">
+    <value>Connettore</value>
+  </data>
+  <data name="source.connectors.slimproto" xml:space="preserve">
+    <value>SlimProto</value>
+  </data>
+  <data name="source.control" xml:space="preserve">
+    <value>Controllo</value>
+  </data>
+  <data name="source.controlHelp" xml:space="preserve">
+    <value>Come LyrDSP controlla il server musicale: la sezione Riproduzione, e il volume impostato sul DAC di un player torna al server. Con Nessuno i player seguono il volume del server in un solo verso.</value>
+  </data>
+  <data name="source.controls.none" xml:space="preserve">
+    <value>Nessuno</value>
+  </data>
+  <data name="source.controls.lms" xml:space="preserve">
+    <value>LMS</value>
+  </data>
+  <data name="source.controls.roon" xml:space="preserve">
+    <value>Roon</value>
+  </data>
+  <data name="source.roonHost" xml:space="preserve">
+    <value>Host di Roon</value>
+  </data>
+  <data name="source.roonHostHelp" xml:space="preserve">
+    <value>L'host del Core di Roon; se vuoto, quello dell'indirizzo del server.</value>
+  </data>
+  <data name="source.roonPort" xml:space="preserve">
+    <value>Porta di Roon</value>
+  </data>
+  <data name="source.portInvalid" xml:space="preserve">
+    <value>La porta deve essere fra 1 e 65535.</value>
   </data>
   <data name="engine.cpu" xml:space="preserve">
     <value>SoX CPU</value>
@@ -2414,5 +2441,251 @@
   </data>
   <data name="fluentui.Toast_Dismiss" xml:space="preserve">
     <value>Chiudi</value>
+  </data>
+  <data name="control.state.connected" xml:space="preserve">
+    <value>Collegato</value>
+  </data>
+  <data name="control.state.awaiting_authorization" xml:space="preserve">
+    <value>Abilita LyrDSP in Roon → Settings → Extensions</value>
+  </data>
+  <data name="control.state.credentials_rejected" xml:space="preserve">
+    <value>LMS ha rifiutato le credenziali</value>
+  </data>
+  <data name="control.state.unreachable" xml:space="preserve">
+    <value>Server non raggiungibile</value>
+  </data>
+  <data name="player.selector" xml:space="preserve">
+    <value>Player del server</value>
+  </data>
+  <data name="player.playing" xml:space="preserve">
+    <value>In riproduzione</value>
+  </data>
+  <data name="player.sections" xml:space="preserve">
+    <value>Sezioni del player</value>
+  </data>
+  <data name="player.nowPlaying" xml:space="preserve">
+    <value>In riproduzione</value>
+  </data>
+  <data name="player.queue" xml:space="preserve">
+    <value>Coda</value>
+  </data>
+  <data name="player.browse" xml:space="preserve">
+    <value>Sfoglia</value>
+  </data>
+  <data name="player.position" xml:space="preserve">
+    <value>Posizione</value>
+  </data>
+  <data name="player.previous" xml:space="preserve">
+    <value>Precedente</value>
+  </data>
+  <data name="player.next" xml:space="preserve">
+    <value>Successivo</value>
+  </data>
+  <data name="player.play" xml:space="preserve">
+    <value>Riproduci</value>
+  </data>
+  <data name="player.pause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="player.stop" xml:space="preserve">
+    <value>Ferma</value>
+  </data>
+  <data name="player.loading" xml:space="preserve">
+    <value>Caricamento</value>
+  </data>
+  <data name="player.shuffle" xml:space="preserve">
+    <value>Riproduzione casuale</value>
+  </data>
+  <data name="player.repeat.off" xml:space="preserve">
+    <value>Ripeti: no</value>
+  </data>
+  <data name="player.repeat.all" xml:space="preserve">
+    <value>Ripeti: tutti</value>
+  </data>
+  <data name="player.repeat.one" xml:space="preserve">
+    <value>Ripeti: un brano</value>
+  </data>
+  <data name="player.favorite" xml:space="preserve">
+    <value>Preferito</value>
+  </data>
+  <data name="player.addFavorite" xml:space="preserve">
+    <value>Aggiungi ai preferiti</value>
+  </data>
+  <data name="player.removeFavorite" xml:space="preserve">
+    <value>Togli dai preferiti</value>
+  </data>
+  <data name="player.mute" xml:space="preserve">
+    <value>Muto</value>
+  </data>
+  <data name="player.unmute" xml:space="preserve">
+    <value>Togli il muto</value>
+  </data>
+  <data name="player.volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="player.radio" xml:space="preserve">
+    <value>Radio automatica</value>
+  </data>
+  <data name="player.radioUnavailable" xml:space="preserve">
+    <value>Nessuna fonte per Don't Stop The Music in LMS</value>
+  </data>
+  <data name="player.commandFailed" xml:space="preserve">
+    <value>Comando non eseguito</value>
+  </data>
+  <data name="player.volumeFailed" xml:space="preserve">
+    <value>Volume non cambiato</value>
+  </data>
+  <data name="list.move" xml:space="preserve">
+    <value>Sposta</value>
+  </data>
+  <data name="player.tracks.one" xml:space="preserve">
+    <value>{0} brano</value>
+  </data>
+  <data name="player.tracks.other" xml:space="preserve">
+    <value>{0} brani</value>
+  </data>
+  <data name="player.queueSummary" xml:space="preserve">
+    <value>{0} · {1} rimanenti</value>
+  </data>
+  <data name="player.hoursMinutes" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="player.minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="player.queueEmpty" xml:space="preserve">
+    <value>La coda è vuota</value>
+  </data>
+  <data name="player.queueFailed" xml:space="preserve">
+    <value>Coda non letta</value>
+  </data>
+  <data name="player.saveQueue" xml:space="preserve">
+    <value>Salva come playlist</value>
+  </data>
+  <data name="player.saveQueueTitle" xml:space="preserve">
+    <value>Salva la coda come playlist</value>
+  </data>
+  <data name="player.queueSaved" xml:space="preserve">
+    <value>Coda salvata come «{0}»</value>
+  </data>
+  <data name="player.clearQueue" xml:space="preserve">
+    <value>Svuota la coda</value>
+  </data>
+  <data name="player.clearQueueTitle" xml:space="preserve">
+    <value>Svuotare la coda?</value>
+  </data>
+  <data name="player.clearQueueText.one" xml:space="preserve">
+    <value>Il brano esce dalla coda di {1}.</value>
+  </data>
+  <data name="player.clearQueueText.other" xml:space="preserve">
+    <value>Tutti i {0} brani escono dalla coda di {1}.</value>
+  </data>
+  <data name="player.clear" xml:space="preserve">
+    <value>Svuota</value>
+  </data>
+  <data name="player.remove" xml:space="preserve">
+    <value>Togli</value>
+  </data>
+  <data name="player.removeNamed" xml:space="preserve">
+    <value>Togli {0}</value>
+  </data>
+  <data name="player.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="player.search" xml:space="preserve">
+    <value>Cerca</value>
+  </data>
+  <data name="player.searchTitle" xml:space="preserve">
+    <value>Ricerca: {0}</value>
+  </data>
+  <data name="player.roots.library" xml:space="preserve">
+    <value>Libreria</value>
+  </data>
+  <data name="player.roots.playlists" xml:space="preserve">
+    <value>Playlist</value>
+  </data>
+  <data name="player.roots.radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="player.roots.services" xml:space="preserve">
+    <value>Servizi</value>
+  </data>
+  <data name="player.roots.favorites" xml:space="preserve">
+    <value>Preferiti</value>
+  </data>
+  <data name="player.roots.new_music" xml:space="preserve">
+    <value>Novità</value>
+  </data>
+  <data name="player.roots.recently_played" xml:space="preserve">
+    <value>Ascoltati di recente</value>
+  </data>
+  <data name="player.items.one" xml:space="preserve">
+    <value>{0} elemento</value>
+  </data>
+  <data name="player.items.other" xml:space="preserve">
+    <value>{0} elementi</value>
+  </data>
+  <data name="player.back" xml:space="preserve">
+    <value>Indietro</value>
+  </data>
+  <data name="player.actions" xml:space="preserve">
+    <value>Azioni</value>
+  </data>
+  <data name="player.actionsNamed" xml:space="preserve">
+    <value>Azioni su {0}</value>
+  </data>
+  <data name="player.actions.play_now" xml:space="preserve">
+    <value>Riproduci ora</value>
+  </data>
+  <data name="player.actions.play_next" xml:space="preserve">
+    <value>Riproduci dopo</value>
+  </data>
+  <data name="player.actions.add_to_queue" xml:space="preserve">
+    <value>Aggiungi alla coda</value>
+  </data>
+  <data name="player.actions.start_radio" xml:space="preserve">
+    <value>Avvia la radio</value>
+  </data>
+  <data name="player.actions.other" xml:space="preserve">
+    <value>Altro</value>
+  </data>
+  <data name="player.playNow" xml:space="preserve">
+    <value>Riproduci ora</value>
+  </data>
+  <data name="player.playNowNamed" xml:space="preserve">
+    <value>Riproduci ora {0}</value>
+  </data>
+  <data name="player.renamePlaylist" xml:space="preserve">
+    <value>Rinomina</value>
+  </data>
+  <data name="player.renameNamed" xml:space="preserve">
+    <value>Rinomina {0}</value>
+  </data>
+  <data name="player.renamePlaylistTitle" xml:space="preserve">
+    <value>Rinomina la playlist</value>
+  </data>
+  <data name="player.playlistRenamed" xml:space="preserve">
+    <value>Playlist rinominata come «{0}»</value>
+  </data>
+  <data name="player.deletePlaylist" xml:space="preserve">
+    <value>Elimina</value>
+  </data>
+  <data name="player.deleteNamed" xml:space="preserve">
+    <value>Elimina {0}</value>
+  </data>
+  <data name="player.deletePlaylistTitle" xml:space="preserve">
+    <value>Eliminare «{0}»?</value>
+  </data>
+  <data name="player.deletePlaylistText" xml:space="preserve">
+    <value>La playlist viene eliminata da {0} per sempre.</value>
+  </data>
+  <data name="player.playlistDeleted" xml:space="preserve">
+    <value>Playlist «{0}» eliminata</value>
+  </data>
+  <data name="player.playlistFailed" xml:space="preserve">
+    <value>Playlist non modificata</value>
+  </data>
+  <data name="player.browseFailed" xml:space="preserve">
+    <value>Navigazione non riuscita</value>
   </data>
 </root>

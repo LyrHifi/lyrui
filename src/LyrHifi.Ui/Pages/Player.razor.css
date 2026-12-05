@@ -1,0 +1,20 @@
+.player-heading { justify-content: flex-start; flex-wrap: nowrap; }
+.player-heading ::deep .player-selector { flex: 0 1 16rem; min-width: 0; }
+/* The option itself takes the click: the dropdown selects the option an event targets. */
+.player-option { display: inline-flex; align-items: center; gap: var(--spacingHorizontalS); pointer-events: none; }
+/* Three columns: the current track as wide as its cover, the queue and browsing sharing the rest. */
+.player-columns { display: grid; grid-template-columns: 380px minmax(0, 1fr) minmax(0, 1fr); gap: var(--spacingHorizontalM); align-items: start; }
+.column { min-width: 0; }
+.column ::deep .panel + .panel { margin-top: 0; }
+/* On a wide screen the rows of the queue and of browsing scroll within their column, below the heading of the page. */
+@media (min-width: 1024px) {
+  .column ::deep :is(.rows, .queue-rows) { max-height: calc(100dvh - 15rem); overflow-y: auto; }
+}
+::deep .player-tabs { display: none; }
+/* A narrow screen shows one column at a time, chosen with the tabs under the selector. */
+@media (max-width: 1023px) {
+  .player-heading ::deep .player-selector { flex: 1 1 auto; }
+  ::deep .player-tabs { display: flex; margin-bottom: var(--spacingVerticalM); border-bottom: 1px solid var(--colorNeutralStroke2); }
+  .player-columns { grid-template-columns: minmax(0, 1fr); }
+  .column:not(.active) { display: none; }
+}

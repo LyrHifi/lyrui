@@ -134,6 +134,8 @@ fluent-dialog-body::part(title) { z-index: 2; }
 /* Phones. */
 @media (max-width: 640px) {
   h1 { font-size: var(--fontSizeBase500); line-height: var(--lineHeightBase500); }
+  /* The page scrolls between the app bar and the tab bar. */
+  html { scroll-padding-block: var(--lyr-top-bar-height) calc(var(--lyr-tab-bar-height) + env(safe-area-inset-bottom)); }
   /* Toasts span the width below the app bar. */
   fluent-toast-b { --toast-width: calc(100vw - 32px); }
   fluent-toast-b::part(dialog) { margin-block-start: var(--lyr-top-bar-height); }
@@ -171,3 +173,15 @@ fluent-dialog-body::part(title) { z-index: 2; }
   fluent-dialog[fuib]:not(.confirm-dialog)::part(dialog) { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   fluent-dialog:not(.confirm-dialog) fluent-dialog-body { min-height: 100dvh; grid-template-rows: auto 1fr auto; padding-inline: var(--spacingHorizontalL); }
 }
+
+/* The line under the selected tab stacks within its tab list, under the bar at the top of the page. */
+fluent-tablist { isolation: isolate; }
+
+/* A subtle button that turns a mode on and off: tinted while on. */
+fluent-button.toggle.on { color: var(--colorBrandForeground1); background-color: var(--colorBrandBackground2); }
+
+/* A slider over many steps, as a position or a volume: a plain track, without a mark at each step. */
+.plain > fluent-slider { --step-rate: 200%; }
+
+/* The copy of a row that follows the pointer while the row is dragged to another position. */
+.drag-ghost { background: var(--colorNeutralBackground1); border-radius: var(--borderRadiusMedium); box-shadow: var(--shadow16); opacity: 0.95; }
