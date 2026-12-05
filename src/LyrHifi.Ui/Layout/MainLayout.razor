@@ -42,7 +42,8 @@
                     <FluentMenuList>
                         @foreach (var language in UiLanguages.All)
                         {
-                            <FluentMenuItem Role="MenuItemRole.Radio" Checked="@(language.Code == Language.Current)" lang="@language.Code" CheckedChanged="@(isChecked => isChecked == true ? Language.ChangeAsync(language.Code) : Task.CompletedTask)">@language.Name</FluentMenuItem>
+                            <FluentMenuItem @key="@((language.Code, languageChoices))" Role="MenuItemRole.Radio" Checked="@(language.Code == Language.Current)" lang="@language.Code"
+                                            CheckedChanged="@(async isChecked => { if (isChecked == true) { await Language.ChangeAsync(language.Code); languageChoices++; } })">@language.Name</FluentMenuItem>
                         }
                         @if (Auth.LoginRequired)
                         {
@@ -64,6 +65,10 @@
 
 @code {
     private const string SignOutIcon = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9";
+
+    // A language item checks itself when chosen; a new key after each choice recreates the items, so the checked one is the language in use
+    // also when leaving the page was refused.
+    private int languageChoices;
 
     /// <inheritdoc />
     public void Dispose()
