@@ -3,15 +3,16 @@ using Microsoft.FluentUI.AspNetCore.Components;
 namespace LyrHifi.Ui.Services;
 
 /// <summary>
-/// The outcomes of the actions, shown as Fluent toasts at the top end of the page. A toast closes after seven seconds,
-/// hover and focus excluded; one with an action stays until it is closed, and its action closes it. The body carries
+/// The outcomes of the actions, shown as Fluent toasts at the top end of the page. Every toast closes after two
+/// seconds, the one with an action too, whose action closes it at once; the time runs on while the pointer is over the
+/// toast and while the page is in the background, and stops only while the focus is within the toast. The body carries
 /// data, such as the error of the server, and is left out when it is empty or repeats the title.
 /// </summary>
 /// <param name="notifications">The Fluent notification service.</param>
 public sealed class Toasts(INotificationService notifications)
 {
-    /// <summary>Time a toast without an action stays open.</summary>
-    public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(7);
+    /// <summary>Time a toast stays open.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(2);
 
     /// <summary>Shows a success.</summary>
     /// <param name="title">What succeeded.</param>
@@ -46,7 +47,7 @@ public sealed class Toasts(INotificationService notifications)
             options.Title = title;
             options.Message = string.IsNullOrEmpty(body) || body == title ? null : body;
             options.Politeness = intent == ToastIntent.Error ? ToastPoliteness.Assertive : ToastPoliteness.Polite;
-            options.Lifetime = action is null ? Lifetime : TimeSpan.Zero;
+            options.Lifetime = Lifetime;
             options.ResultTiming = ToastResultTiming.Queued;
             if (action is not null)
             {

@@ -20,7 +20,8 @@ public static class UiServiceCollectionExtensions
         services.AddFluentUIComponents(configuration =>
         {
             configuration.Toast.Position = ToastPosition.TopEnd;
-            configuration.Toast.Lifetime = Toasts.Lifetime;
+            configuration.Toast.PauseOnHover = false;
+            configuration.Toast.PauseOnWindowBlur = false;
             configuration.Toast.HorizontalOffset = 16;
             // The layout spaces the fields, and a message bar stays as long as what it reports.
             configuration.DefaultStyles.FluentFieldClass = null;

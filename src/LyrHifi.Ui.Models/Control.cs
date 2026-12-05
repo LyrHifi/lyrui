@@ -381,7 +381,9 @@ public sealed record Artist(string Ref, string Name, string? ImageKey, bool Star
 /// <param name="ImageKey">The key of the cover.</param>
 /// <param name="StartsRadio">The album takes <see cref="ItemAction.StartRadio"/>.</param>
 /// <param name="FromService">The album comes from an online service and opens as a folder of its catalog.</param>
-public sealed record Album(string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio, bool FromService);
+/// <param name="ArtistRef">The reference of the artist, where the server tells it.</param>
+public sealed record Album(
+    string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio, bool FromService, string? ArtistRef);
 
 /// <summary>A track of the library or of an online service.</summary>
 /// <param name="Ref">The reference of the track, which only the server reads.</param>
@@ -393,6 +395,8 @@ public sealed record Album(string Ref, string Title, string? Artist, int? Year, 
 /// <param name="Disc">The number of the disc of the track on an album of more discs.</param>
 /// <param name="ImageKey">The key of the cover.</param>
 /// <param name="StartsRadio">The track takes <see cref="ItemAction.StartRadio"/>.</param>
+/// <param name="AlbumRef">The reference of the album, where the server tells it.</param>
+/// <param name="ArtistRef">The reference of the artist, where the server tells it.</param>
 public sealed record Track(
     string Ref,
     string Title,
@@ -402,7 +406,9 @@ public sealed record Track(
     int? Number,
     int? Disc,
     string? ImageKey,
-    bool StartsRadio);
+    bool StartsRadio,
+    string? AlbumRef,
+    string? ArtistRef);
 
 /// <summary>A genre of the library.</summary>
 /// <param name="Ref">The reference of the genre, which only the server reads.</param>
