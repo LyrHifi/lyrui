@@ -3,11 +3,14 @@
 @inject Toasts Toasts
 
 @*
-    Browsing the music of the server for the followed player. It starts from the roots; the library opens its lists of
-    artists, albums, tracks, genres and playlists, each read a page at a time. An artist and a genre open their albums,
+    Browsing the music of the server for the followed player. It starts from the roots: the library, which opens its
+    lists of artists, albums, tracks, genres and playlists, each read a page at a time; the favorites, as folders and
+    contents; the albums added last and those played last. An artist and a genre open their albums,
     an album and a playlist their tracks; a track of an album or of a playlist plays the album or the playlist from it.
     Every item takes the fixed actions. With playlist editing a playlist is renamed and deleted, and its tracks are
-    moved and removed. Going back reads the list again.
+    moved and removed; a playlist of the list is renamed and deleted from its menu. An artist, an album or a playlist of
+    an online service opens as a folder of its catalog, where a content plays the folder from it. Going back reads the
+    list again.
 
     The search box above every page searches once the typing pauses. The matches come in the groups artists, albums,
     tracks and playlists, each under its title and without the groups that have none, and open the same pages; emptying
@@ -26,6 +29,24 @@
                 <div class="root-row" role="listitem">
                     <MediaRow Title="@L["player.roots.library"]" ImageSlot Icon="@LibraryIcon" Opens OnClick="@(() => Open(new LibraryView()))" />
                 </div>
+                @if (Control.Favorites)
+                {
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@L["player.roots.favorites"]" ImageSlot Icon="@FavoritesIcon" Opens OnClick="@(() => Open(new FavoritesView()))" />
+                    </div>
+                }
+                @if (Control.NewMusic)
+                {
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@L["player.roots.new_music"]" ImageSlot Icon="@NewMusicIcon" Opens OnClick="@(() => Open(new NewMusicView()))" />
+                    </div>
+                }
+                @if (Control.RecentlyPlayed)
+                {
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@L["player.roots.recently_played"]" ImageSlot Icon="@RecentlyPlayedIcon" Opens OnClick="@(() => Open(new RecentlyPlayedView()))" />
+                    </div>
+                }
             </div>
             break;
         case LibraryView:
@@ -84,7 +105,7 @@
             <div class="rows">
                 <PagedList @key="shown" TItem="Playlist" AriaLabel="@ListTitle(LibraryList.Playlists)" EmptyText="@L["player.listEmpty"]"
                            LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetPlaylistsAsync(offset, count, token)))">
-                    <RowTemplate>@PlaylistRow(context.Item)</RowTemplate>
+                    <RowTemplate>@PlaylistRow(context.Item, true)</RowTemplate>
                 </PagedList>
             </div>
             break;
@@ -111,10 +132,46 @@
                                 @TrackRow(track)
                                 break;
                             case SearchPlaylist { Playlist: var playlist }:
-                                @PlaylistRow(playlist)
+                                @PlaylistRow(playlist, false)
                                 break;
                         }
                     </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case FavoritesView:
+            @LevelHeader(L["player.roots.favorites"])
+            <div class="rows">
+                <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@L["player.roots.favorites"]" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetFavoritesAsync(PlayerId, offset, count, token)))">
+                    <RowTemplate>@CatalogRow(context.Item, null, context.Index)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, ImageKey: var imageKey, Playable: var playable }:
+            @DetailHeader(title, subtitle, imageKey, FolderIcon, playable ? @<text>@Actions(title, folderRef, false)</text> : @<text></text>)
+            <div class="rows">
+                <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@title" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetFolderAsync(PlayerId, folderRef, offset, count, token)))">
+                    <RowTemplate>@CatalogRow(context.Item, playable ? folderRef : null, context.Index)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case NewMusicView:
+            @LevelHeader(L["player.roots.new_music"])
+            <div class="rows">
+                <PagedList @key="shown" TItem="Album" AriaLabel="@L["player.roots.new_music"]" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetNewMusicAsync(offset, count, token)))">
+                    <RowTemplate>@AlbumRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case RecentlyPlayedView:
+            @LevelHeader(L["player.roots.recently_played"])
+            <div class="rows">
+                <PagedList @key="shown" TItem="Album" AriaLabel="@L["player.roots.recently_played"]" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetRecentlyPlayedAsync(offset, count, token)))">
+                    <RowTemplate>@AlbumRow(context.Item)</RowTemplate>
                 </PagedList>
             </div>
             break;
@@ -156,7 +213,16 @@
         case PlaylistView { Playlist: var playlist }:
             var editing = Control.PlaylistEditing && playlist.Editable;
             @DetailHeader(playlist.Name, TrackCount(playlist.TrackCount), playlist.ImageKey, PlaylistIcon,
-                @<text>@PlaylistEditing(playlist)@Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)</text>)
+                @<text>
+                    @if (editing)
+                    {
+                        <IconButton Icon="@RenameIcon" Label="@L["player.renamePlaylist"]" AccessibleName="@L["player.renameNamed", playlist.Name]" Disabled="@(Disabled || busy)"
+                                    OnClick="@(() => AskRenameAsync(playlist))" />
+                        <IconButton Icon="@DeleteIcon" Label="@L["player.deletePlaylist"]" AccessibleName="@L["player.deleteNamed", playlist.Name]" Danger Disabled="@(Disabled || busy)"
+                                    OnClick="@(() => AskDeleteAsync(playlist))" />
+                    }
+                    @Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)
+                </text>)
             <div class="rows">
                 <PagedList @key="shown" @ref="playlistTracks" TItem="Track" AriaLabel="@playlist.Name" EmptyText="@L["player.listEmpty"]"
                            Reorderable="@editing" Disabled="@(Disabled || busy)"
@@ -198,6 +264,10 @@
     private static readonly Icon RenameIcon = new Icons.Regular.Size20.Edit();
     private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
     private static readonly Icon LibraryIcon = new Icons.Regular.Size20.Library();
+    private static readonly Icon FavoritesIcon = new Icons.Regular.Size20.Heart();
+    private static readonly Icon NewMusicIcon = new Icons.Regular.Size20.Sparkle();
+    private static readonly Icon RecentlyPlayedIcon = new Icons.Regular.Size20.History();
+    private static readonly Icon FolderIcon = new Icons.Regular.Size20.Folder();
     private static readonly Icon ArtistIcon = new Icons.Regular.Size20.Person();
     private static readonly Icon AlbumIcon = new Icons.Regular.Size20.Album();
     private static readonly Icon TrackIcon = new Icons.Regular.Size20.MusicNote2();
@@ -300,16 +370,17 @@
             <span class="detail-actions">@actions</span>
         </div>;
 
-    /// <summary>The row of an artist, which opens its albums.</summary>
+    /// <summary>The row of an artist, which opens its albums, or the folder of its service.</summary>
     private RenderFragment ArtistRow(Artist artist) =>
-        @<MediaRow Title="@artist.Name" ImageKey="@artist.ImageKey" ImageSlot Icon="@ArtistIcon" Opens OnClick="@(() => Open(new ArtistView(artist)))">
+        @<MediaRow Title="@artist.Name" ImageKey="@artist.ImageKey" ImageSlot Icon="@ArtistIcon" Opens
+                   OnClick="@(() => Open(artist.FromService ? new FolderView(artist.Ref, artist.Name, null, artist.ImageKey, true) : new ArtistView(artist)))">
             <Actions>@Actions(artist.Name, artist.Ref, artist.StartsRadio)</Actions>
         </MediaRow>;
 
-    /// <summary>The row of an album, which opens its tracks.</summary>
+    /// <summary>The row of an album, which opens its tracks, or the folder of its service.</summary>
     private RenderFragment AlbumRow(Album album) =>
         @<MediaRow Title="@album.Title" Subtitle="@album.Artist" ImageKey="@album.ImageKey" ImageSlot Icon="@AlbumIcon" Opens
-                   OnClick="@(() => Open(new AlbumView(album)))">
+                   OnClick="@(() => Open(album.FromService ? new FolderView(album.Ref, album.Title, album.Artist, album.ImageKey, true) : new AlbumView(album)))">
             <Actions>@Actions(album.Title, album.Ref, album.StartsRadio)</Actions>
         </MediaRow>;
 
@@ -320,31 +391,58 @@
             <Actions>@Actions(track.Title, track.Ref, track.StartsRadio)</Actions>
         </MediaRow>;
 
-    /// <summary>The row of a playlist, which opens its tracks.</summary>
-    private RenderFragment PlaylistRow(Playlist playlist) =>
+    /// <summary>
+    /// The row of a playlist, which opens its tracks, or the folder of its service. With <paramref name="editing"/> its
+    /// menu renames and deletes it, with playlist editing.
+    /// </summary>
+    private RenderFragment PlaylistRow(Playlist playlist, bool editing) =>
         @<MediaRow Title="@playlist.Name" Subtitle="@TrackCount(playlist.TrackCount)"
-                   ImageKey="@playlist.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens OnClick="@(() => Open(new PlaylistView(playlist)))">
+                   ImageKey="@playlist.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens
+                   OnClick="@(() => Open(playlist.FromService ? new FolderView(playlist.Ref, playlist.Name, null, playlist.ImageKey, true) : new PlaylistView(playlist)))">
             <Actions>
-                @PlaylistEditing(playlist)
-                @Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)
+                @if (editing && Control.PlaylistEditing && playlist.Editable)
+                {
+                    <ItemActions Title="@playlist.Name" StartsRadio="@playlist.StartsRadio" Disabled="@(Disabled || busy)"
+                                 OnAction="@(action => PlayAsync(new ItemPlay(playlist.Ref, action)))"
+                                 OnRename="@(() => AskRenameAsync(playlist))" OnDelete="@(() => AskDeleteAsync(playlist))" />
+                }
+                else
+                {
+                    @Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)
+                }
             </Actions>
         </MediaRow>;
+
+    /// <summary>
+    /// The row of an item of a catalog: a folder opens, a content takes the actions. A content of the folder
+    /// <paramref name="folderRef"/>, a folder that plays, plays the folder from it when touched, as a track of an album.
+    /// </summary>
+    private RenderFragment CatalogRow(CatalogItem item, string? folderRef, int index) =>
+        @<text>
+            @if (item.Kind == CatalogKind.Folder)
+            {
+                <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot Icon="@FolderIcon" Opens
+                          OnClick="@(() => Open(new FolderView(item.Ref, item.Title, item.Subtitle, item.ImageKey, item.Playable)))">
+                    <Actions>
+                        @if (item.Playable)
+                        {
+                            @Actions(item.Title, item.Ref, false)
+                        }
+                    </Actions>
+                </MediaRow>
+            }
+            else
+            {
+                <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot Icon="@TrackIcon" Disabled="@Disabled"
+                          OnClick="@(() => PlayAsync(folderRef is null ? new ItemPlay(item.Ref, ItemAction.PlayNow) : new ItemPlay(folderRef, ItemAction.PlayNow, index)))">
+                    <Actions>@Actions(item.Title, item.Ref, false)</Actions>
+                </MediaRow>
+            }
+        </text>;
 
     /// <summary>The fixed actions on the item <paramref name="itemRef"/>.</summary>
     private RenderFragment Actions(string title, string itemRef, bool startsRadio) =>
         @<ItemActions Title="@title" StartsRadio="@startsRadio" Disabled="@Disabled" OnAction="@(action => PlayAsync(new ItemPlay(itemRef, action)))" />;
-
-    /// <summary>Renaming and deleting <paramref name="playlist"/>, with playlist editing.</summary>
-    private RenderFragment PlaylistEditing(Playlist playlist) =>
-        @<text>
-            @if (Control.PlaylistEditing && playlist.Editable)
-            {
-                <IconButton Icon="@RenameIcon" Label="@L["player.renamePlaylist"]" AccessibleName="@L["player.renameNamed", playlist.Name]" Disabled="@(Disabled || busy)"
-                            OnClick="@(() => AskRenameAsync(playlist))" />
-                <IconButton Icon="@DeleteIcon" Label="@L["player.deletePlaylist"]" AccessibleName="@L["player.deleteNamed", playlist.Name]" Danger Disabled="@(Disabled || busy)"
-                            OnClick="@(() => AskDeleteAsync(playlist))" />
-            }
-        </text>;
 
     private string ListTitle(LibraryList list) => L["player.library." + list.ToString().ToLowerInvariant()];
 
@@ -613,6 +711,18 @@
 
     /// <summary>The lists of the library.</summary>
     private sealed record LibraryView : BrowseView;
+
+    /// <summary>The favorites.</summary>
+    private sealed record FavoritesView : BrowseView;
+
+    /// <summary>A folder of a catalog, or an item of an online service, and its items.</summary>
+    private sealed record FolderView(string Ref, string Title, string? Subtitle, string? ImageKey, bool Playable) : BrowseView;
+
+    /// <summary>The albums added last.</summary>
+    private sealed record NewMusicView : BrowseView;
+
+    /// <summary>The albums played last.</summary>
+    private sealed record RecentlyPlayedView : BrowseView;
 
     /// <summary>The matches of the search of <paramref name="Text"/>.</summary>
     private sealed record SearchView(string Text, SearchListing Listing) : BrowseView;

@@ -75,6 +75,37 @@ public interface IPlayerControlApi
     /// <returns>The page.</returns>
     Task<Page<Playlist>> GetPlaylistsAsync(int offset, int count, CancellationToken cancellationToken = default);
 
+    /// <summary>A page of the albums added to the library last, newest first, with <see cref="ControlInfo.NewMusic"/>.</summary>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Album>> GetNewMusicAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the albums played last, the last played first, with <see cref="ControlInfo.RecentlyPlayed"/>.</summary>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Album>> GetRecentlyPlayedAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the favorites, for a player, with <see cref="ControlInfo.Favorites"/>.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="offset">The index of the first item.</param>
+    /// <param name="count">Most items returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<CatalogItem>> GetFavoritesAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the items of a folder of a catalog, or of an item of an online service, for a player.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="folderRef">The reference of the folder or of the item of the service.</param>
+    /// <param name="offset">The index of the first item.</param>
+    /// <param name="count">Most items returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<CatalogItem>> GetFolderAsync(string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default);
+
     /// <summary>An artist with a page of its albums.</summary>
     /// <param name="artistRef">The <see cref="Artist.Ref"/>.</param>
     /// <param name="offset">The index of the first album.</param>
@@ -143,7 +174,7 @@ public interface IPlayerControlApi
     /// <returns>The page.</returns>
     Task<Page<Playlist>> SearchPlaylistsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
 
-    /// <summary>Plays an item of the library on a player.</summary>
+    /// <summary>Plays an item of the library, of the favorites or of an online service on a player.</summary>
     /// <param name="playerId">The player.</param>
     /// <param name="play">The item and the action.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

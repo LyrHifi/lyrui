@@ -366,6 +366,32 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
         SendAsync<Page<Playlist>>(HttpMethod.Get, LibraryPath("playlists", null, offset, count), null, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Page<Album>> GetNewMusicAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Album>>(HttpMethod.Get, LibraryPath("new-music", null, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Album>> GetRecentlyPlayedAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Album>>(HttpMethod.Get, LibraryPath("recently-played", null, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<CatalogItem>> GetFavoritesAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<CatalogItem>>(
+            HttpMethod.Get,
+            FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/favorites?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<CatalogItem>> GetFolderAsync(
+        string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<CatalogItem>>(
+            HttpMethod.Get,
+            FormattableString.Invariant(
+                $"api/player/{Uri.EscapeDataString(playerId)}/folders/{Uri.EscapeDataString(folderRef)}?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<ArtistDetail> GetArtistAsync(string artistRef, int offset, int count, CancellationToken cancellationToken = default) =>
         SendAsync<ArtistDetail>(HttpMethod.Get, LibraryPath("artists", artistRef, offset, count), null, cancellationToken);
 

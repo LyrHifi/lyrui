@@ -6,3 +6,5 @@
 @media (max-width: 1023px) {
   .wide-only { display: none; }
 }
+/* Delete is in the danger colour, its icon too. */
+.item-actions ::deep .delete-item { color: var(--colorStatusDangerForeground1); }

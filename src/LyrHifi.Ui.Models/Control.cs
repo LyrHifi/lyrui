@@ -222,6 +222,8 @@ public sealed record QueueItem(string Id, string Line1, string? Line2, string? L
 /// <param name="ArtistImage">The current track has an image of the artist.</param>
 /// <param name="Tracks">The library lists all its tracks.</param>
 /// <param name="Playlists">The library lists the saved playlists.</param>
+/// <param name="NewMusic">The library lists the albums added last.</param>
+/// <param name="RecentlyPlayed">The library lists the albums played last.</param>
 public sealed record ControlInfo(
     ControlKind Kind,
     ControlState State,
@@ -230,7 +232,9 @@ public sealed record ControlInfo(
     bool PlaylistEditing,
     bool ArtistImage,
     bool Tracks,
-    bool Playlists);
+    bool Playlists,
+    bool NewMusic,
+    bool RecentlyPlayed);
 
 /// <summary>A command to a player.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -357,23 +361,25 @@ public abstract record PlaylistEdit
 /// <param name="Items">The items.</param>
 public sealed record Page<T>(int Offset, int Total, List<T> Items);
 
-/// <summary>An artist of the library.</summary>
+/// <summary>An artist of the library or of an online service.</summary>
 /// <param name="Ref">The reference of the artist, which only the server reads.</param>
 /// <param name="Name">The name.</param>
 /// <param name="ImageKey">The key of an image of the artist.</param>
 /// <param name="StartsRadio">The artist takes <see cref="ItemAction.StartRadio"/>.</param>
-public sealed record Artist(string Ref, string Name, string? ImageKey, bool StartsRadio);
+/// <param name="FromService">The artist comes from an online service and opens as a folder of its catalog.</param>
+public sealed record Artist(string Ref, string Name, string? ImageKey, bool StartsRadio, bool FromService);
 
-/// <summary>An album of the library.</summary>
+/// <summary>An album of the library or of an online service.</summary>
 /// <param name="Ref">The reference of the album, which only the server reads.</param>
 /// <param name="Title">The title.</param>
 /// <param name="Artist">The artist.</param>
 /// <param name="Year">The year of release.</param>
 /// <param name="ImageKey">The key of the cover.</param>
 /// <param name="StartsRadio">The album takes <see cref="ItemAction.StartRadio"/>.</param>
-public sealed record Album(string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio);
+/// <param name="FromService">The album comes from an online service and opens as a folder of its catalog.</param>
+public sealed record Album(string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio, bool FromService);
 
-/// <summary>A track of the library.</summary>
+/// <summary>A track of the library or of an online service.</summary>
 /// <param name="Ref">The reference of the track, which only the server reads.</param>
 /// <param name="Title">The title.</param>
 /// <param name="Artist">The artist.</param>
@@ -398,14 +404,38 @@ public sealed record Track(
 /// <param name="StartsRadio">The genre takes <see cref="ItemAction.StartRadio"/>.</param>
 public sealed record Genre(string Ref, string Name, bool StartsRadio);
 
-/// <summary>A saved playlist.</summary>
+/// <summary>A saved playlist, or a playlist of an online service.</summary>
 /// <param name="Ref">The reference of the playlist, which only the server reads.</param>
 /// <param name="Name">The name.</param>
 /// <param name="TrackCount">The number of its tracks.</param>
 /// <param name="ImageKey">The key of its image.</param>
 /// <param name="Editable">The playlist takes <see cref="PlaylistEdit"/>, with <see cref="ControlInfo.PlaylistEditing"/>.</param>
 /// <param name="StartsRadio">The playlist takes <see cref="ItemAction.StartRadio"/>.</param>
-public sealed record Playlist(string Ref, string Name, int? TrackCount, string? ImageKey, bool Editable, bool StartsRadio);
+/// <param name="FromService">The playlist comes from an online service and opens as a folder of its catalog.</param>
+public sealed record Playlist(string Ref, string Name, int? TrackCount, string? ImageKey, bool Editable, bool StartsRadio, bool FromService);
+
+/// <summary>
+/// An item of a catalog without a type of music, such as the favorites or a folder of an online service: a folder,
+/// which opens, or a content, which plays.
+/// </summary>
+/// <param name="Ref">The reference of the item, which only the server reads.</param>
+/// <param name="Kind">Folder or content.</param>
+/// <param name="Title">The title.</param>
+/// <param name="Subtitle">The line under the title.</param>
+/// <param name="ImageKey">The key of its image.</param>
+/// <param name="Playable">The item takes the <see cref="ItemAction"/>s; a content always does.</param>
+public sealed record CatalogItem(string Ref, CatalogKind Kind, string Title, string? Subtitle, string? ImageKey, bool Playable);
+
+/// <summary>What an item of a catalog is.</summary>
+[JsonConverter(typeof(SnakeCaseEnumConverter<CatalogKind>))]
+public enum CatalogKind
+{
+    /// <summary>Opens a level of the catalog.</summary>
+    Folder,
+
+    /// <summary>Plays.</summary>
+    Content,
+}
 
 /// <summary>An artist with a page of its albums.</summary>
 /// <param name="Artist">The artist.</param>
@@ -427,15 +457,16 @@ public sealed record GenreDetail(Genre Genre, Page<Album> Albums);
 /// <param name="Tracks">The page of its tracks.</param>
 public sealed record PlaylistDetail(Playlist Playlist, Page<Track> Tracks);
 
-/// <summary>What plays an item of the library on a player.</summary>
-/// <param name="Ref">The reference of the item: an artist, an album, a track, a genre or a playlist.</param>
+/// <summary>What plays an item on a player.</summary>
+/// <param name="Ref">The reference of the item: an artist, an album, a track, a genre, a playlist or an item of a catalog.</param>
 /// <param name="Action">The action.</param>
 /// <param name="From">
-/// With <see cref="ItemAction.PlayNow"/> on an album or a playlist, the index of the track the playing starts from.
+/// With <see cref="ItemAction.PlayNow"/> on an album, a playlist or a folder of a catalog, the index of the item the
+/// playing starts from.
 /// </param>
 public sealed record ItemPlay(string Ref, ItemAction Action, int? From = null);
 
-/// <summary>An action on an item of the library.</summary>
+/// <summary>An action on an item that plays.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<ItemAction>))]
 public enum ItemAction
 {

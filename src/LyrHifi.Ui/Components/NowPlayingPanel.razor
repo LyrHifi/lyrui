@@ -82,13 +82,13 @@
         }
         else if (Player?.State == PlayState.Playing)
         {
-            <FluentButton Class="main-action" Appearance="ButtonAppearance.Primary" Shape="ButtonShape.Circular" Size="ButtonSize.Large" Type="ButtonType.Button"
+            <FluentButton Class="main-action" Appearance="@MainAppearance(TransportCommand.Pause)" Shape="ButtonShape.Circular" Size="ButtonSize.Large" Type="ButtonType.Button"
                           IconOnly IconStart="@PauseIcon" Tooltip="@L["player.pause"]" aria-label="@L["player.pause"]"
                           Disabled="@(!Takes(TransportCommand.Pause))" OnClick="@(() => SendAsync(new PlayerCommand.Pause()))" />
         }
         else
         {
-            <FluentButton Class="main-action" Appearance="ButtonAppearance.Primary" Shape="ButtonShape.Circular" Size="ButtonSize.Large" Type="ButtonType.Button"
+            <FluentButton Class="main-action" Appearance="@MainAppearance(TransportCommand.Play)" Shape="ButtonShape.Circular" Size="ButtonSize.Large" Type="ButtonType.Button"
                           IconOnly IconStart="@PlayIcon" Tooltip="@L["player.play"]" aria-label="@L["player.play"]"
                           Disabled="@(!Takes(TransportCommand.Play))" OnClick="@(() => SendAsync(new PlayerCommand.Play()))" />
         }
@@ -219,6 +219,13 @@
     }
 
     private bool Takes(TransportCommand command) => !Disabled && Player?.Commands.Contains(command) == true;
+
+    /// <summary>
+    /// The look of Play or Pause: the filled disc while the player takes <paramref name="command"/>, the plain icon of
+    /// the other transport buttons while it does not, so that the button looks disabled as they do.
+    /// </summary>
+    private ButtonAppearance MainAppearance(TransportCommand command) =>
+        Takes(command) ? ButtonAppearance.Primary : ButtonAppearance.Subtle;
 
     /// <summary>
     /// A change of the slider: while the pointer drags it, the position dragged to; otherwise a seek, unless it is the

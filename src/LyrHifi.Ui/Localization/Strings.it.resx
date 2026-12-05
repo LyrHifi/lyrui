@@ -2595,6 +2595,15 @@
   <data name="player.roots.library" xml:space="preserve">
     <value>Libreria</value>
   </data>
+  <data name="player.roots.favorites" xml:space="preserve">
+    <value>Preferiti</value>
+  </data>
+  <data name="player.roots.new_music" xml:space="preserve">
+    <value>Nuova musica</value>
+  </data>
+  <data name="player.roots.recently_played" xml:space="preserve">
+    <value>Ascoltati di recente</value>
+  </data>
   <data name="player.library.artists" xml:space="preserve">
     <value>Artisti</value>
   </data>

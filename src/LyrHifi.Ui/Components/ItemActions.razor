@@ -1,6 +1,7 @@
 @*
-    The four fixed actions on an item of the library: Play now beside the item on a wide screen, and the others in the
-    menu «…»; on a narrow screen Play now goes in the menu too. Start radio is there only where the item takes it.
+    The four fixed actions on an item: Play now beside the item on a wide screen, and the others in the menu «…»; on a
+    narrow screen Play now goes in the menu too. Start radio is there only where the item takes it. An item that is
+    renamed and deleted has Rename and Delete at the end of the menu, Delete in the danger colour.
 *@
 <span class="item-actions">
     <span class="wide-only">
@@ -18,6 +19,18 @@
             {
                 <FluentMenuItem IconStart="@RadioIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.StartRadio))">@L["player.actions.start_radio"]</FluentMenuItem>
             }
+            @if (OnRename.HasDelegate || OnDelete.HasDelegate)
+            {
+                <FluentDivider role="separator" />
+            }
+            @if (OnRename.HasDelegate)
+            {
+                <FluentMenuItem IconStart="@RenameIcon" OnClick="@(() => OnRename.InvokeAsync())">@L["player.renamePlaylist"]</FluentMenuItem>
+            }
+            @if (OnDelete.HasDelegate)
+            {
+                <FluentMenuItem Class="delete-item" IconStart="@DeleteIcon" OnClick="@(() => OnDelete.InvokeAsync())">@L["player.deletePlaylist"]</FluentMenuItem>
+            }
         </FluentMenuList>
     </FluentMenu>
 </span>
@@ -28,6 +41,8 @@
     private static readonly Icon AddIcon = new Icons.Regular.Size20.Add();
     private static readonly Icon RadioIcon = new Icons.Regular.Size20.Earth();
     private static readonly Icon MoreIcon = new Icons.Regular.Size20.MoreHorizontal();
+    private static readonly Icon RenameIcon = new Icons.Regular.Size20.Edit();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
 
     private readonly string menuId = Identifier.NewId();
 
@@ -46,4 +61,12 @@
     /// <summary>Takes the action chosen.</summary>
     [Parameter, EditorRequired]
     public EventCallback<ItemAction> OnAction { get; set; }
+
+    /// <summary>Renames the item; without it the menu has no Rename.</summary>
+    [Parameter]
+    public EventCallback OnRename { get; set; }
+
+    /// <summary>Deletes the item; without it the menu has no Delete.</summary>
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
 }
