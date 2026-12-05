@@ -17,6 +17,11 @@
 .main-nav ::deep .nav-item:active { background: var(--colorSubtleBackgroundPressed); }
 .main-nav ::deep .nav-item.active { color: var(--colorBrandForeground1); background: var(--colorBrandBackground2); }
 
+/* A desktop narrower than the labels: the destinations show their icons, the labels stay for assistive technologies. */
+@media (min-width: 641px) and (max-width: 959px) {
+  .main-nav ::deep .nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 /* Phones: a tab bar at the bottom. */
 @media (max-width: 640px) {
   .main-nav {

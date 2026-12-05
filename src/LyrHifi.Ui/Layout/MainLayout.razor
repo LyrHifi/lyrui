@@ -6,6 +6,7 @@
 @inject LanguageChoice Choice
 @inject ProfileDraft Drafts
 @inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Components.Sections
 
 @* The shell: the top bar with the navigation while a session exists, then the current page. *@
 <div class="shell">
@@ -16,6 +17,10 @@
                 <img class="brand-mark" src="_content/LyrHifi.Ui/logo-32.png" srcset="_content/LyrHifi.Ui/logo-32.png 1x, _content/LyrHifi.Ui/logo-64.png 2x, _content/LyrHifi.Ui/logo-96.png 3x" width="32" height="32" alt="" />
                 <span class="brand-text">LyrDSP</span>
             </a>
+            @* Phones: what the page puts in the app bar, between the logo and the menu. *@
+            <div class="page-bar">
+                <SectionOutlet SectionName="@PageBarSection" />
+            </div>
             <NavMenu />
             <span class="sync-status" aria-live="polite">
                 @if (Live.Stale)
@@ -35,7 +40,7 @@
                     </FluentButton>
                 </div>
             }
-            @* Phones: the language and the sign out in one menu. *@
+            @* Phones and narrower desktops: the language and the sign out in one menu. *@
             <div class="phone-menu">
                 <FluentButton Id="phone-menu-trigger" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly aria-label="@L["shell.menu"]">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
@@ -66,6 +71,9 @@
 </div>
 
 @code {
+    /// <summary>The name of the section a page fills with what the app bar of a phone shows for it.</summary>
+    public const string PageBarSection = "page-bar";
+
     private const string SignOutIcon = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9";
 
     /// <inheritdoc />

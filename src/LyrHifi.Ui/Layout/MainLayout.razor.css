@@ -14,8 +14,9 @@
 .brand-mark { display: block; width: 2rem; height: 2rem; }
 .topbar svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; stroke-width: 1.6; }
 #phone-menu-trigger svg { stroke-width: 3; }
-.phone-menu { display: none; }
-.sync-status { margin-inline-start: auto; white-space: nowrap; }
+.phone-menu { display: none; flex: none; }
+.page-bar { display: none; }
+.sync-status { display: flex; align-items: center; margin-inline-start: auto; white-space: nowrap; }
 
 .page-content { width: min(1440px, calc(100% - 2 * var(--spacingHorizontalXL))); margin: 0 auto; flex: 1; padding: var(--spacingVerticalL) 0 var(--spacingVerticalXXL); }
 
@@ -24,13 +25,21 @@
   .page-content { padding-block: var(--spacingVerticalS); }
 }
 
-/* Phones: a compact app bar on top; the destinations go to a tab bar at the bottom. */
+/* A desktop narrower than the whole bar, the badge and the longest language included: the language and the sign out go to the menu. */
+@media (max-width: 1199px) {
+  .wide-only { display: none; }
+  .phone-menu { display: block; }
+}
+/* A desktop narrower than the labels of the destinations: the bar keeps the logo without the name. */
+@media (max-width: 959px) {
+  .brand-text { display: none; }
+}
+
+/* Phones: a compact app bar on top, with what the page puts there; the destinations go to a tab bar at the bottom. */
 @media (max-width: 640px) {
   .topbar { position: sticky; top: 0; z-index: 3; height: var(--lyr-top-bar-height); gap: var(--spacingHorizontalS); padding-inline: var(--spacingHorizontalM) var(--spacingHorizontalXS); }
   .brand { min-width: 44px; }
-  .brand-text { display: none; }
-  .wide-only { display: none; }
-  .phone-menu { display: block; }
+  .page-bar { display: flex; flex: 1 1 auto; min-width: 0; }
   .phone-menu ::deep fluent-menu-item { min-height: 44px; }
   .page-content { width: calc(100% - 2 * var(--spacingHorizontalM)); padding-top: var(--spacingVerticalS); }
   .topbar ~ .page-content { padding-bottom: calc(var(--lyr-tab-bar-height) + env(safe-area-inset-bottom) + var(--spacingVerticalM)); }

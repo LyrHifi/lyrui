@@ -1,5 +1,6 @@
 @page "/player"
 @using System.Diagnostics
+@using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject LiveState Live
@@ -11,38 +12,20 @@
 @inject ILogger<Player> Logger
 
 @*
-    The players of the server through its control: the selector, then the current track, the queue and browsing, as
-    three columns or, on a narrow screen, three tabs under the selector, the current track within the height of the
-    screen. The connection of the page follows the player chosen, at first the first one that plays, otherwise the
+    The players of the server through its control: the current track, the queue and browsing, as three columns or, on
+    a narrow screen, three tabs, the current track within the height of the screen. The name of the player chosen ends
+    the heading of the page, or sits in the app bar of a phone, and with more players opens their menu. The connection of the page follows the player chosen, at first the first one that plays, otherwise the
     first one; it follows it again and reads the players again each time the live channel opens. While the control is
     not connected the page shows its state; without a control it leads to the players of LyrDSP.
 *@
 <LyrPageTitle Key="titles.player" />
+@if (Connected && players.Count > 0)
+{
+    <SectionContent SectionName="@MainLayout.PageBarSection">@Picker("player-bar-picker")</SectionContent>
+}
 <div class="player-page @(tab == NowPlayingTab ? "fit" : null)">
     <header class="page-heading player-heading">
         <h1>@L["titles.player"]</h1>
-        @if (Connected && players.Count > 0)
-        {
-            <FluentSelect TOption="PlayerEntry"
-                          TValue="string"
-                          Class="player-selector"
-                          AriaLabel="@L["player.selector"]"
-                          Items="players"
-                          OptionValue="@(entry => entry.Id)"
-                          OptionText="@(entry => entry.Name)"
-                          Value="@selectedId"
-                          ValueChanged="@(id => SelectAsync(id))">
-                <OptionTemplate>
-                    <span class="player-option">
-                        <span>@context.Name</span>
-                        @if (context.Playing)
-                        {
-                            <FluentIcon Value="@PlayingIcon" Color="Color.Primary" Title="@L["player.playing"]" />
-                        }
-                    </span>
-                </OptionTemplate>
-            </FluentSelect>
-        }
         @if (Connected && control is not null && selectedId is not null)
         {
             <FluentTabs Class="player-tabs" Size="TabsSize.Small" aria-label="@L["player.sections"]" ActiveTabId="@tab" ActiveTabIdChanged="@(id => tab = id ?? NowPlayingTab)">
@@ -50,6 +33,10 @@
                 <FluentTab Id="@QueueTab" Header="@L["player.queue"]" />
                 <FluentTab Id="@BrowseTab" Header="@L["player.browse"]" />
             </FluentTabs>
+        }
+        @if (Connected && players.Count > 0)
+        {
+            <div class="heading-picker">@Picker("player-heading-picker")</div>
         }
     </header>
 
@@ -81,6 +68,7 @@
     private const string BrowseTab = "player-browse";
 
     private static readonly Icon PlayingIcon = new Icons.Filled.Size16.Play();
+    private static readonly Icon ChevronIcon = new Icons.Regular.Size16.ChevronDown();
 
     private readonly CancellationTokenSource closing = new();
     private List<PlayerEntry> players = [];
@@ -107,6 +95,42 @@
     private ControlState State => Live.Snapshot?.Control ?? ControlState.None;
 
     private bool Connected => State == ControlState.Connected;
+
+    /// <summary>The name of the player chosen.</summary>
+    private string? SelectedName => players.FirstOrDefault(entry => entry.Id == selectedId)?.Name;
+
+    /// <summary>The name of the player chosen; with more players, a button that opens their menu. The argument is the id of the button.</summary>
+    private RenderFragment<string> Picker => trigger =>
+        @<span class="player-picker">
+            @if (players.Count == 1)
+            {
+                <span class="player-name">@players[0].Name</span>
+            }
+            else
+            {
+                <FluentButton Id="@trigger" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconEnd="@ChevronIcon"
+                              aria-label="@($"{L["player.selector"]}: {SelectedName}")">
+                    @SelectedName
+                </FluentButton>
+                <FluentMenu Trigger="@trigger">
+                    <FluentMenuList>
+                        @foreach (var entry in players)
+                        {
+                            <FluentMenuItem @key="entry.Id" Class="@(entry.Id == selectedId ? "selected" : null)" aria-current="@(entry.Id == selectedId ? "true" : null)"
+                                            OnClick="@(() => SelectAsync(entry.Id))">
+                                <span class="player-option">
+                                    <span>@entry.Name</span>
+                                    @if (entry.Playing)
+                                    {
+                                        <FluentIcon Value="@PlayingIcon" Color="Color.Primary" Title="@L["player.playing"]" />
+                                    }
+                                </span>
+                            </FluentMenuItem>
+                        }
+                    </FluentMenuList>
+                </FluentMenu>
+            }
+        </span>;
 
     /// <inheritdoc />
     protected override void OnInitialized()
@@ -223,7 +247,7 @@
         StateHasChanged();
     }
 
-    /// <summary>The player chosen in the selector.</summary>
+    /// <summary>The player chosen in the menu of the players.</summary>
     private async Task SelectAsync(string? id)
     {
         if (id is null || id == selectedId)
