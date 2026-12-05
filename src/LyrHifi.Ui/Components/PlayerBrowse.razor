@@ -163,7 +163,7 @@
                 </PagedList>
             </div>
             break;
-        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, Playable: var playable, Queues: var queues }:
+        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, Playable: var playable, Queues: var queues } folder:
             <div class="level-header">
                 <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
                 <div class="level-titles">
@@ -180,7 +180,7 @@
             </div>
             <div class="rows">
                 <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@title" EmptyText="@L["player.listEmpty"]"
-                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetFolderAsync(PlayerId, folderRef, offset, count, token)))">
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => Take(folder, await PlayerApi.GetFolderAsync(PlayerId, folderRef, offset, count, token))))">
                     <RowTemplate>@CatalogRow(context.Item, playable ? folderRef : null, context.Index)</RowTemplate>
                 </PagedList>
             </div>
@@ -262,14 +262,20 @@
                 @<text>@Actions(album.Title, album.Ref, album.StartsRadio)</text>)
             <div class="rows">
                 <PagedList @key="shown" TItem="Track" AriaLabel="@album.Title" EmptyText="@L["player.listEmpty"]"
-                           LoadPage="@((offset, count, token) => ReadAsync(async () => (await PlayerApi.GetAlbumAsync(album.Ref, offset, count, token)).Tracks))">
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => Take(offset, (await PlayerApi.GetAlbumAsync(album.Ref, offset, count, token)).Tracks)))">
                     <RowTemplate>
-                        <MediaRow Title="@context.Item.Title" Subtitle="@context.Item.Artist"
-                                  Number="@(context.Item.Number?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)"
-                                  Value="@Duration(context.Item.Duration)" Disabled="@Disabled"
-                                  OnClick="@(() => PlayAsync(new ItemPlay(album.Ref, ItemAction.PlayNow, context.Index)))">
-                            <Actions>@Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)</Actions>
-                        </MediaRow>
+                        <div class="album-track">
+                            @if (context.Item.Disc is { } disc && (context.Index == 0 || discs.GetValueOrDefault(context.Index - 1) != disc))
+                            {
+                                <h4 class="group-title">@L["player.disc", disc]</h4>
+                            }
+                            <MediaRow Title="@context.Item.Title" Subtitle="@context.Item.Artist"
+                                      Number="@(context.Item.Number?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)"
+                                      Value="@Duration(context.Item.Duration)" Disabled="@Disabled"
+                                      OnClick="@(() => PlayAsync(new ItemPlay(album.Ref, ItemAction.PlayNow, context.Index)))">
+                                <Actions>@Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)</Actions>
+                            </MediaRow>
+                        </div>
                     </RowTemplate>
                 </PagedList>
             </div>
@@ -358,6 +364,9 @@
 
     /// <summary>The pages opened from the roots, the one shown last; none shows the roots.</summary>
     private readonly List<BrowseView> views = [];
+
+    /// <summary>The disc of each track of the album shown read so far, by its index.</summary>
+    private readonly Dictionary<int, int?> discs = [];
 
     private PagedList<Track>? playlistTracks;
     private NameDialog? renameDialog;
@@ -527,7 +536,7 @@
 
     private string ListTitle(LibraryList list) => L["player.library." + list.ToString().ToLowerInvariant()];
 
-    private string? Duration(double? seconds) => seconds is { } duration ? Formats.TrackTimeLabel(duration) : null;
+    private string? Duration(double? seconds) => seconds is > 0 and var duration ? Formats.TrackTimeLabel(duration) : null;
 
     private string? TrackCount(int? tracks) =>
         tracks is { } count ? L[count == 1 ? "player.tracks.one" : "player.tracks.other", Formats.NumberLabel(count)].Value : null;
@@ -624,6 +633,34 @@
             StateHasChanged();
         }
         return detail.Items;
+    }
+
+    /// <summary>
+    /// The items of a page of a folder; the folder takes what it plays when the page tells, in place of what its item
+    /// said.
+    /// </summary>
+    private Page<CatalogItem> Take(FolderView folder, CatalogFolder answer)
+    {
+        if ((answer.Playable ?? folder.Playable, answer.Queues ?? folder.Queues) != (folder.Playable, folder.Queues))
+        {
+            (folder.Playable, folder.Queues) = (answer.Playable ?? folder.Playable, answer.Queues ?? folder.Queues);
+            StateHasChanged();
+        }
+        return answer.Items;
+    }
+
+    /// <summary>The tracks of a page of an album; the album keeps the disc of each, which starts the header of a disc.</summary>
+    private Page<Track> Take(int offset, Page<Track> tracks)
+    {
+        if (offset == 0)
+        {
+            discs.Clear();
+        }
+        foreach (var (track, index) in tracks.Items.Select((track, index) => (track, offset + index)))
+        {
+            discs[index] = track.Disc;
+        }
+        return tracks;
     }
 
     /// <summary>The tracks of a page of a playlist; the playlist shown takes the name and the count of the page.</summary>
@@ -816,7 +853,14 @@
     private sealed record FavoritesView : BrowseView;
 
     /// <summary>A folder of a catalog, or an item of an online service, and its items, under a header of text.</summary>
-    private sealed record FolderView(string Ref, string Title, string? Subtitle, bool Playable, bool Queues) : BrowseView;
+    private sealed record FolderView(string Ref, string Title, string? Subtitle, bool Playable, bool Queues) : BrowseView
+    {
+        /// <summary>The folder takes <see cref="ItemAction.PlayNow"/>, as its item says and then its first page.</summary>
+        public bool Playable { get; set; } = Playable;
+
+        /// <summary>The folder also takes the actions of the queue, as its item says and then its first page.</summary>
+        public bool Queues { get; set; } = Queues;
+    }
 
     /// <summary>The online services.</summary>
     private sealed record ServicesView : BrowseView;

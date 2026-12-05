@@ -389,7 +389,8 @@ public sealed record Album(string Ref, string Title, string? Artist, int? Year, 
 /// <param name="Artist">The artist.</param>
 /// <param name="Album">The album.</param>
 /// <param name="Duration">The duration in seconds.</param>
-/// <param name="Number">The number of the track on its album.</param>
+/// <param name="Number">The number of the track on its album, on its disc on an album of more discs.</param>
+/// <param name="Disc">The number of the disc of the track on an album of more discs.</param>
 /// <param name="ImageKey">The key of the cover.</param>
 /// <param name="StartsRadio">The track takes <see cref="ItemAction.StartRadio"/>.</param>
 public sealed record Track(
@@ -399,6 +400,7 @@ public sealed record Track(
     string? Album,
     double? Duration,
     int? Number,
+    int? Disc,
     string? ImageKey,
     bool StartsRadio);
 
@@ -462,6 +464,18 @@ public sealed record Service(string Ref, string Name, string? ImageKey);
 /// <param name="Searchable">The catalog searches its items with a text.</param>
 /// <param name="Items">The page of its items.</param>
 public sealed record CatalogDetail(bool Searchable, Page<CatalogItem> Items);
+
+/// <summary>A folder of a catalog with a page of its items.</summary>
+/// <param name="Playable">
+/// The folder takes <see cref="ItemAction.PlayNow"/>; <see langword="null"/> when the page does not tell, and the item
+/// of the folder does.
+/// </param>
+/// <param name="Queues">
+/// The folder, playable, also takes <see cref="ItemAction.PlayNext"/> and <see cref="ItemAction.AddToQueue"/>;
+/// <see langword="null"/> when the page does not tell.
+/// </param>
+/// <param name="Items">The page of its items.</param>
+public sealed record CatalogFolder(bool? Playable, bool? Queues, Page<CatalogItem> Items);
 
 /// <summary>An artist with a page of its albums.</summary>
 /// <param name="Artist">The artist.</param>

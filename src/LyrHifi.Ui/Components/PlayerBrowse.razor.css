@@ -10,3 +10,7 @@
 .root-row:last-child { border-bottom: 0; }
 .browse ::deep .search-box { width: 100%; }
 .group-title { align-self: flex-end; margin: 0; padding-bottom: var(--spacingVerticalXS); color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); font-weight: var(--fontWeightSemibold); line-height: var(--lineHeightBase200); }
+/* The row of a title of a group or of a section is only as tall as the title: the list measures the rows it shows. */
+.rows ::deep .paged-row:has(> .group-title) { min-height: 0; padding-top: var(--spacingVerticalM); }
+.album-track { display: grid; flex: 1 1 auto; min-width: 0; }
+.album-track > .group-title { padding-top: var(--spacingVerticalM); }

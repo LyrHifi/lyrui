@@ -98,6 +98,7 @@ namespace LyrHifi.Ui.Models.Json;
 [JsonSerializable(typeof(Page<CatalogItem>), TypeInfoPropertyName = "PageCatalogItem")]
 [JsonSerializable(typeof(Page<Service>), TypeInfoPropertyName = "PageService")]
 [JsonSerializable(typeof(CatalogDetail))]
+[JsonSerializable(typeof(CatalogFolder))]
 [JsonSerializable(typeof(ArtistDetail))]
 [JsonSerializable(typeof(AlbumDetail))]
 [JsonSerializable(typeof(GenreDetail))]

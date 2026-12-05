@@ -103,8 +103,8 @@ public interface IPlayerControlApi
     /// <param name="offset">The index of the first item.</param>
     /// <param name="count">Most items returned.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>The page.</returns>
-    Task<Page<CatalogItem>> GetFolderAsync(string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default);
+    /// <returns>The folder, with what it takes when the server finds it out, and the page.</returns>
+    Task<CatalogFolder> GetFolderAsync(string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default);
 
     /// <summary>A page of the online services and apps, for a player, with <see cref="ControlInfo.Services"/>.</summary>
     /// <param name="playerId">The player.</param>

@@ -18,7 +18,7 @@
                 var left = remaining < 60 ? Formats.TrackTimeLabel(remaining)
                     : minutes >= 60 ? L["player.hoursMinutes", minutes / 60, minutes % 60].Value
                     : L["player.minutes", minutes].Value;
-                <p class="muted">@(summary.RemainingSeconds is null ? tracks : L["player.queueSummary", tracks, left])</p>
+                <p class="muted">@(summary.RemainingSeconds is > 0 ? L["player.queueSummary", tracks, left] : tracks)</p>
             }
         </div>
         @if (Control.EditableQueue)
@@ -44,7 +44,7 @@
                               Subtitle="@Formats.JoinedParts(context.Item.Line2, context.Item.Line3)"
                               ImageKey="@context.Item.ImageKey"
                               ImageSlot
-                              Value="@(context.Item.Duration is { } duration ? Formats.TrackTimeLabel(duration) : null)"
+                              Value="@(context.Item.Duration is > 0 and var duration ? Formats.TrackTimeLabel(duration) : null)"
                               Current="@(context.Index == current)"
                               Disabled="@Disabled"
                               OnClick="@(() => PlayFromAsync(context.Item))">

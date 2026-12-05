@@ -382,9 +382,9 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<Page<CatalogItem>> GetFolderAsync(
+    public Task<CatalogFolder> GetFolderAsync(
         string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default) =>
-        SendAsync<Page<CatalogItem>>(
+        SendAsync<CatalogFolder>(
             HttpMethod.Get,
             FormattableString.Invariant(
                 $"api/player/{Uri.EscapeDataString(playerId)}/folders/{Uri.EscapeDataString(folderRef)}?offset={offset}&count={count}"),

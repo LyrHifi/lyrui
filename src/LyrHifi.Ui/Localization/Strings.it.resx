@@ -2631,6 +2631,9 @@
   <data name="player.search" xml:space="preserve">
     <value>Cerca</value>
   </data>
+  <data name="player.disc" xml:space="preserve">
+    <value>Disco {0}</value>
+  </data>
   <data name="player.searchResults" xml:space="preserve">
     <value>Ricerca: {0}</value>
   </data>
