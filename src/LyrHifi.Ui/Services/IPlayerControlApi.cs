@@ -107,6 +107,42 @@ public interface IPlayerControlApi
     /// <returns>The playlist.</returns>
     Task<PlaylistDetail> GetPlaylistAsync(string playlistRef, int offset, int count, CancellationToken cancellationToken = default);
 
+    /// <summary>A page of the artists that match a search, for the player that searches.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="text">The words searched.</param>
+    /// <param name="offset">The index of the first artist.</param>
+    /// <param name="count">Most artists returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Artist>> SearchArtistsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the albums that match a search, for the player that searches.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="text">The words searched.</param>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Album>> SearchAlbumsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the tracks that match a search, for the player that searches.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="text">The words searched.</param>
+    /// <param name="offset">The index of the first track.</param>
+    /// <param name="count">Most tracks returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Track>> SearchTracksAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the playlists that match a search, for the player that searches.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="text">The words searched.</param>
+    /// <param name="offset">The index of the first playlist.</param>
+    /// <param name="count">Most playlists returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Playlist>> SearchPlaylistsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
+
     /// <summary>Plays an item of the library on a player.</summary>
     /// <param name="playerId">The player.</param>
     /// <param name="play">The item and the action.</param>

@@ -2610,6 +2610,15 @@
   <data name="player.library.playlists" xml:space="preserve">
     <value>Playlists</value>
   </data>
+  <data name="player.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="player.searchResults" xml:space="preserve">
+    <value>Search: {0}</value>
+  </data>
+  <data name="player.searchEmpty" xml:space="preserve">
+    <value>No results</value>
+  </data>
   <data name="player.listEmpty" xml:space="preserve">
     <value>Nothing here</value>
   </data>

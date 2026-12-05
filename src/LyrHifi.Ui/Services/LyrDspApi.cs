@@ -382,6 +382,22 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
         SendAsync<PlaylistDetail>(HttpMethod.Get, LibraryPath("playlists", playlistRef, offset, count), null, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Page<Artist>> SearchArtistsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Artist>>(HttpMethod.Get, SearchPath(playerId, "artists", text, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Album>> SearchAlbumsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Album>>(HttpMethod.Get, SearchPath(playerId, "albums", text, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Track>> SearchTracksAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Track>>(HttpMethod.Get, SearchPath(playerId, "tracks", text, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Playlist>> SearchPlaylistsAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Playlist>>(HttpMethod.Get, SearchPath(playerId, "playlists", text, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<ActionOutcome> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default) =>
         (await SendAsync<ItemPlayResult>(
             HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/play", Json(play), cancellationToken)).Outcome;
@@ -401,6 +417,14 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
     private static string LibraryPath(string kind, string? itemRef, int offset, int count) =>
         FormattableString.Invariant(
             $"api/library/{kind}{(itemRef is null ? "" : "/" + Uri.EscapeDataString(itemRef))}?offset={offset}&count={count}");
+
+    /// <summary>
+    /// The address of the matches of <paramref name="kind"/> of the search of <paramref name="text"/> for a player,
+    /// with the page from <paramref name="offset"/>.
+    /// </summary>
+    private static string SearchPath(string playerId, string kind, string text, int offset, int count) =>
+        FormattableString.Invariant(
+            $"api/player/{Uri.EscapeDataString(playerId)}/search/{kind}?text={Uri.EscapeDataString(text)}&offset={offset}&count={count}");
 
     /// <summary>The body <c>{}</c> of the requests that change state without data.</summary>
     private static StringContent EmptyObject => new("{}", new MediaTypeHeaderValue("application/json"));

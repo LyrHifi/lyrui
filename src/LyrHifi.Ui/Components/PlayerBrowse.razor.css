@@ -8,3 +8,5 @@
 .detail-actions { display: inline-flex; flex: none; align-items: center; }
 .root-row { border-bottom: 1px solid var(--colorNeutralStroke2); }
 .root-row:last-child { border-bottom: 0; }
+.browse ::deep .search-box { width: 100%; }
+.group-title { align-self: flex-end; margin: 0; padding-bottom: var(--spacingVerticalXS); color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); font-weight: var(--fontWeightSemibold); line-height: var(--lineHeightBase200); }

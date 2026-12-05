@@ -8,8 +8,17 @@
     an album and a playlist their tracks; a track of an album or of a playlist plays the album or the playlist from it.
     Every item takes the fixed actions. With playlist editing a playlist is renamed and deleted, and its tracks are
     moved and removed. Going back reads the list again.
+
+    The search box above every page searches once the typing pauses. The matches come in the groups artists, albums,
+    tracks and playlists, each under its title and without the groups that have none, and open the same pages; emptying
+    the box goes back to the page the search covered.
 *@
 <section class="panel browse" aria-label="@L["player.browse"]">
+    <FluentTextInput Class="search-box" TextInputType="TextInputType.Search" Width="100%" AutoComplete="off"
+                     Placeholder="@L["player.search"]" AriaLabel="@L["player.search"]"
+                     Immediate ImmediateDelay="@SearchPause" @bind-Value="searchText" @bind-Value:after="SearchChanged">
+        <StartTemplate><FluentIcon Value="@SearchIcon" Color="Color.Default" /></StartTemplate>
+    </FluentTextInput>
     @switch (Current)
     {
         case null:
@@ -53,12 +62,7 @@
             <div class="rows">
                 <PagedList @key="shown" TItem="Track" AriaLabel="@ListTitle(LibraryList.Tracks)" EmptyText="@L["player.listEmpty"]"
                            LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetTracksAsync(offset, count, token)))">
-                    <RowTemplate>
-                        <MediaRow Title="@context.Item.Title" Subtitle="@Formats.JoinedParts(context.Item.Artist, context.Item.Album)"
-                                  ImageKey="@context.Item.ImageKey" ImageSlot Icon="@TrackIcon" Value="@Duration(context.Item.Duration)">
-                            <Actions>@Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)</Actions>
-                        </MediaRow>
-                    </RowTemplate>
+                    <RowTemplate>@TrackRow(context.Item)</RowTemplate>
                 </PagedList>
             </div>
             break;
@@ -80,14 +84,36 @@
             <div class="rows">
                 <PagedList @key="shown" TItem="Playlist" AriaLabel="@ListTitle(LibraryList.Playlists)" EmptyText="@L["player.listEmpty"]"
                            LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetPlaylistsAsync(offset, count, token)))">
+                    <RowTemplate>@PlaylistRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case SearchView { Text: var text, Listing: var listing }:
+            <div class="level-header">
+                <h3 class="level-title">@L["player.searchResults", text]</h3>
+            </div>
+            <div class="rows">
+                <PagedList @key="shown" TItem="SearchRow" AriaLabel="@L["player.searchResults", text]" EmptyText="@L["player.searchEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => listing.ReadAsync(offset, count, token)))">
                     <RowTemplate>
-                        <MediaRow Title="@context.Item.Name" Subtitle="@TrackCount(context.Item.TrackCount)"
-                                  ImageKey="@context.Item.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens OnClick="@(() => Open(new PlaylistView(context.Item)))">
-                            <Actions>
-                                @PlaylistEditing(context.Item)
-                                @Actions(context.Item.Name, context.Item.Ref, context.Item.StartsRadio)
-                            </Actions>
-                        </MediaRow>
+                        @switch (context.Item)
+                        {
+                            case SearchHeader { Group: var group }:
+                                <h4 class="group-title">@ListTitle(group)</h4>
+                                break;
+                            case SearchArtist { Artist: var artist }:
+                                @ArtistRow(artist)
+                                break;
+                            case SearchAlbum { Album: var album }:
+                                @AlbumRow(album)
+                                break;
+                            case SearchTrack { Track: var track }:
+                                @TrackRow(track)
+                                break;
+                            case SearchPlaylist { Playlist: var playlist }:
+                                @PlaylistRow(playlist)
+                                break;
+                        }
                     </RowTemplate>
                 </PagedList>
             </div>
@@ -177,6 +203,13 @@
     private static readonly Icon TrackIcon = new Icons.Regular.Size20.MusicNote2();
     private static readonly Icon GenreIcon = new Icons.Regular.Size20.Guitar();
     private static readonly Icon PlaylistIcon = new Icons.Regular.Size20.TextBulletList();
+    private static readonly Icon SearchIcon = new Icons.Regular.Size20.Search();
+
+    /// <summary>The pause in the typing, in milliseconds, after which the search starts.</summary>
+    private const int SearchPause = 400;
+
+    /// <summary>The matches of a group read at a time.</summary>
+    private const int SearchPage = 100;
 
     private static readonly Dictionary<LibraryList, Icon> ListIcons = new()
     {
@@ -196,6 +229,12 @@
 
     /// <summary>Counts the pages shown, each with a list of its own that reads its items from the first page.</summary>
     private int shown;
+
+    /// <summary>The text of the search box.</summary>
+    private string? searchText;
+
+    /// <summary>The pages below the search, the ones shown again when the box is emptied; none without a search.</summary>
+    private int? searchBase;
 
     /// <summary>The playlist the dialogs act on.</summary>
     private Playlist? target;
@@ -274,6 +313,23 @@
             <Actions>@Actions(album.Title, album.Ref, album.StartsRadio)</Actions>
         </MediaRow>;
 
+    /// <summary>The row of a track, which takes the actions only.</summary>
+    private RenderFragment TrackRow(Track track) =>
+        @<MediaRow Title="@track.Title" Subtitle="@Formats.JoinedParts(track.Artist, track.Album)"
+                   ImageKey="@track.ImageKey" ImageSlot Icon="@TrackIcon" Value="@Duration(track.Duration)">
+            <Actions>@Actions(track.Title, track.Ref, track.StartsRadio)</Actions>
+        </MediaRow>;
+
+    /// <summary>The row of a playlist, which opens its tracks.</summary>
+    private RenderFragment PlaylistRow(Playlist playlist) =>
+        @<MediaRow Title="@playlist.Name" Subtitle="@TrackCount(playlist.TrackCount)"
+                   ImageKey="@playlist.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens OnClick="@(() => Open(new PlaylistView(playlist)))">
+            <Actions>
+                @PlaylistEditing(playlist)
+                @Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)
+            </Actions>
+        </MediaRow>;
+
     /// <summary>The fixed actions on the item <paramref name="itemRef"/>.</summary>
     private RenderFragment Actions(string title, string itemRef, bool startsRadio) =>
         @<ItemActions Title="@title" StartsRadio="@startsRadio" Disabled="@Disabled" OnAction="@(action => PlayAsync(new ItemPlay(itemRef, action)))" />;
@@ -308,6 +364,38 @@
         views.RemoveAt(views.Count - 1);
         shown++;
     }
+
+    /// <summary>
+    /// Shows the matches of the text of the box in place of the search before, above the pages the search covers; an
+    /// empty box shows those pages again.
+    /// </summary>
+    private void SearchChanged()
+    {
+        if (searchBase is { } below)
+        {
+            views.RemoveRange(below, views.Count - below);
+        }
+        var text = searchText?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            searchBase = null;
+        }
+        else
+        {
+            searchBase ??= views.Count;
+            views.Add(new SearchView(text, new SearchListing(
+            [
+                (LibraryList.Artists, async (offset, token) => Rows(await PlayerApi.SearchArtistsAsync(PlayerId, text, offset, SearchPage, token), artist => new SearchArtist(artist))),
+                (LibraryList.Albums, async (offset, token) => Rows(await PlayerApi.SearchAlbumsAsync(PlayerId, text, offset, SearchPage, token), album => new SearchAlbum(album))),
+                (LibraryList.Tracks, async (offset, token) => Rows(await PlayerApi.SearchTracksAsync(PlayerId, text, offset, SearchPage, token), track => new SearchTrack(track))),
+                (LibraryList.Playlists, async (offset, token) => Rows(await PlayerApi.SearchPlaylistsAsync(PlayerId, text, offset, SearchPage, token), playlist => new SearchPlaylist(playlist))),
+            ])));
+        }
+        shown++;
+    }
+
+    /// <summary>A page of matches as rows of the search.</summary>
+    private static Page<SearchRow> Rows<T>(Page<T> page, Func<T, SearchRow> row) => new(page.Offset, page.Total, [.. page.Items.Select(row)]);
 
     /// <summary>A page of a list, as the list reads it; a failure comes as a toast and leaves the list as it is.</summary>
     private async Task<(List<T> Items, int Count)?> ReadAsync<T>(Func<Task<Page<T>>> read)
@@ -442,11 +530,92 @@
         Playlists,
     }
 
+    /// <summary>A row of the matches of a search.</summary>
+    private abstract record SearchRow;
+
+    /// <summary>The title of a group of matches.</summary>
+    private sealed record SearchHeader(LibraryList Group) : SearchRow;
+
+    /// <summary>A matching artist.</summary>
+    private sealed record SearchArtist(Artist Artist) : SearchRow;
+
+    /// <summary>A matching album.</summary>
+    private sealed record SearchAlbum(Album Album) : SearchRow;
+
+    /// <summary>A matching track.</summary>
+    private sealed record SearchTrack(Track Track) : SearchRow;
+
+    /// <summary>A matching playlist.</summary>
+    private sealed record SearchPlaylist(Playlist Playlist) : SearchRow;
+
+    /// <summary>
+    /// The matches of a search as one list: each group with matches, in the order given, is its title followed by its
+    /// matches. The first page of every group comes first, which tells the groups with matches; the next pages of a group
+    /// are read when the list reaches them.
+    /// </summary>
+    /// <param name="groups">The groups, each with the reading of its page from a match.</param>
+    private sealed class SearchListing(IReadOnlyList<(LibraryList Group, Func<int, CancellationToken, Task<Page<SearchRow>>> Read)> groups)
+    {
+        private readonly Dictionary<(LibraryList Group, int Page), List<SearchRow>> pages = [];
+
+        /// <summary>The groups with matches and how many each has, once the first pages are read.</summary>
+        private List<(LibraryList Group, int Total, Func<int, CancellationToken, Task<Page<SearchRow>>> Read)>? found;
+
+        /// <summary>The rows of the list from <paramref name="offset"/>, with the rows of the whole list.</summary>
+        public async Task<Page<SearchRow>> ReadAsync(int offset, int count, CancellationToken cancellationToken)
+        {
+            if (found is null)
+            {
+                var first = await Task.WhenAll(groups.Select(group => group.Read(0, cancellationToken)));
+                found = [];
+                for (var index = 0; index < groups.Count; index++)
+                {
+                    if (first[index].Total > 0)
+                    {
+                        found.Add((groups[index].Group, first[index].Total, groups[index].Read));
+                        pages[(groups[index].Group, 0)] = first[index].Items;
+                    }
+                }
+            }
+            var total = found.Sum(group => 1 + group.Total);
+            List<SearchRow> rows = [];
+            var start = 0;
+            foreach (var (group, matches, read) in found)
+            {
+                for (var index = Math.Max(offset, start); index < Math.Min(offset + count, start + 1 + matches); index++)
+                {
+                    if (index == start)
+                    {
+                        rows.Add(new SearchHeader(group));
+                        continue;
+                    }
+                    var match = index - start - 1;
+                    if (!pages.TryGetValue((group, match / SearchPage), out var items))
+                    {
+                        items = (await read(match / SearchPage * SearchPage, cancellationToken)).Items;
+                        pages[(group, match / SearchPage)] = items;
+                    }
+                    // A group the server answers with fewer matches than it counted ends the rows read.
+                    if (match % SearchPage >= items.Count)
+                    {
+                        return new Page<SearchRow>(offset, total, rows);
+                    }
+                    rows.Add(items[match % SearchPage]);
+                }
+                start += 1 + matches;
+            }
+            return new Page<SearchRow>(offset, total, rows);
+        }
+    }
+
     /// <summary>A page of browsing.</summary>
     private abstract record BrowseView;
 
     /// <summary>The lists of the library.</summary>
     private sealed record LibraryView : BrowseView;
+
+    /// <summary>The matches of the search of <paramref name="Text"/>.</summary>
+    private sealed record SearchView(string Text, SearchListing Listing) : BrowseView;
 
     /// <summary>A list of the library.</summary>
     private sealed record ListView(LibraryList List) : BrowseView;
