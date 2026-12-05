@@ -224,6 +224,8 @@ public sealed record QueueItem(string Id, string Line1, string? Line2, string? L
 /// <param name="Playlists">The library lists the saved playlists.</param>
 /// <param name="NewMusic">The library lists the albums added last.</param>
 /// <param name="RecentlyPlayed">The library lists the albums played last.</param>
+/// <param name="Services">The server lists its online services and apps.</param>
+/// <param name="Radio">The server has a catalog of internet radio.</param>
 public sealed record ControlInfo(
     ControlKind Kind,
     ControlState State,
@@ -234,7 +236,9 @@ public sealed record ControlInfo(
     bool Tracks,
     bool Playlists,
     bool NewMusic,
-    bool RecentlyPlayed);
+    bool RecentlyPlayed,
+    bool Services,
+    bool Radio);
 
 /// <summary>A command to a player.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -415,16 +419,18 @@ public sealed record Genre(string Ref, string Name, bool StartsRadio);
 public sealed record Playlist(string Ref, string Name, int? TrackCount, string? ImageKey, bool Editable, bool StartsRadio, bool FromService);
 
 /// <summary>
-/// An item of a catalog without a type of music, such as the favorites or a folder of an online service: a folder,
-/// which opens, or a content, which plays.
+/// An item of a catalog without a type of music, such as the favorites, an online service or the internet radio: a
+/// folder, which opens, a content or a station, which play, or the title of the section of the items after it.
 /// </summary>
 /// <param name="Ref">The reference of the item, which only the server reads.</param>
-/// <param name="Kind">Folder or content.</param>
+/// <param name="Kind">Folder, content, station or section.</param>
 /// <param name="Title">The title.</param>
 /// <param name="Subtitle">The line under the title.</param>
 /// <param name="ImageKey">The key of its image.</param>
-/// <param name="Playable">The item takes the <see cref="ItemAction"/>s; a content always does.</param>
-public sealed record CatalogItem(string Ref, CatalogKind Kind, string Title, string? Subtitle, string? ImageKey, bool Playable);
+/// <param name="Playable">The item takes the <see cref="ItemAction"/>s; a content and a station always do.</param>
+/// <param name="Album">The album of the library the item stands for, which opens in place of the item.</param>
+public sealed record CatalogItem(
+    string Ref, CatalogKind Kind, string Title, string? Subtitle, string? ImageKey, bool Playable, Album? Album);
 
 /// <summary>What an item of a catalog is.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<CatalogKind>))]
@@ -435,7 +441,24 @@ public enum CatalogKind
 
     /// <summary>Plays.</summary>
     Content,
+
+    /// <summary>A station of the internet radio, which plays.</summary>
+    Station,
+
+    /// <summary>The title of the section of the items after it, which neither opens nor plays.</summary>
+    Section,
 }
+
+/// <summary>An online service or app of the server.</summary>
+/// <param name="Ref">The reference of the service, which only the server reads.</param>
+/// <param name="Name">The name.</param>
+/// <param name="ImageKey">The key of its image.</param>
+public sealed record Service(string Ref, string Name, string? ImageKey);
+
+/// <summary>The top of a catalog, an online service or the internet radio, with a page of its items.</summary>
+/// <param name="Searchable">The catalog searches its items with a text.</param>
+/// <param name="Items">The page of its items.</param>
+public sealed record CatalogDetail(bool Searchable, Page<CatalogItem> Items);
 
 /// <summary>An artist with a page of its albums.</summary>
 /// <param name="Artist">The artist.</param>

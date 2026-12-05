@@ -392,6 +392,52 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
             cancellationToken);
 
     /// <inheritdoc />
+    public Task<Page<Service>> GetServicesAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Service>>(
+            HttpMethod.Get,
+            FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/services?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<CatalogDetail> GetServiceAsync(
+        string playerId, string serviceRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<CatalogDetail>(
+            HttpMethod.Get,
+            FormattableString.Invariant(
+                $"api/player/{Uri.EscapeDataString(playerId)}/services/{Uri.EscapeDataString(serviceRef)}?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<CatalogItem>> SearchServiceAsync(
+        string playerId, string serviceRef, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<CatalogItem>>(
+            HttpMethod.Get,
+            FormattableString.Invariant(
+                $"api/player/{Uri.EscapeDataString(playerId)}/services/{Uri.EscapeDataString(serviceRef)}/search?text={Uri.EscapeDataString(text)}&offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<CatalogDetail> GetRadioAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<CatalogDetail>(
+            HttpMethod.Get,
+            FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/radio?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<CatalogItem>> SearchRadioAsync(
+        string playerId, string text, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<CatalogItem>>(
+            HttpMethod.Get,
+            FormattableString.Invariant(
+                $"api/player/{Uri.EscapeDataString(playerId)}/radio/search?text={Uri.EscapeDataString(text)}&offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<ArtistDetail> GetArtistAsync(string artistRef, int offset, int count, CancellationToken cancellationToken = default) =>
         SendAsync<ArtistDetail>(HttpMethod.Get, LibraryPath("artists", artistRef, offset, count), null, cancellationToken);
 

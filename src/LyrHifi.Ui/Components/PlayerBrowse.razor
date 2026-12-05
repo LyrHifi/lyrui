@@ -5,7 +5,8 @@
 @*
     Browsing the music of the server for the followed player. It starts from the roots: the library, which opens its
     lists of artists, albums, tracks, genres and playlists, each read a page at a time; the favorites, as folders and
-    contents; the albums added last and those played last. An artist and a genre open their albums,
+    contents; the albums added last and those played last; the online services and the internet radio, each a catalog of
+    folders, contents or stations and titles of sections. An artist and a genre open their albums,
     an album and a playlist their tracks; a track of an album or of a playlist plays the album or the playlist from it.
     Every item takes the fixed actions. With playlist editing a playlist is renamed and deleted, and its tracks are
     moved and removed; a playlist of the list is renamed and deleted from its menu. An artist, an album or a playlist of
@@ -13,12 +14,13 @@
     list again.
 
     The search box above every page searches once the typing pauses. The matches come in the groups artists, albums,
-    tracks and playlists, each under its title and without the groups that have none, and open the same pages; emptying
-    the box goes back to the page the search covered.
+    tracks and playlists, each under its title and without the groups that have none, and open the same pages; within a
+    service or the radio that searches, the box searches that catalog instead. Emptying the box goes back to the page the
+    search covered.
 *@
 <section class="panel browse" aria-label="@L["player.browse"]">
     <FluentTextInput Class="search-box" TextInputType="TextInputType.Search" Width="100%" AutoComplete="off"
-                     Placeholder="@L["player.search"]" AriaLabel="@L["player.search"]"
+                     Placeholder="@SearchLabel" AriaLabel="@SearchLabel"
                      Immediate ImmediateDelay="@SearchPause" @bind-Value="searchText" @bind-Value:after="SearchChanged">
         <StartTemplate><FluentIcon Value="@SearchIcon" Color="Color.Default" /></StartTemplate>
     </FluentTextInput>
@@ -45,6 +47,19 @@
                 {
                     <div class="root-row" role="listitem">
                         <MediaRow Title="@L["player.roots.recently_played"]" ImageSlot Icon="@RecentlyPlayedIcon" Opens OnClick="@(() => Open(new RecentlyPlayedView()))" />
+                    </div>
+                }
+                @if (Control.Services)
+                {
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@L["player.roots.services"]" ImageSlot Icon="@ServicesIcon" Opens OnClick="@(() => Open(new ServicesView()))" />
+                    </div>
+                }
+                @if (Control.Radio)
+                {
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@L["player.roots.radio"]" ImageSlot Icon="@RadioIcon" Opens
+                                  OnClick="@(() => Open(new CatalogView(null, L["player.roots.radio"])))" />
                     </div>
                 }
             </div>
@@ -148,12 +163,61 @@
                 </PagedList>
             </div>
             break;
-        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, ImageKey: var imageKey, Playable: var playable }:
-            @DetailHeader(title, subtitle, imageKey, FolderIcon, playable ? @<text>@Actions(title, folderRef, false)</text> : @<text></text>)
+        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, Playable: var playable }:
+            <div class="level-header">
+                <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
+                <div class="level-titles">
+                    <h3 class="level-title">@title</h3>
+                    @if (!string.IsNullOrEmpty(subtitle))
+                    {
+                        <p class="muted">@subtitle</p>
+                    }
+                </div>
+                @if (playable)
+                {
+                    <span class="detail-actions">@Actions(title, folderRef, false)</span>
+                }
+            </div>
             <div class="rows">
                 <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@title" EmptyText="@L["player.listEmpty"]"
                            LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetFolderAsync(PlayerId, folderRef, offset, count, token)))">
                     <RowTemplate>@CatalogRow(context.Item, playable ? folderRef : null, context.Index)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ServicesView:
+            @LevelHeader(L["player.roots.services"])
+            <div class="rows">
+                <PagedList @key="shown" TItem="Service" AriaLabel="@L["player.roots.services"]" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetServicesAsync(PlayerId, offset, count, token)))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Name" ImageKey="@context.Item.ImageKey" ImageSlot Icon="@ServicesIcon" Opens
+                                  OnClick="@(() => Open(new CatalogView(context.Item.Ref, context.Item.Name)))" />
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case CatalogView catalog:
+            @LevelHeader(catalog.Title)
+            <div class="rows">
+                <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@catalog.Title" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => Take(catalog, catalog.ServiceRef is { } service
+                               ? await PlayerApi.GetServiceAsync(PlayerId, service, offset, count, token)
+                               : await PlayerApi.GetRadioAsync(PlayerId, offset, count, token))))">
+                    <RowTemplate>@CatalogRow(context.Item, null, context.Index)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case CatalogSearchView { Catalog: var catalog, Text: var text }:
+            <div class="level-header">
+                <h3 class="level-title">@L["player.searchResults", text]</h3>
+            </div>
+            <div class="rows">
+                <PagedList @key="shown" TItem="CatalogItem" AriaLabel="@L["player.searchResults", text]" EmptyText="@L["player.searchEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => catalog.ServiceRef is { } service
+                               ? PlayerApi.SearchServiceAsync(PlayerId, service, text, offset, count, token)
+                               : PlayerApi.SearchRadioAsync(PlayerId, text, offset, count, token)))">
+                    <RowTemplate>@CatalogRow(context.Item, null, context.Index)</RowTemplate>
                 </PagedList>
             </div>
             break;
@@ -268,6 +332,8 @@
     private static readonly Icon NewMusicIcon = new Icons.Regular.Size20.Sparkle();
     private static readonly Icon RecentlyPlayedIcon = new Icons.Regular.Size20.History();
     private static readonly Icon FolderIcon = new Icons.Regular.Size20.Folder();
+    private static readonly Icon ServicesIcon = new Icons.Regular.Size20.Apps();
+    private static readonly Icon RadioIcon = new Icons.Regular.Size20.Earth();
     private static readonly Icon ArtistIcon = new Icons.Regular.Size20.Person();
     private static readonly Icon AlbumIcon = new Icons.Regular.Size20.Album();
     private static readonly Icon TrackIcon = new Icons.Regular.Size20.MusicNote2();
@@ -330,6 +396,16 @@
     /// <summary>The page shown; <see langword="null"/> for the roots.</summary>
     private BrowseView? Current => views.Count == 0 ? null : views[^1];
 
+    /// <summary>
+    /// The catalog the search box searches: the innermost service or radio below the search, or below the page shown
+    /// without a search, when it searches; none for the search of the library and the services.
+    /// </summary>
+    private CatalogView? SearchedCatalog =>
+        views.Take(searchBase ?? views.Count).OfType<CatalogView>().LastOrDefault() is { Searchable: true } catalog ? catalog : null;
+
+    /// <summary>The name of the search box, with the catalog it searches.</summary>
+    private string SearchLabel => SearchedCatalog is { } catalog ? L["player.searchIn", catalog.Title] : L["player.search"];
+
     /// <summary>The lists of the library the server offers.</summary>
     private IEnumerable<LibraryList> Lists =>
         Enum.GetValues<LibraryList>().Where(list => list switch
@@ -373,14 +449,14 @@
     /// <summary>The row of an artist, which opens its albums, or the folder of its service.</summary>
     private RenderFragment ArtistRow(Artist artist) =>
         @<MediaRow Title="@artist.Name" ImageKey="@artist.ImageKey" ImageSlot Icon="@ArtistIcon" Opens
-                   OnClick="@(() => Open(artist.FromService ? new FolderView(artist.Ref, artist.Name, null, artist.ImageKey, true) : new ArtistView(artist)))">
+                   OnClick="@(() => Open(artist.FromService ? new FolderView(artist.Ref, artist.Name, null, true) : new ArtistView(artist)))">
             <Actions>@Actions(artist.Name, artist.Ref, artist.StartsRadio)</Actions>
         </MediaRow>;
 
     /// <summary>The row of an album, which opens its tracks, or the folder of its service.</summary>
     private RenderFragment AlbumRow(Album album) =>
         @<MediaRow Title="@album.Title" Subtitle="@album.Artist" ImageKey="@album.ImageKey" ImageSlot Icon="@AlbumIcon" Opens
-                   OnClick="@(() => Open(album.FromService ? new FolderView(album.Ref, album.Title, album.Artist, album.ImageKey, true) : new AlbumView(album)))">
+                   OnClick="@(() => Open(album.FromService ? new FolderView(album.Ref, album.Title, album.Artist, true) : new AlbumView(album)))">
             <Actions>@Actions(album.Title, album.Ref, album.StartsRadio)</Actions>
         </MediaRow>;
 
@@ -398,7 +474,7 @@
     private RenderFragment PlaylistRow(Playlist playlist, bool editing) =>
         @<MediaRow Title="@playlist.Name" Subtitle="@TrackCount(playlist.TrackCount)"
                    ImageKey="@playlist.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens
-                   OnClick="@(() => Open(playlist.FromService ? new FolderView(playlist.Ref, playlist.Name, null, playlist.ImageKey, true) : new PlaylistView(playlist)))">
+                   OnClick="@(() => Open(playlist.FromService ? new FolderView(playlist.Ref, playlist.Name, null, true) : new PlaylistView(playlist)))">
             <Actions>
                 @if (editing && Control.PlaylistEditing && playlist.Editable)
                 {
@@ -414,15 +490,25 @@
         </MediaRow>;
 
     /// <summary>
-    /// The row of an item of a catalog: a folder opens, a content takes the actions. A content of the folder
-    /// <paramref name="folderRef"/>, a folder that plays, plays the folder from it when touched, as a track of an album.
+    /// The row of an item of a catalog: a folder opens, a content and a station take the actions, the title of a section
+    /// stands above its items, and an item that stands for an album of the library is the row of the album. A content
+    /// of the folder <paramref name="folderRef"/>, a folder that plays, plays the folder from it when touched, as a track
+    /// of an album; any other content and a station play themselves.
     /// </summary>
     private RenderFragment CatalogRow(CatalogItem item, string? folderRef, int index) =>
         @<text>
-            @if (item.Kind == CatalogKind.Folder)
+            @if (item.Album is { } album)
+            {
+                @AlbumRow(album)
+            }
+            else if (item.Kind == CatalogKind.Section)
+            {
+                <h4 class="group-title">@item.Title</h4>
+            }
+            else if (item.Kind == CatalogKind.Folder)
             {
                 <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot Icon="@FolderIcon" Opens
-                          OnClick="@(() => Open(new FolderView(item.Ref, item.Title, item.Subtitle, item.ImageKey, item.Playable)))">
+                          OnClick="@(() => Open(new FolderView(item.Ref, item.Title, item.Subtitle, item.Playable)))">
                     <Actions>
                         @if (item.Playable)
                         {
@@ -433,7 +519,8 @@
             }
             else
             {
-                <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot Icon="@TrackIcon" Disabled="@Disabled"
+                <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot
+                          Icon="@(item.Kind == CatalogKind.Station ? RadioIcon : TrackIcon)" Disabled="@Disabled"
                           OnClick="@(() => PlayAsync(folderRef is null ? new ItemPlay(item.Ref, ItemAction.PlayNow) : new ItemPlay(folderRef, ItemAction.PlayNow, index)))">
                     <Actions>@Actions(item.Title, item.Ref, false)</Actions>
                 </MediaRow>
@@ -481,7 +568,7 @@
         else
         {
             searchBase ??= views.Count;
-            views.Add(new SearchView(text, new SearchListing(
+            views.Add(SearchedCatalog is { } catalog ? new CatalogSearchView(catalog, text) : new SearchView(text, new SearchListing(
             [
                 (LibraryList.Artists, async (offset, token) => Rows(await PlayerApi.SearchArtistsAsync(PlayerId, text, offset, SearchPage, token), artist => new SearchArtist(artist))),
                 (LibraryList.Albums, async (offset, token) => Rows(await PlayerApi.SearchAlbumsAsync(PlayerId, text, offset, SearchPage, token), album => new SearchAlbum(album))),
@@ -524,6 +611,17 @@
         {
             await Toasts.ErrorAsync(L["player.commandFailed"], L.ApiErrorMessage(failure, string.Empty));
         }
+    }
+
+    /// <summary>The items of a page of the top of a catalog; the catalog takes whether it searches, which names the search box.</summary>
+    private Page<CatalogItem> Take(CatalogView catalog, CatalogDetail detail)
+    {
+        if (catalog.Searchable != detail.Searchable)
+        {
+            catalog.Searchable = detail.Searchable;
+            StateHasChanged();
+        }
+        return detail.Items;
     }
 
     /// <summary>The tracks of a page of a playlist; the playlist shown takes the name and the count of the page.</summary>
@@ -715,8 +813,24 @@
     /// <summary>The favorites.</summary>
     private sealed record FavoritesView : BrowseView;
 
-    /// <summary>A folder of a catalog, or an item of an online service, and its items.</summary>
-    private sealed record FolderView(string Ref, string Title, string? Subtitle, string? ImageKey, bool Playable) : BrowseView;
+    /// <summary>A folder of a catalog, or an item of an online service, and its items, under a header of text.</summary>
+    private sealed record FolderView(string Ref, string Title, string? Subtitle, bool Playable) : BrowseView;
+
+    /// <summary>The online services.</summary>
+    private sealed record ServicesView : BrowseView;
+
+    /// <summary>
+    /// The top of an online service, or of the internet radio without <paramref name="ServiceRef"/>, and its items; once
+    /// read, whether it searches.
+    /// </summary>
+    private sealed record CatalogView(string? ServiceRef, string Title) : BrowseView
+    {
+        /// <summary>The catalog searches its items with a text.</summary>
+        public bool Searchable { get; set; }
+    }
+
+    /// <summary>The matches of the search of <paramref name="Text"/> in <paramref name="Catalog"/>.</summary>
+    private sealed record CatalogSearchView(CatalogView Catalog, string Text) : BrowseView;
 
     /// <summary>The albums added last.</summary>
     private sealed record NewMusicView : BrowseView;

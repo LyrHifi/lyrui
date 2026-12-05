@@ -2619,6 +2619,15 @@
   <data name="player.library.playlists" xml:space="preserve">
     <value>Playlist</value>
   </data>
+  <data name="player.roots.services" xml:space="preserve">
+    <value>Servizi</value>
+  </data>
+  <data name="player.roots.radio" xml:space="preserve">
+    <value>Radio</value>
+  </data>
+  <data name="player.searchIn" xml:space="preserve">
+    <value>Cerca in {0}</value>
+  </data>
   <data name="player.search" xml:space="preserve">
     <value>Cerca</value>
   </data>

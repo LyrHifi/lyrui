@@ -106,6 +106,51 @@ public interface IPlayerControlApi
     /// <returns>The page.</returns>
     Task<Page<CatalogItem>> GetFolderAsync(string playerId, string folderRef, int offset, int count, CancellationToken cancellationToken = default);
 
+    /// <summary>A page of the online services and apps, for a player, with <see cref="ControlInfo.Services"/>.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="offset">The index of the first service.</param>
+    /// <param name="count">Most services returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Service>> GetServicesAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>The top of an online service, for a player, with a page of its items.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="serviceRef">The <see cref="Service.Ref"/>.</param>
+    /// <param name="offset">The index of the first item.</param>
+    /// <param name="count">Most items returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The top of the service.</returns>
+    Task<CatalogDetail> GetServiceAsync(string playerId, string serviceRef, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the matches of <paramref name="text"/> in a searchable online service, for a player.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="serviceRef">The <see cref="Service.Ref"/>.</param>
+    /// <param name="text">The text searched.</param>
+    /// <param name="offset">The index of the first match.</param>
+    /// <param name="count">Most matches returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<CatalogItem>> SearchServiceAsync(
+        string playerId, string serviceRef, string text, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>The top of the internet radio, for a player, with a page of its items, with <see cref="ControlInfo.Radio"/>.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="offset">The index of the first item.</param>
+    /// <param name="count">Most items returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The top of the radio.</returns>
+    Task<CatalogDetail> GetRadioAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the matches of <paramref name="text"/> in the searchable internet radio, for a player.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="text">The text searched.</param>
+    /// <param name="offset">The index of the first match.</param>
+    /// <param name="count">Most matches returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<CatalogItem>> SearchRadioAsync(string playerId, string text, int offset, int count, CancellationToken cancellationToken = default);
+
     /// <summary>An artist with a page of its albums.</summary>
     /// <param name="artistRef">The <see cref="Artist.Ref"/>.</param>
     /// <param name="offset">The index of the first album.</param>

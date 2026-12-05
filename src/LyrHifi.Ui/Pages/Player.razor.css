@@ -9,9 +9,9 @@
 ::deep .selected { font-weight: var(--fontWeightSemibold); }
 /*
     Three columns within the height of the screen: the current track as wide as the cover the height leaves room for,
-    at most 30% of the width, the queue and browsing sharing the rest, the queue the larger part.
+    at most 30% of the width, the queue and browsing sharing the rest, browsing the larger part.
 */
-.player-columns { display: grid; grid-template-columns: clamp(340px, min(100dvh - 450px, 30vw), 560px) minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--spacingHorizontalM); align-items: start; }
+.player-columns { display: grid; grid-template-columns: clamp(340px, min(100dvh - 450px, 30vw), 560px) minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--spacingHorizontalM); align-items: start; }
 .column { min-width: 0; }
 .column ::deep .panel + .panel { margin-top: 0; }
 @media (min-width: 1024px) {
