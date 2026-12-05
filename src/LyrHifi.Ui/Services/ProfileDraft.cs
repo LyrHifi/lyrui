@@ -12,6 +12,16 @@ public sealed class ProfileDraft(PageScript page)
 {
     private Kept? kept;
 
+    /// <summary>
+    /// Set by the open editor: whether it may be left, asking to discard its unsaved changes; once it allows, its draft is dropped. An action that
+    /// leaves the pages without a navigation, as signing out, asks it through <see cref="LeaveEditorAsync"/>.
+    /// </summary>
+    public Func<Task<bool>>? EditorLeave { get; set; }
+
+    /// <summary>Whether the open editor may be left, after its confirmation; with no editor open, it may.</summary>
+    /// <returns>Whether the editor may be left.</returns>
+    public Task<bool> LeaveEditorAsync() => EditorLeave?.Invoke() ?? Task.FromResult(true);
+
     /// <summary>The draft kept for <paramref name="key"/>, as a copy the caller may change.</summary>
     /// <param name="key">The id of the profile, or <c>new</c> for an unsaved one.</param>
     /// <returns>The draft, or <see langword="null"/> when the kept draft is of another profile or none is kept.</returns>

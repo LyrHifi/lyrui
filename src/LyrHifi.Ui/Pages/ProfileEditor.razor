@@ -385,6 +385,8 @@
     private long audioRevision;
     /// <summary>False once the editor leaves for good: the draft is not kept.</summary>
     private bool preserveDraft = true;
+    /// <summary>Signing out left the editor: until it goes, it keeps no draft and lets every navigation through.</summary>
+    private bool signedOut;
     private CancellationTokenSource? graphRequest;
     private CancellationTokenSource? headroomRequest;
     private long graphRequestVersion;
@@ -443,6 +445,10 @@
     public void Dispose()
     {
         Live.Changed -= LiveChanged;
+        if (Drafts.EditorLeave == SignOutAsync)
+        {
+            Drafts.EditorLeave = null;
+        }
         graphRequest?.Cancel();
         headroomRequest?.Cancel();
         confirmation?.TrySetResult(false);
@@ -457,6 +463,7 @@
     {
         stale = Live.Stale;
         Live.Changed += LiveChanged;
+        Drafts.EditorLeave = SignOutAsync;
         key = Id;
         var draft = Drafts.Read(key);
         if (draft is not null)
@@ -974,6 +981,10 @@
     /// <summary>Allows leaving the editor; unsaved changes are kept for the FIR library and otherwise discarded after a confirmation.</summary>
     private async Task BeforeNavigationAsync(LocationChangingContext context)
     {
+        if (signedOut)
+        {
+            return;
+        }
         if (saving)
         {
             context.PreventNavigation();
@@ -991,13 +1002,30 @@
             await StoreAsync();
             return;
         }
-        if (!await DiscardAllowedAsync())
+        if (!await LeaveAsync())
         {
             context.PreventNavigation();
-            return;
         }
+    }
+
+    /// <summary>Allows leaving the editor after the confirmation that discards unsaved changes; once left, the draft is dropped and nothing more is asked.</summary>
+    private async Task<bool> LeaveAsync()
+    {
+        if (!await DiscardAllowedAsync())
+        {
+            return false;
+        }
+        dirty = false;
         preserveDraft = false;
         await Drafts.ClearAsync();
+        return true;
+    }
+
+    /// <summary>Allows signing out as leaving the editor, after the same confirmation.</summary>
+    private async Task<bool> SignOutAsync()
+    {
+        signedOut = await LeaveAsync();
+        return signedOut;
     }
 
     private async Task<bool> DiscardAllowedAsync()
@@ -1299,6 +1327,9 @@
     private async Task StoreAsync()
     {
         dirty = Signature() != baseline;
-        await Drafts.StoreAsync(new ProfileEditorDraft(key, document, profile, baseline, dirty));
+        if (!signedOut)
+        {
+            await Drafts.StoreAsync(new ProfileEditorDraft(key, document, profile, baseline, dirty));
+        }
     }
 }
