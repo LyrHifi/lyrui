@@ -4,7 +4,7 @@ namespace LyrHifi.Ui.Services;
 
 /// <summary>
 /// The player section of the server API: the control of the server, the commands of its players, their queues,
-/// browsing, playlists and images. Every request fails with the error <c>control_inactive</c> while the connector
+/// the library, playlists and images. Every request fails with the error <c>control_inactive</c> while the connector
 /// carries no control.
 /// </summary>
 public interface IPlayerControlApi
@@ -40,27 +40,86 @@ public interface IPlayerControlApi
     /// <returns>A task that completes once the server took the command.</returns>
     Task SendCommandAsync(string playerId, PlayerCommand command, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes a step of a browsing session.</summary>
-    /// <param name="step">The step.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>What the step leads to.</returns>
-    Task<BrowseOutcome> BrowseAsync(BrowseStep step, CancellationToken cancellationToken = default);
-
-    /// <summary>A page of the current level of a browsing session.</summary>
-    /// <param name="session">The session, chosen by the client for each page that browses.</param>
-    /// <param name="playerId">The player the session browses for.</param>
-    /// <param name="offset">The index of the first item.</param>
-    /// <param name="count">Most items returned.</param>
+    /// <summary>A page of the artists of the library.</summary>
+    /// <param name="offset">The index of the first artist.</param>
+    /// <param name="count">Most artists returned.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The page.</returns>
-    Task<BrowsePage> GetBrowsePageAsync(string session, string playerId, int offset, int count, CancellationToken cancellationToken = default);
+    Task<Page<Artist>> GetArtistsAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the albums of the library.</summary>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Album>> GetAlbumsAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the tracks of the library, with <see cref="ControlInfo.Tracks"/>.</summary>
+    /// <param name="offset">The index of the first track.</param>
+    /// <param name="count">Most tracks returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Track>> GetTracksAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the genres of the library.</summary>
+    /// <param name="offset">The index of the first genre.</param>
+    /// <param name="count">Most genres returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Genre>> GetGenresAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A page of the saved playlists, with <see cref="ControlInfo.Playlists"/>.</summary>
+    /// <param name="offset">The index of the first playlist.</param>
+    /// <param name="count">Most playlists returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page.</returns>
+    Task<Page<Playlist>> GetPlaylistsAsync(int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>An artist with a page of its albums.</summary>
+    /// <param name="artistRef">The <see cref="Artist.Ref"/>.</param>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The artist.</returns>
+    Task<ArtistDetail> GetArtistAsync(string artistRef, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>An album with a page of its tracks.</summary>
+    /// <param name="albumRef">The <see cref="Album.Ref"/>.</param>
+    /// <param name="offset">The index of the first track.</param>
+    /// <param name="count">Most tracks returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The album.</returns>
+    Task<AlbumDetail> GetAlbumAsync(string albumRef, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A genre with a page of its albums.</summary>
+    /// <param name="genreRef">The <see cref="Genre.Ref"/>.</param>
+    /// <param name="offset">The index of the first album.</param>
+    /// <param name="count">Most albums returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The genre.</returns>
+    Task<GenreDetail> GetGenreAsync(string genreRef, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>A saved playlist with a page of its tracks.</summary>
+    /// <param name="playlistRef">The <see cref="Playlist.Ref"/>.</param>
+    /// <param name="offset">The index of the first track.</param>
+    /// <param name="count">Most tracks returned.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The playlist.</returns>
+    Task<PlaylistDetail> GetPlaylistAsync(string playlistRef, int offset, int count, CancellationToken cancellationToken = default);
+
+    /// <summary>Plays an item of the library on a player.</summary>
+    /// <param name="playerId">The player.</param>
+    /// <param name="play">The item and the action.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>What the interface does next.</returns>
+    Task<ActionOutcome> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default);
 
     /// <summary>Changes a saved playlist.</summary>
-    /// <param name="playlistId">The playlist.</param>
+    /// <param name="playlistRef">The <see cref="Playlist.Ref"/>.</param>
     /// <param name="edit">The change.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>A task that completes once the server made the change.</returns>
-    Task EditPlaylistAsync(string playlistId, PlaylistEdit edit, CancellationToken cancellationToken = default);
+    Task EditPlaylistAsync(string playlistRef, PlaylistEdit edit, CancellationToken cancellationToken = default);
 
     /// <summary>The address of an image of the server, relative to the base of the API, for an <c>img</c> element.</summary>
     /// <param name="key">The key of the image, from the model.</param>

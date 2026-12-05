@@ -219,18 +219,18 @@ public sealed record QueueItem(string Id, string Line1, string? Line2, string? L
 /// <param name="EditableQueue">The queue can be reordered, its items removed, cleared and saved as a playlist.</param>
 /// <param name="Favorites">The server keeps favorites.</param>
 /// <param name="PlaylistEditing">The saved playlists can be renamed and deleted, their tracks moved and removed.</param>
-/// <param name="LibraryViews">The views of new music and of recently played music.</param>
 /// <param name="ArtistImage">The current track has an image of the artist.</param>
-/// <param name="Roots">The levels browsing starts from.</param>
+/// <param name="Tracks">The library lists all its tracks.</param>
+/// <param name="Playlists">The library lists the saved playlists.</param>
 public sealed record ControlInfo(
     ControlKind Kind,
     ControlState State,
     bool EditableQueue,
     bool Favorites,
     bool PlaylistEditing,
-    bool LibraryViews,
     bool ArtistImage,
-    List<BrowseRoot> Roots);
+    bool Tracks,
+    bool Playlists);
 
 /// <summary>A command to a player.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -350,144 +350,96 @@ public abstract record PlaylistEdit
     public sealed record RemoveTrack(int Index) : PlaylistEdit;
 }
 
-/// <summary>A level browsing starts from.</summary>
-[JsonConverter(typeof(SnakeCaseEnumConverter<BrowseRoot>))]
-public enum BrowseRoot
-{
-    /// <summary>The library.</summary>
-    Library,
-
-    /// <summary>The saved playlists.</summary>
-    Playlists,
-
-    /// <summary>The radio stations.</summary>
-    Radio,
-
-    /// <summary>The online services and apps.</summary>
-    Services,
-
-    /// <summary>The favorites.</summary>
-    Favorites,
-
-    /// <summary>The albums last added to the library.</summary>
-    NewMusic,
-
-    /// <summary>The albums last played.</summary>
-    RecentlyPlayed,
-}
-
-/// <summary>
-/// A step of a browsing session: the session keeps a stack of levels, and each step opens a root, searches, acts on
-/// an item of the current level, goes back or reloads the current level. With none of <see cref="Root"/>,
-/// <see cref="Search"/>, <see cref="ItemKey"/> and <see cref="Back"/> the current level is loaded again.
-/// </summary>
-/// <param name="Session">
-/// The session, chosen by the client for each page that browses, within its LyrDSP session; a new one starts with a
-/// root or a search.
-/// </param>
-/// <param name="PlayerId">The player that plays what the step chooses.</param>
-/// <param name="Root">Opens a root in place of the whole stack.</param>
-/// <param name="Search">Searches these words, in place of the whole stack.</param>
-/// <param name="ItemKey">The item of the current level to act on.</param>
-/// <param name="Action">The action on <see cref="ItemKey"/>; <see cref="BrowseAction.Open"/> when absent.</param>
-/// <param name="Input">The text the item asks for.</param>
-/// <param name="Back">The number of levels to go back.</param>
-public sealed record BrowseStep(
-    string Session,
-    string PlayerId,
-    BrowseRoot? Root = null,
-    string? Search = null,
-    string? ItemKey = null,
-    BrowseAction? Action = null,
-    string? Input = null,
-    int Back = 0);
-
-/// <summary>What a browsing step leads to.</summary>
-/// <param name="Kind">What the client does next.</param>
-/// <param name="Level">With <see cref="BrowseOutcomeKind.Level"/>, the current level, whose items load by page.</param>
-/// <param name="Message">With <see cref="BrowseOutcomeKind.Message"/>, the message of the server.</param>
-/// <param name="IsError">With <see cref="BrowseOutcomeKind.Message"/>, whether the message reports an error.</param>
-public sealed record BrowseOutcome(BrowseOutcomeKind Kind, BrowseLevel? Level, string? Message, bool IsError);
-
-/// <summary>What a client does after a browsing step.</summary>
-[JsonConverter(typeof(SnakeCaseEnumConverter<BrowseOutcomeKind>))]
-public enum BrowseOutcomeKind
-{
-    /// <summary>Shows the current level, from its first page.</summary>
-    Level,
-
-    /// <summary>Shows the message of the server; the current level stays.</summary>
-    Message,
-
-    /// <summary>Nothing: the step was carried out and the current level stays.</summary>
-    None,
-
-    /// <summary>Goes to the current track: what was chosen plays.</summary>
-    NowPlaying,
-}
-
-/// <summary>A level of a browsing session.</summary>
-/// <param name="Title">The title of the level.</param>
-/// <param name="Subtitle">The subtitle of the level.</param>
-/// <param name="Count">The number of items.</param>
-/// <param name="Depth">The depth in the session, 0 for a root or a search.</param>
-/// <param name="ImageKey">The image of the level.</param>
-/// <param name="PlaylistId">The saved playlist whose tracks the level lists, for its editing.</param>
-public sealed record BrowseLevel(string Title, string? Subtitle, int Count, int Depth, string? ImageKey, string? PlaylistId);
-
-/// <summary>A page of the current level of a browsing session.</summary>
+/// <summary>A page of a list of the server.</summary>
+/// <typeparam name="T">The kind of the items.</typeparam>
 /// <param name="Offset">The index of the first item.</param>
-/// <param name="Level">The level the items belong to.</param>
+/// <param name="Total">The number of items of the whole list.</param>
 /// <param name="Items">The items.</param>
-public sealed record BrowsePage(int Offset, BrowseLevel Level, List<BrowseItem> Items);
+public sealed record Page<T>(int Offset, int Total, List<T> Items);
 
-/// <summary>An item of a browse level.</summary>
-/// <param name="Key">The key of the item within its level.</param>
+/// <summary>An artist of the library.</summary>
+/// <param name="Ref">The reference of the artist, which only the server reads.</param>
+/// <param name="Name">The name.</param>
+/// <param name="ImageKey">The key of an image of the artist.</param>
+/// <param name="StartsRadio">The artist takes <see cref="ItemAction.StartRadio"/>.</param>
+public sealed record Artist(string Ref, string Name, string? ImageKey, bool StartsRadio);
+
+/// <summary>An album of the library.</summary>
+/// <param name="Ref">The reference of the album, which only the server reads.</param>
 /// <param name="Title">The title.</param>
-/// <param name="Subtitle">The subtitle.</param>
-/// <param name="ImageKey">The image.</param>
-/// <param name="Kind">What the item is.</param>
-/// <param name="Actions">The actions the item takes.</param>
-/// <param name="Input">The text the item asks for before its action.</param>
-/// <param name="PlaylistId">The saved playlist the item is, for its editing.</param>
-public sealed record BrowseItem(
-    string Key,
+/// <param name="Artist">The artist.</param>
+/// <param name="Year">The year of release.</param>
+/// <param name="ImageKey">The key of the cover.</param>
+/// <param name="StartsRadio">The album takes <see cref="ItemAction.StartRadio"/>.</param>
+public sealed record Album(string Ref, string Title, string? Artist, int? Year, string? ImageKey, bool StartsRadio);
+
+/// <summary>A track of the library.</summary>
+/// <param name="Ref">The reference of the track, which only the server reads.</param>
+/// <param name="Title">The title.</param>
+/// <param name="Artist">The artist.</param>
+/// <param name="Album">The album.</param>
+/// <param name="Duration">The duration in seconds.</param>
+/// <param name="Number">The number of the track on its album.</param>
+/// <param name="ImageKey">The key of the cover.</param>
+/// <param name="StartsRadio">The track takes <see cref="ItemAction.StartRadio"/>.</param>
+public sealed record Track(
+    string Ref,
     string Title,
-    string? Subtitle,
+    string? Artist,
+    string? Album,
+    double? Duration,
+    int? Number,
     string? ImageKey,
-    BrowseItemKind Kind,
-    List<BrowseAction> Actions,
-    BrowseInput? Input,
-    string? PlaylistId);
+    bool StartsRadio);
 
-/// <summary>What an item of a browse level is.</summary>
-[JsonConverter(typeof(SnakeCaseEnumConverter<BrowseItemKind>))]
-public enum BrowseItemKind
+/// <summary>A genre of the library.</summary>
+/// <param name="Ref">The reference of the genre, which only the server reads.</param>
+/// <param name="Name">The name.</param>
+/// <param name="StartsRadio">The genre takes <see cref="ItemAction.StartRadio"/>.</param>
+public sealed record Genre(string Ref, string Name, bool StartsRadio);
+
+/// <summary>A saved playlist.</summary>
+/// <param name="Ref">The reference of the playlist, which only the server reads.</param>
+/// <param name="Name">The name.</param>
+/// <param name="TrackCount">The number of its tracks.</param>
+/// <param name="ImageKey">The key of its image.</param>
+/// <param name="Editable">The playlist takes <see cref="PlaylistEdit"/>, with <see cref="ControlInfo.PlaylistEditing"/>.</param>
+/// <param name="StartsRadio">The playlist takes <see cref="ItemAction.StartRadio"/>.</param>
+public sealed record Playlist(string Ref, string Name, int? TrackCount, string? ImageKey, bool Editable, bool StartsRadio);
+
+/// <summary>An artist with a page of its albums.</summary>
+/// <param name="Artist">The artist.</param>
+/// <param name="Albums">The page of its albums.</param>
+public sealed record ArtistDetail(Artist Artist, Page<Album> Albums);
+
+/// <summary>An album with a page of its tracks, in their order on the album.</summary>
+/// <param name="Album">The album.</param>
+/// <param name="Tracks">The page of its tracks.</param>
+public sealed record AlbumDetail(Album Album, Page<Track> Tracks);
+
+/// <summary>A genre with a page of its albums.</summary>
+/// <param name="Genre">The genre.</param>
+/// <param name="Albums">The page of its albums.</param>
+public sealed record GenreDetail(Genre Genre, Page<Album> Albums);
+
+/// <summary>A saved playlist with a page of its tracks, in their order in the playlist.</summary>
+/// <param name="Playlist">The playlist.</param>
+/// <param name="Tracks">The page of its tracks.</param>
+public sealed record PlaylistDetail(Playlist Playlist, Page<Track> Tracks);
+
+/// <summary>What plays an item of the library on a player.</summary>
+/// <param name="Ref">The reference of the item: an artist, an album, a track, a genre or a playlist.</param>
+/// <param name="Action">The action.</param>
+/// <param name="From">
+/// With <see cref="ItemAction.PlayNow"/> on an album or a playlist, the index of the track the playing starts from.
+/// </param>
+public sealed record ItemPlay(string Ref, ItemAction Action, int? From = null);
+
+/// <summary>An action on an item of the library.</summary>
+[JsonConverter(typeof(SnakeCaseEnumConverter<ItemAction>))]
+public enum ItemAction
 {
-    /// <summary>Opens a level.</summary>
-    List,
-
-    /// <summary>Runs an action.</summary>
-    Action,
-
-    /// <summary>Opens a level of actions on the item.</summary>
-    ActionMenu,
-
-    /// <summary>A text without action.</summary>
-    Header,
-
-    /// <summary>Asks for a text, then opens a level or runs an action with it.</summary>
-    Input,
-}
-
-/// <summary>An action on an item of a browse level.</summary>
-[JsonConverter(typeof(SnakeCaseEnumConverter<BrowseAction>))]
-public enum BrowseAction
-{
-    /// <summary>Opens the level of the item, or runs it.</summary>
-    Open,
-
-    /// <summary>Plays the item now, in place of the queue.</summary>
+    /// <summary>Plays the item now.</summary>
     PlayNow,
 
     /// <summary>Plays the item after the current track.</summary>
@@ -498,16 +450,22 @@ public enum BrowseAction
 
     /// <summary>Starts a radio from the item.</summary>
     StartRadio,
-
-    /// <summary>Opens the other actions of the item.</summary>
-    Other,
 }
 
-/// <summary>The text an item asks for.</summary>
-/// <param name="Prompt">The prompt.</param>
-/// <param name="Value">The text the input starts with.</param>
-/// <param name="IsPassword">Whether the text is a password.</param>
-public sealed record BrowseInput(string Prompt, string? Value, bool IsPassword);
+/// <summary>What the interface does once an action on an item is carried out.</summary>
+[JsonConverter(typeof(SnakeCaseEnumConverter<ActionOutcome>))]
+public enum ActionOutcome
+{
+    /// <summary>Nothing.</summary>
+    None,
+
+    /// <summary>Goes to the current track: the item plays.</summary>
+    NowPlaying,
+}
+
+/// <summary>What an action on an item leads to, as the server answers it.</summary>
+/// <param name="Outcome">What the interface does next.</param>
+public sealed record ItemPlayResult(ActionOutcome Outcome);
 
 /// <summary>A size of image of <c>/api/images/{key}</c>.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<ImageSize>))]

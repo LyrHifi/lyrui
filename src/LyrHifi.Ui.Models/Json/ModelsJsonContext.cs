@@ -90,9 +90,17 @@ namespace LyrHifi.Ui.Models.Json;
 [JsonSerializable(typeof(QueuePage))]
 [JsonSerializable(typeof(PlayerCommand))]
 [JsonSerializable(typeof(PlaylistEdit))]
-[JsonSerializable(typeof(BrowseStep))]
-[JsonSerializable(typeof(BrowseOutcome))]
-[JsonSerializable(typeof(BrowsePage))]
+[JsonSerializable(typeof(Page<Artist>), TypeInfoPropertyName = "PageArtist")]
+[JsonSerializable(typeof(Page<Album>), TypeInfoPropertyName = "PageAlbum")]
+[JsonSerializable(typeof(Page<Track>), TypeInfoPropertyName = "PageTrack")]
+[JsonSerializable(typeof(Page<Genre>), TypeInfoPropertyName = "PageGenre")]
+[JsonSerializable(typeof(Page<Playlist>), TypeInfoPropertyName = "PagePlaylist")]
+[JsonSerializable(typeof(ArtistDetail))]
+[JsonSerializable(typeof(AlbumDetail))]
+[JsonSerializable(typeof(GenreDetail))]
+[JsonSerializable(typeof(PlaylistDetail))]
+[JsonSerializable(typeof(ItemPlay))]
+[JsonSerializable(typeof(ItemPlayResult))]
 public sealed partial class ModelsJsonContext : JsonSerializerContext
 {
     /// <summary>The context with the relaxed encoder: text outside ASCII is written as it is.</summary>

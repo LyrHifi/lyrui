@@ -5,3 +5,5 @@
 /* The handle drags with a finger as with the mouse: the list scrolls everywhere else. */
 .paged-row ::deep .drag-handle { flex: none; color: var(--colorNeutralForeground3); cursor: grab; touch-action: none; }
 .paged-list.dragging, .paged-list.dragging ::deep .drag-handle { cursor: grabbing; user-select: none; }
+.paged-loading { display: flex; justify-content: center; padding: var(--spacingVerticalM) 0; }
+.paged-empty { margin: 0; padding: var(--spacingVerticalS) 0; color: var(--colorNeutralForeground3); }

@@ -1,144 +1,158 @@
+@using System.Globalization
 @inject IPlayerControlApi PlayerApi
 @inject Toasts Toasts
 
 @*
-    Browsing and searching the music of the server for the followed player, in a browsing session of its own. It starts
-    from the roots of the control; the search starts after a pause in the typing, and an empty search goes back to the
-    roots. A level reads its items a page at a time. Choosing an item opens it or runs it; the actions of an item are
-    Play now beside it on a wide screen and the others in its menu. The messages of the server come as toasts. With
-    playlist editing a saved playlist is renamed and deleted, and its tracks are moved and removed.
+    Browsing the music of the server for the followed player. It starts from the roots; the library opens its lists of
+    artists, albums, tracks, genres and playlists, each read a page at a time. An artist and a genre open their albums,
+    an album and a playlist their tracks; a track of an album or of a playlist plays the album or the playlist from it.
+    Every item takes the fixed actions. With playlist editing a playlist is renamed and deleted, and its tracks are
+    moved and removed. Going back reads the list again.
 *@
 <section class="panel browse" aria-label="@L["player.browse"]">
-    <FluentTextInput Class="search"
-                     AriaLabel="@L["player.search"]"
-                     Placeholder="@L["player.search"]"
-                     TextInputType="TextInputType.Search"
-                     Immediate
-                     ImmediateDelay="350"
-                     @bind-Value="search"
-                     @bind-Value:after="SearchAsync">
-        <StartTemplate><FluentIcon Value="@SearchIcon" /></StartTemplate>
-    </FluentTextInput>
-
-    @if (level is null)
+    @switch (Current)
     {
-        <div class="rows" role="list" aria-label="@L["player.browse"]">
-            @foreach (var root in Control.Roots)
-            {
-                var name = L["player.roots." + Models.Json.SnakeCaseEnumConverter<BrowseRoot>.Name(root)].Value;
+        case null:
+            <div class="rows" role="list" aria-label="@L["player.browse"]">
                 <div class="root-row" role="listitem">
-                    <MediaRow Title="@name" ImageSlot Icon="@RootIcons[root]" Opens Disabled="@(Disabled || pending > 0)"
-                              OnClick="@(() => StepAsync(new BrowseStep(session, PlayerId, Root: root)))" />
+                    <MediaRow Title="@L["player.roots.library"]" ImageSlot Icon="@LibraryIcon" Opens OnClick="@(() => Open(new LibraryView()))" />
                 </div>
-            }
-        </div>
-    }
-    else
-    {
-        var editing = Control.PlaylistEditing && level.PlaylistId is not null;
-        var count = L[level.Count == 1 ? "player.items.one" : "player.items.other", Formats.NumberLabel(level.Count)].Value;
-        <div class="level-header">
-            @if (level.Depth > 0 || searched is null)
-            {
-                <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="BackAsync" />
-            }
-            <div class="level-titles">
-                <h3>@(level.Depth == 0 && searched is not null ? L["player.searchTitle", searched] : level.Depth == 0 && string.IsNullOrEmpty(level.Title) && root is { } opened ? L["player.roots." + Models.Json.SnakeCaseEnumConverter<BrowseRoot>.Name(opened)] : level.Title)</h3>
-                @if (editing || !string.IsNullOrEmpty(level.Subtitle))
+            </div>
+            break;
+        case LibraryView:
+            @LevelHeader(L["player.roots.library"])
+            <div class="rows" role="list" aria-label="@L["player.roots.library"]">
+                @foreach (var list in Lists)
                 {
-                    <p class="muted">@Formats.JoinedParts(level.Subtitle, editing ? count : null)</p>
+                    <div class="root-row" role="listitem">
+                        <MediaRow Title="@ListTitle(list)" ImageSlot Icon="@ListIcons[list]" Opens OnClick="@(() => Open(new ListView(list)))" />
+                    </div>
                 }
             </div>
-            @if (editing)
-            {
-                <IconButton Icon="@RenameIcon" Label="@L["player.renamePlaylist"]" Disabled="@(Disabled || busy)"
-                            OnClick="@(() => AskRenameAsync(level.PlaylistId!, level.Title))" />
-                <IconButton Icon="@DeleteIcon" Label="@L["player.deletePlaylist"]" Danger Disabled="@(Disabled || busy)"
-                            OnClick="@(() => AskDeleteAsync(level.PlaylistId!, level.Title))" />
-            }
-            else
-            {
-                <span class="muted count">@count</span>
-            }
-        </div>
-        <div class="rows">
-            <PagedList @key="shown" @ref="list" TItem="BrowseItem" LoadPage="LoadAsync" AriaLabel="@level.Title"
-                       Reorderable="@editing" Disabled="@(Disabled || busy)" OnMove="@(move => EditAsync(level.PlaylistId!, new PlaylistEdit.MoveTrack(move.From, move.To)))">
-                <RowTemplate>
-                    @{
-                        var item = context.Item;
-                        var menuId = $"{session}-{shown}-{context.Index}";
-                        var menu = item.Actions.Where(action => action is not (BrowseAction.Open or BrowseAction.PlayNow)).ToList();
-                    }
-                    @switch (item.Kind)
-                    {
-                        case BrowseItemKind.Header:
-                            <h4 class="header-row">@item.Title</h4>
-                            break;
-                        case BrowseItemKind.Input when item.Input is { } input:
-                            <form class="input-row" @onsubmit="@(() => StepAsync(new BrowseStep(session, PlayerId, ItemKey: item.Key, Action: BrowseAction.Open, Input: inputs.GetValueOrDefault(item.Key) ?? input.Value ?? string.Empty)))" novalidate>
-                                <span class="input-icon"><FluentIcon Value="@SearchIcon" Color="Color.Primary" /></span>
-                                <FluentTextInput AriaLabel="@input.Prompt"
-                                                 Placeholder="@input.Prompt"
-                                                 TextInputType="@(input.IsPassword ? TextInputType.Password : TextInputType.Text)"
-                                                 Value="@(inputs.GetValueOrDefault(item.Key) ?? input.Value)"
-                                                 ValueChanged="@((string? text) => inputs[item.Key] = text ?? string.Empty)"
-                                                 Immediate />
-                                <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(Disabled || pending > 0)">@item.Title</FluentButton>
-                            </form>
-                            break;
-                        default:
-                            <MediaRow Title="@item.Title"
-                                      Subtitle="@item.Subtitle"
-                                      ImageKey="@item.ImageKey"
-                                      Opens="@(item.Kind is BrowseItemKind.List or BrowseItemKind.ActionMenu)"
-                                      Disabled="@(Disabled || pending > 0 || !item.Actions.Contains(BrowseAction.Open))"
-                                      OnClick="@(() => StepAsync(new BrowseStep(session, PlayerId, ItemKey: item.Key)))">
-                                <Actions>
-                                    @if (Control.PlaylistEditing && item.PlaylistId is { } playlist)
-                                    {
-                                        <IconButton Icon="@RenameIcon" Label="@L["player.renamePlaylist"]" AccessibleName="@L["player.renameNamed", item.Title]" Disabled="@(Disabled || busy)"
-                                                    OnClick="@(() => AskRenameAsync(playlist, item.Title))" />
-                                        <IconButton Icon="@DeleteIcon" Label="@L["player.deletePlaylist"]" AccessibleName="@L["player.deleteNamed", item.Title]" Danger Disabled="@(Disabled || busy)"
-                                                    OnClick="@(() => AskDeleteAsync(playlist, item.Title))" />
-                                    }
-                                    @if (item.Actions.Contains(BrowseAction.PlayNow))
-                                    {
-                                        <span class="wide-only">
-                                            <IconButton Icon="@PlayIcon" Label="@L["player.playNow"]" AccessibleName="@L["player.playNowNamed", item.Title]" Disabled="@(Disabled || pending > 0)"
-                                                        OnClick="@(() => StepAsync(new BrowseStep(session, PlayerId, ItemKey: item.Key, Action: BrowseAction.PlayNow)))" />
-                                        </span>
-                                    }
-                                    @if (menu.Count > 0 || item.Actions.Contains(BrowseAction.PlayNow))
-                                    {
-                                        <span class="@(menu.Count == 0 ? "narrow-only" : null)">
-                                            <FluentButton Id="@menuId" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly IconStart="@MoreIcon"
-                                                          title="@L["player.actions"]" aria-label="@L["player.actionsNamed", item.Title]" Disabled="@(Disabled || pending > 0)" />
-                                        </span>
-                                        <FluentMenu Trigger="@menuId">
-                                            <FluentMenuList>
-                                                @foreach (var action in item.Actions.Where(action => action != BrowseAction.Open))
-                                                {
-                                                    <FluentMenuItem Class="@(action == BrowseAction.PlayNow ? "narrow-only" : null)" IconStart="@ActionIcons[action]"
-                                                                    OnClick="@(() => StepAsync(new BrowseStep(session, PlayerId, ItemKey: item.Key, Action: action)))">
-                                                        @L["player.actions." + Models.Json.SnakeCaseEnumConverter<BrowseAction>.Name(action)]
-                                                    </FluentMenuItem>
-                                                }
-                                            </FluentMenuList>
-                                        </FluentMenu>
-                                    }
-                                    @if (editing)
-                                    {
-                                        <IconButton Icon="@DeleteIcon" Label="@L["player.remove"]" AccessibleName="@L["player.removeNamed", item.Title]" Danger Disabled="@(Disabled || busy)"
-                                                    OnClick="@(() => RemoveTrackAsync(level.PlaylistId!, context.Index))" />
-                                    }
-                                </Actions>
-                            </MediaRow>
-                            break;
-                    }
-                </RowTemplate>
-            </PagedList>
-        </div>
+            break;
+        case ListView { List: LibraryList.Artists }:
+            @LevelHeader(ListTitle(LibraryList.Artists))
+            <div class="rows">
+                <PagedList @key="shown" TItem="Artist" AriaLabel="@ListTitle(LibraryList.Artists)" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetArtistsAsync(offset, count, token)))">
+                    <RowTemplate>@ArtistRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ListView { List: LibraryList.Albums }:
+            @LevelHeader(ListTitle(LibraryList.Albums))
+            <div class="rows">
+                <PagedList @key="shown" TItem="Album" AriaLabel="@ListTitle(LibraryList.Albums)" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetAlbumsAsync(offset, count, token)))">
+                    <RowTemplate>@AlbumRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ListView { List: LibraryList.Tracks }:
+            @LevelHeader(ListTitle(LibraryList.Tracks))
+            <div class="rows">
+                <PagedList @key="shown" TItem="Track" AriaLabel="@ListTitle(LibraryList.Tracks)" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetTracksAsync(offset, count, token)))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Title" Subtitle="@Formats.JoinedParts(context.Item.Artist, context.Item.Album)"
+                                  ImageKey="@context.Item.ImageKey" ImageSlot Icon="@TrackIcon" Value="@Duration(context.Item.Duration)">
+                            <Actions>@Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)</Actions>
+                        </MediaRow>
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ListView { List: LibraryList.Genres }:
+            @LevelHeader(ListTitle(LibraryList.Genres))
+            <div class="rows">
+                <PagedList @key="shown" TItem="Genre" AriaLabel="@ListTitle(LibraryList.Genres)" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetGenresAsync(offset, count, token)))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Name" ImageSlot Icon="@GenreIcon" Opens OnClick="@(() => Open(new GenreView(context.Item)))">
+                            <Actions>@Actions(context.Item.Name, context.Item.Ref, context.Item.StartsRadio)</Actions>
+                        </MediaRow>
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ListView { List: LibraryList.Playlists }:
+            @LevelHeader(ListTitle(LibraryList.Playlists))
+            <div class="rows">
+                <PagedList @key="shown" TItem="Playlist" AriaLabel="@ListTitle(LibraryList.Playlists)" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(() => PlayerApi.GetPlaylistsAsync(offset, count, token)))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Name" Subtitle="@TrackCount(context.Item.TrackCount)"
+                                  ImageKey="@context.Item.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens OnClick="@(() => Open(new PlaylistView(context.Item)))">
+                            <Actions>
+                                @PlaylistEditing(context.Item)
+                                @Actions(context.Item.Name, context.Item.Ref, context.Item.StartsRadio)
+                            </Actions>
+                        </MediaRow>
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case ArtistView { Artist: var artist }:
+            @DetailHeader(artist.Name, null, artist.ImageKey, ArtistIcon, @<text>@Actions(artist.Name, artist.Ref, artist.StartsRadio)</text>)
+            <div class="rows">
+                <PagedList @key="shown" TItem="Album" AriaLabel="@artist.Name" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => (await PlayerApi.GetArtistAsync(artist.Ref, offset, count, token)).Albums))">
+                    <RowTemplate>@AlbumRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case GenreView { Genre: var genre }:
+            @DetailHeader(genre.Name, null, null, GenreIcon, @<text>@Actions(genre.Name, genre.Ref, genre.StartsRadio)</text>)
+            <div class="rows">
+                <PagedList @key="shown" TItem="Album" AriaLabel="@genre.Name" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => (await PlayerApi.GetGenreAsync(genre.Ref, offset, count, token)).Albums))">
+                    <RowTemplate>@AlbumRow(context.Item)</RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case AlbumView { Album: var album }:
+            @DetailHeader(album.Title, Formats.JoinedParts(album.Artist, album.Year?.ToString(CultureInfo.InvariantCulture)), album.ImageKey, AlbumIcon,
+                @<text>@Actions(album.Title, album.Ref, album.StartsRadio)</text>)
+            <div class="rows">
+                <PagedList @key="shown" TItem="Track" AriaLabel="@album.Title" EmptyText="@L["player.listEmpty"]"
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => (await PlayerApi.GetAlbumAsync(album.Ref, offset, count, token)).Tracks))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Title" Subtitle="@context.Item.Artist"
+                                  Number="@(context.Item.Number?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)"
+                                  Value="@Duration(context.Item.Duration)" Disabled="@Disabled"
+                                  OnClick="@(() => PlayAsync(new ItemPlay(album.Ref, ItemAction.PlayNow, context.Index)))">
+                            <Actions>@Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)</Actions>
+                        </MediaRow>
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
+        case PlaylistView { Playlist: var playlist }:
+            var editing = Control.PlaylistEditing && playlist.Editable;
+            @DetailHeader(playlist.Name, TrackCount(playlist.TrackCount), playlist.ImageKey, PlaylistIcon,
+                @<text>@PlaylistEditing(playlist)@Actions(playlist.Name, playlist.Ref, playlist.StartsRadio)</text>)
+            <div class="rows">
+                <PagedList @key="shown" @ref="playlistTracks" TItem="Track" AriaLabel="@playlist.Name" EmptyText="@L["player.listEmpty"]"
+                           Reorderable="@editing" Disabled="@(Disabled || busy)"
+                           OnMove="@(move => EditAsync(playlist.Ref, new PlaylistEdit.MoveTrack(move.From, move.To)))"
+                           LoadPage="@((offset, count, token) => ReadAsync(async () => Take(await PlayerApi.GetPlaylistAsync(playlist.Ref, offset, count, token))))">
+                    <RowTemplate>
+                        <MediaRow Title="@context.Item.Title" Subtitle="@Formats.JoinedParts(context.Item.Artist, context.Item.Album)"
+                                  ImageKey="@context.Item.ImageKey" ImageSlot Icon="@TrackIcon" Value="@Duration(context.Item.Duration)" Disabled="@Disabled"
+                                  OnClick="@(() => PlayAsync(new ItemPlay(playlist.Ref, ItemAction.PlayNow, context.Index)))">
+                            <Actions>
+                                @Actions(context.Item.Title, context.Item.Ref, context.Item.StartsRadio)
+                                @if (editing)
+                                {
+                                    <IconButton Icon="@DeleteIcon" Label="@L["player.remove"]" AccessibleName="@L["player.removeNamed", context.Item.Title]" Danger Disabled="@(Disabled || busy)"
+                                                OnClick="@(() => RemoveTrackAsync(playlist.Ref, context.Index))" />
+                                }
+                            </Actions>
+                        </MediaRow>
+                    </RowTemplate>
+                </PagedList>
+            </div>
+            break;
     }
 </section>
 
@@ -154,80 +168,37 @@
                Confirmed="DeleteAsync" />
 
 @code {
-    private static readonly Icon SearchIcon = new Icons.Regular.Size20.Search();
     private static readonly Icon BackIcon = new Icons.Regular.Size20.ArrowLeft();
-    private static readonly Icon PlayIcon = new Icons.Regular.Size20.Play();
-    private static readonly Icon MoreIcon = new Icons.Regular.Size20.MoreHorizontal();
     private static readonly Icon RenameIcon = new Icons.Regular.Size20.Edit();
     private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+    private static readonly Icon LibraryIcon = new Icons.Regular.Size20.Library();
+    private static readonly Icon ArtistIcon = new Icons.Regular.Size20.Person();
+    private static readonly Icon AlbumIcon = new Icons.Regular.Size20.Album();
+    private static readonly Icon TrackIcon = new Icons.Regular.Size20.MusicNote2();
+    private static readonly Icon GenreIcon = new Icons.Regular.Size20.Guitar();
+    private static readonly Icon PlaylistIcon = new Icons.Regular.Size20.TextBulletList();
 
-    private static readonly Dictionary<BrowseRoot, Icon> RootIcons = new()
+    private static readonly Dictionary<LibraryList, Icon> ListIcons = new()
     {
-        [BrowseRoot.Library] = new Icons.Regular.Size20.Library(),
-        [BrowseRoot.Playlists] = new Icons.Regular.Size20.TextBulletList(),
-        [BrowseRoot.Radio] = new Icons.Regular.Size20.Earth(),
-        [BrowseRoot.Services] = new Icons.Regular.Size20.Apps(),
-        [BrowseRoot.Favorites] = new Icons.Regular.Size20.Heart(),
-        [BrowseRoot.NewMusic] = new Icons.Regular.Size20.Sparkle(),
-        [BrowseRoot.RecentlyPlayed] = new Icons.Regular.Size20.History(),
+        [LibraryList.Artists] = ArtistIcon,
+        [LibraryList.Albums] = AlbumIcon,
+        [LibraryList.Tracks] = TrackIcon,
+        [LibraryList.Genres] = GenreIcon,
+        [LibraryList.Playlists] = PlaylistIcon,
     };
 
-    private static readonly Dictionary<BrowseAction, Icon> ActionIcons = new()
-    {
-        [BrowseAction.PlayNow] = new Icons.Regular.Size20.Play(),
-        [BrowseAction.PlayNext] = new Icons.Regular.Size20.TextBulletListAdd(),
-        [BrowseAction.AddToQueue] = new Icons.Regular.Size20.Add(),
-        [BrowseAction.StartRadio] = new Icons.Regular.Size20.Earth(),
-        [BrowseAction.Other] = new Icons.Regular.Size20.MoreHorizontal(),
-    };
+    /// <summary>The pages opened from the roots, the one shown last; none shows the roots.</summary>
+    private readonly List<BrowseView> views = [];
 
-    /// <summary>The browsing session of this panel.</summary>
-    private readonly string session = Identifier.NewId();
-
-    /// <summary>The texts typed in the items that ask for one, by key.</summary>
-    private readonly Dictionary<string, string> inputs = [];
-
-    private PagedList<BrowseItem>? list;
+    private PagedList<Track>? playlistTracks;
     private NameDialog? renameDialog;
     private ConfirmDialog? deleteDialog;
 
-    /// <summary>The level shown; <see langword="null"/> for the roots.</summary>
-    private BrowseLevel? level;
-
-    /// <summary>The root the levels shown start from, when they start from one.</summary>
-    private BrowseRoot? root;
-
-    /// <summary>The words searched, when the levels shown start from a search.</summary>
-    private string? searched;
-
-    private string? search;
-
-    /// <summary>Counts the steps: the outcome of a step overtaken by another one is dropped.</summary>
-    private int steps;
-
-    /// <summary>
-    /// Lets one request of the session reach the server at a time, steps and pages alike, in the order they were made:
-    /// the server takes them in that order.
-    /// </summary>
-    private readonly SemaphoreSlim requests = new(1, 1);
-
-    /// <summary>The steps on their way; the items take no step meanwhile.</summary>
-    private int pending;
-
-    /// <summary>Cancels the root or search on its way, which a new root, search or a return to the roots overtakes.</summary>
-    private CancellationTokenSource? opening;
-
-    /// <summary>Counts the levels shown, each with a list of its own.</summary>
+    /// <summary>Counts the pages shown, each with a list of its own that reads its items from the first page.</summary>
     private int shown;
 
-    /// <summary>Counts the readings of the level: a page of an older reading is dropped.</summary>
-    private int readings;
-
-    /// <summary>The levels above the one shown show what a change of a playlist made old: going back reads them again.</summary>
-    private bool above;
-
     /// <summary>The playlist the dialogs act on.</summary>
-    private (string Id, string Name)? target;
+    private Playlist? target;
 
     private bool busy;
 
@@ -235,7 +206,7 @@
     [Parameter, EditorRequired]
     public string PlayerId { get; set; } = string.Empty;
 
-    /// <summary>The control of the server, with its capabilities and the roots of browsing.</summary>
+    /// <summary>The control of the server, with its capabilities.</summary>
     [Parameter, EditorRequired]
     public ControlInfo Control { get; set; } = default!;
 
@@ -247,185 +218,152 @@
     [Parameter]
     public EventCallback ShowNowPlaying { get; set; }
 
-    /// <summary>Searches the words typed, or shows the roots when there are none.</summary>
-    private Task SearchAsync()
-    {
-        if (!string.IsNullOrWhiteSpace(search))
+    /// <summary>The page shown; <see langword="null"/> for the roots.</summary>
+    private BrowseView? Current => views.Count == 0 ? null : views[^1];
+
+    /// <summary>The lists of the library the server offers.</summary>
+    private IEnumerable<LibraryList> Lists =>
+        Enum.GetValues<LibraryList>().Where(list => list switch
         {
-            return StepAsync(new BrowseStep(session, PlayerId, Search: search.Trim()));
-        }
-        opening?.Cancel();
-        steps++;
-        level = null;
-        return Task.CompletedTask;
+            LibraryList.Tracks => Control.Tracks,
+            LibraryList.Playlists => Control.Playlists,
+            _ => true,
+        });
+
+    /// <summary>The header of a page without an item: the way back and the title.</summary>
+    private RenderFragment LevelHeader(string title) =>
+        @<div class="level-header">
+            <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
+            <h3 class="level-title">@title</h3>
+        </div>;
+
+    /// <summary>The header of the page of an item: the way back, its image, title, a line under it and its actions.</summary>
+    private RenderFragment DetailHeader(string title, string? subtitle, string? imageKey, Icon icon, RenderFragment actions) =>
+        @<div class="level-header detail-header">
+            <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
+            <span class="detail-image">
+                @if (imageKey is not null)
+                {
+                    <img src="@PlayerApi.ImageUrl(imageKey, ImageSize.List)" alt="" />
+                }
+                else
+                {
+                    <FluentIcon Value="@icon" Color="Color.Primary" />
+                }
+            </span>
+            <div class="level-titles">
+                <h3 class="level-title">@title</h3>
+                @if (!string.IsNullOrEmpty(subtitle))
+                {
+                    <p class="muted">@subtitle</p>
+                }
+            </div>
+            <span class="detail-actions">@actions</span>
+        </div>;
+
+    /// <summary>The row of an artist, which opens its albums.</summary>
+    private RenderFragment ArtistRow(Artist artist) =>
+        @<MediaRow Title="@artist.Name" ImageKey="@artist.ImageKey" ImageSlot Icon="@ArtistIcon" Opens OnClick="@(() => Open(new ArtistView(artist)))">
+            <Actions>@Actions(artist.Name, artist.Ref, artist.StartsRadio)</Actions>
+        </MediaRow>;
+
+    /// <summary>The row of an album, which opens its tracks.</summary>
+    private RenderFragment AlbumRow(Album album) =>
+        @<MediaRow Title="@album.Title" Subtitle="@album.Artist" ImageKey="@album.ImageKey" ImageSlot Icon="@AlbumIcon" Opens
+                   OnClick="@(() => Open(new AlbumView(album)))">
+            <Actions>@Actions(album.Title, album.Ref, album.StartsRadio)</Actions>
+        </MediaRow>;
+
+    /// <summary>The fixed actions on the item <paramref name="itemRef"/>.</summary>
+    private RenderFragment Actions(string title, string itemRef, bool startsRadio) =>
+        @<ItemActions Title="@title" StartsRadio="@startsRadio" Disabled="@Disabled" OnAction="@(action => PlayAsync(new ItemPlay(itemRef, action)))" />;
+
+    /// <summary>Renaming and deleting <paramref name="playlist"/>, with playlist editing.</summary>
+    private RenderFragment PlaylistEditing(Playlist playlist) =>
+        @<text>
+            @if (Control.PlaylistEditing && playlist.Editable)
+            {
+                <IconButton Icon="@RenameIcon" Label="@L["player.renamePlaylist"]" AccessibleName="@L["player.renameNamed", playlist.Name]" Disabled="@(Disabled || busy)"
+                            OnClick="@(() => AskRenameAsync(playlist))" />
+                <IconButton Icon="@DeleteIcon" Label="@L["player.deletePlaylist"]" AccessibleName="@L["player.deleteNamed", playlist.Name]" Danger Disabled="@(Disabled || busy)"
+                            OnClick="@(() => AskDeleteAsync(playlist))" />
+            }
+        </text>;
+
+    private string ListTitle(LibraryList list) => L["player.library." + list.ToString().ToLowerInvariant()];
+
+    private string? Duration(double? seconds) => seconds is { } duration ? Formats.TrackTimeLabel(duration) : null;
+
+    private string? TrackCount(int? tracks) =>
+        tracks is { } count ? L[count == 1 ? "player.tracks.one" : "player.tracks.other", Formats.NumberLabel(count)].Value : null;
+
+    private void Open(BrowseView view)
+    {
+        views.Add(view);
+        shown++;
     }
 
-    /// <summary>Goes back one level, or from the first one to the roots, reading again a level an edit made old.</summary>
-    private async Task BackAsync()
+    private void Back()
     {
-        if (level is not { Depth: > 0 })
-        {
-            opening?.Cancel();
-            steps++;
-            level = null;
-            return;
-        }
-        if (await StepAsync(new BrowseStep(session, PlayerId, Back: 1)) && above)
-        {
-            above = false;
-            await StepAsync(new BrowseStep(session, PlayerId));
-        }
+        views.RemoveAt(views.Count - 1);
+        shown++;
     }
 
-    /// <summary>
-    /// Takes a step of the session: a level is shown, a message of the server comes as a toast, and what plays brings
-    /// the current track forward. A session the server no longer knows starts again from the roots. A root or a search
-    /// starts the session again and goes after the steps on their way, overtaking the root or search still on its way;
-    /// a step of an item acts on the level shown and is taken only while no step is on its way; going back and reading
-    /// the level again go after the steps on their way.
-    /// </summary>
-    /// <returns>Whether the step was carried out and not overtaken.</returns>
-    private async Task<bool> StepAsync(BrowseStep step)
+    /// <summary>A page of a list, as the list reads it; a failure comes as a toast and leaves the list as it is.</summary>
+    private async Task<(List<T> Items, int Count)?> ReadAsync<T>(Func<Task<Page<T>>> read)
     {
-        CancellationToken token = default;
-        if (step.Root is not null || step.Search is not null)
-        {
-            opening?.Cancel();
-            opening = new CancellationTokenSource();
-            token = opening.Token;
-        }
-        else if (step.ItemKey is not null && pending > 0)
-        {
-            return false;
-        }
-        var mine = ++steps;
-        pending++;
-        BrowseOutcome outcome;
         try
         {
-            await requests.WaitAsync(token);
-            try
-            {
-                outcome = await PlayerApi.BrowseAsync(step, token);
-            }
-            finally
-            {
-                requests.Release();
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            return false;
+            var page = await read();
+            return (page.Items, page.Total);
         }
         catch (Exception failure) when (failure is ApiException or HttpRequestException)
         {
-            if (mine == steps)
-            {
-                await FailAsync(failure);
-            }
-            return false;
-        }
-        finally
-        {
-            pending--;
-        }
-        if (mine != steps)
-        {
-            return false;
-        }
-        switch (outcome)
-        {
-            case { Kind: BrowseOutcomeKind.Level, Level: { } next }:
-                var reload = step is { Root: null, Search: null, ItemKey: null, Back: 0 };
-                if (step.Root is { } opened)
-                {
-                    (root, searched, above) = (opened, null, false);
-                }
-                else if (step.Search is { } words)
-                {
-                    (root, searched, above) = (null, words, false);
-                }
-                level = next;
-                readings++;
-                if (!reload)
-                {
-                    shown++;
-                    inputs.Clear();
-                }
-                else if (list is not null)
-                {
-                    await list.ReloadAsync();
-                }
-                break;
-            case { Kind: BrowseOutcomeKind.Message, Message: { } message, IsError: true }:
-                await Toasts.ErrorAsync(message);
-                break;
-            case { Kind: BrowseOutcomeKind.Message, Message: { } message }:
-                await Toasts.InfoAsync(message);
-                break;
-            case { Kind: BrowseOutcomeKind.NowPlaying }:
-                await ShowNowPlaying.InvokeAsync();
-                break;
-        }
-        return true;
-    }
-
-    /// <summary>A page of the level shown, read after the steps on their way; a page of an older reading is dropped.</summary>
-    private async Task<(List<BrowseItem> Items, int Count)?> LoadAsync(int offset, int count, CancellationToken cancellationToken)
-    {
-        var reading = readings;
-        try
-        {
-            await requests.WaitAsync(cancellationToken);
-            BrowsePage page;
-            try
-            {
-                if (reading != readings)
-                {
-                    return null;
-                }
-                page = await PlayerApi.GetBrowsePageAsync(session, PlayerId, offset, count, cancellationToken);
-            }
-            finally
-            {
-                requests.Release();
-            }
-            return reading == readings ? (page.Items, page.Level.Count) : null;
-        }
-        catch (Exception failure) when (failure is ApiException or HttpRequestException)
-        {
-            if (reading == readings)
-            {
-                await FailAsync(failure);
-            }
+            await Toasts.ErrorAsync(L["player.browseFailed"], L.ApiErrorMessage(failure, string.Empty));
             return null;
         }
     }
 
-    /// <summary>Reports a failure of browsing; a session the server no longer knows starts again from the roots.</summary>
-    private async Task FailAsync(Exception failure)
+    /// <summary>Plays an item on the followed player; what plays brings the current track forward.</summary>
+    private async Task PlayAsync(ItemPlay play)
     {
-        if (failure is ApiException { Code: "not_found" })
+        try
         {
-            steps++;
-            level = null;
+            if (await PlayerApi.PlayAsync(PlayerId, play) == ActionOutcome.NowPlaying)
+            {
+                await ShowNowPlaying.InvokeAsync();
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["player.commandFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+    }
+
+    /// <summary>The tracks of a page of a playlist; the playlist shown takes the name and the count of the page.</summary>
+    private Page<Track> Take(PlaylistDetail detail)
+    {
+        if (Current is PlaylistView opened && opened.Playlist.Ref == detail.Playlist.Ref && opened.Playlist != detail.Playlist)
+        {
+            views[^1] = new PlaylistView(detail.Playlist);
             StateHasChanged();
         }
-        await Toasts.ErrorAsync(L["player.browseFailed"], L.ApiErrorMessage(failure, string.Empty));
+        return detail.Tracks;
     }
 
-    private Task AskRenameAsync(string playlist, string name)
+    private Task AskRenameAsync(Playlist playlist)
     {
-        target = (playlist, name);
-        return renameDialog!.ShowAsync(name);
+        target = playlist;
+        return renameDialog!.ShowAsync(playlist.Name);
     }
 
-    private Task AskDeleteAsync(string playlist, string name)
+    private Task AskDeleteAsync(Playlist playlist)
     {
-        target = (playlist, name);
+        target = playlist;
         return deleteDialog!.ShowAsync();
     }
 
+    /// <summary>Renames the playlist of the dialog; its page, when shown, takes the new name.</summary>
     private async Task RenameAsync(string name)
     {
         if (target is not { } playlist)
@@ -433,14 +371,20 @@
             return;
         }
         busy = true;
-        if (await EditAsync(playlist.Id, new PlaylistEdit.Rename(name)))
+        if (await EditAsync(playlist.Ref, new PlaylistEdit.Rename(name)))
         {
             await renameDialog!.HideAsync();
             await Toasts.SuccessAsync(L["player.playlistRenamed", name]);
+            if (Current is PlaylistView opened && opened.Playlist.Ref == playlist.Ref)
+            {
+                views[^1] = new PlaylistView(opened.Playlist with { Name = name });
+            }
+            shown++;
         }
         busy = false;
     }
 
+    /// <summary>Deletes the playlist of the dialog; its page, when shown, goes back to the list.</summary>
     private async Task DeleteAsync()
     {
         if (target is not { } playlist)
@@ -448,49 +392,74 @@
             return;
         }
         busy = true;
-        var opened = level?.PlaylistId == playlist.Id;
-        if (await EditAsync(playlist.Id, new PlaylistEdit.Delete(), !opened))
+        if (await EditAsync(playlist.Ref, new PlaylistEdit.Delete()))
         {
             await deleteDialog!.HideAsync();
             await Toasts.SuccessAsync(L["player.playlistDeleted", playlist.Name]);
-            if (opened)
+            if (Current is PlaylistView opened && opened.Playlist.Ref == playlist.Ref)
             {
-                await BackAsync();
+                Back();
+            }
+            else
+            {
+                shown++;
             }
         }
         busy = false;
     }
 
-    private async Task RemoveTrackAsync(string playlist, int index)
+    /// <summary>Removes a track of the playlist shown at once, then from the server.</summary>
+    private async Task RemoveTrackAsync(string playlistRef, int index)
     {
-        await list!.RemoveAsync(index);
-        await EditAsync(playlist, new PlaylistEdit.RemoveTrack(index));
+        await playlistTracks!.RemoveAsync(index);
+        await EditAsync(playlistRef, new PlaylistEdit.RemoveTrack(index));
     }
 
-    /// <summary>
-    /// Changes a saved playlist, then reads the level shown again unless <paramref name="reload"/> is false; the levels
-    /// above are read again on the way back.
-    /// </summary>
+    /// <summary>Changes a saved playlist; a change the server refused reads the page shown again.</summary>
     /// <returns>Whether the server made the change.</returns>
-    private async Task<bool> EditAsync(string playlist, PlaylistEdit edit, bool reload = true)
+    private async Task<bool> EditAsync(string playlistRef, PlaylistEdit edit)
     {
-        bool done;
         try
         {
-            await PlayerApi.EditPlaylistAsync(playlist, edit);
-            done = true;
+            await PlayerApi.EditPlaylistAsync(playlistRef, edit);
+            return true;
         }
         catch (Exception failure) when (failure is ApiException or HttpRequestException)
         {
             await Toasts.ErrorAsync(L["player.playlistFailed"], L.ApiErrorMessage(failure, string.Empty));
-            done = false;
-            reload = true;
+            shown++;
+            return false;
         }
-        above |= done;
-        if (reload)
-        {
-            await StepAsync(new BrowseStep(session, PlayerId));
-        }
-        return done;
     }
+
+    /// <summary>A list of the library.</summary>
+    private enum LibraryList
+    {
+        Artists,
+        Albums,
+        Tracks,
+        Genres,
+        Playlists,
+    }
+
+    /// <summary>A page of browsing.</summary>
+    private abstract record BrowseView;
+
+    /// <summary>The lists of the library.</summary>
+    private sealed record LibraryView : BrowseView;
+
+    /// <summary>A list of the library.</summary>
+    private sealed record ListView(LibraryList List) : BrowseView;
+
+    /// <summary>An artist and its albums.</summary>
+    private sealed record ArtistView(Artist Artist) : BrowseView;
+
+    /// <summary>A genre and its albums.</summary>
+    private sealed record GenreView(Genre Genre) : BrowseView;
+
+    /// <summary>An album and its tracks.</summary>
+    private sealed record AlbumView(Album Album) : BrowseView;
+
+    /// <summary>A playlist and its tracks.</summary>
+    private sealed record PlaylistView(Playlist Playlist) : BrowseView;
 }

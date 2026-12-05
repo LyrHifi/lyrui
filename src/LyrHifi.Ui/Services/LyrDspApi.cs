@@ -346,26 +346,61 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
         SendAsync(HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/command", Json<PlayerCommand>(command), cancellationToken);
 
     /// <inheritdoc />
-    public Task<BrowseOutcome> BrowseAsync(BrowseStep step, CancellationToken cancellationToken = default) =>
-        SendAsync<BrowseOutcome>(HttpMethod.Post, "api/browse", Json(step), cancellationToken);
+    public Task<Page<Artist>> GetArtistsAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Artist>>(HttpMethod.Get, LibraryPath("artists", null, offset, count), null, cancellationToken);
 
     /// <inheritdoc />
-    public Task<BrowsePage> GetBrowsePageAsync(
-        string session, string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
-        SendAsync<BrowsePage>(
-            HttpMethod.Get,
-            FormattableString.Invariant(
-                $"api/browse/{Uri.EscapeDataString(session)}?player={Uri.EscapeDataString(playerId)}&offset={offset}&count={count}"),
-            null,
-            cancellationToken);
+    public Task<Page<Album>> GetAlbumsAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Album>>(HttpMethod.Get, LibraryPath("albums", null, offset, count), null, cancellationToken);
 
     /// <inheritdoc />
-    public Task EditPlaylistAsync(string playlistId, PlaylistEdit edit, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Post, $"api/playlists/{Uri.EscapeDataString(playlistId)}/edit", Json<PlaylistEdit>(edit), cancellationToken);
+    public Task<Page<Track>> GetTracksAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Track>>(HttpMethod.Get, LibraryPath("tracks", null, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Genre>> GetGenresAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Genre>>(HttpMethod.Get, LibraryPath("genres", null, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Page<Playlist>> GetPlaylistsAsync(int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<Page<Playlist>>(HttpMethod.Get, LibraryPath("playlists", null, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ArtistDetail> GetArtistAsync(string artistRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<ArtistDetail>(HttpMethod.Get, LibraryPath("artists", artistRef, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<AlbumDetail> GetAlbumAsync(string albumRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<AlbumDetail>(HttpMethod.Get, LibraryPath("albums", albumRef, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<GenreDetail> GetGenreAsync(string genreRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<GenreDetail>(HttpMethod.Get, LibraryPath("genres", genreRef, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PlaylistDetail> GetPlaylistAsync(string playlistRef, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<PlaylistDetail>(HttpMethod.Get, LibraryPath("playlists", playlistRef, offset, count), null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<ActionOutcome> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default) =>
+        (await SendAsync<ItemPlayResult>(
+            HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/play", Json(play), cancellationToken)).Outcome;
+
+    /// <inheritdoc />
+    public Task EditPlaylistAsync(string playlistRef, PlaylistEdit edit, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"api/playlists/{Uri.EscapeDataString(playlistRef)}/edit", Json<PlaylistEdit>(edit), cancellationToken);
 
     /// <inheritdoc />
     public string ImageUrl(string key, ImageSize size) =>
         $"api/images/{Uri.EscapeDataString(key)}?size={SnakeCaseEnumConverter<ImageSize>.Name(size)}";
+
+    /// <summary>
+    /// The address of a list of the library of <paramref name="kind"/>, or of the item <paramref name="itemRef"/> of that
+    /// kind, with the page from <paramref name="offset"/>.
+    /// </summary>
+    private static string LibraryPath(string kind, string? itemRef, int offset, int count) =>
+        FormattableString.Invariant(
+            $"api/library/{kind}{(itemRef is null ? "" : "/" + Uri.EscapeDataString(itemRef))}?offset={offset}&count={count}");
 
     /// <summary>The body <c>{}</c> of the requests that change state without data.</summary>
     private static StringContent EmptyObject => new("{}", new MediaTypeHeaderValue("application/json"));

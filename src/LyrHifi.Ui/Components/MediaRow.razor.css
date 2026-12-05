@@ -8,6 +8,7 @@
 .media-row > .actions { display: flex; flex: none; align-items: center; pointer-events: auto; }
 .current { background: var(--colorSubtleBackgroundSelected); }
 .thumb { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; background: var(--colorNeutralBackground3); border-radius: var(--borderRadiusSmall); }
+.number { flex: none; width: 40px; color: var(--colorNeutralForeground3); font-variant-numeric: tabular-nums; text-align: center; }
 .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lines { display: grid; flex: 1 1 auto; min-width: 0; }
 .line1 { display: flex; align-items: center; gap: var(--spacingHorizontalXS); min-width: 0; color: var(--colorNeutralForeground1); }

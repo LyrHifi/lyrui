@@ -7,8 +7,17 @@
 @*
     A list read from the server a page of 100 rows at a time, rendering only the rows in view. With Reorderable each
     row has a handle that drags it to another position, by pointer or by the arrow keys; the row moves at once in the
-    list and the move goes to the server.
+    list and the move goes to the server. A spinner stands in for the rows until the first page is read, and a list
+    without rows shows its empty text.
 *@
+@if (!loaded)
+{
+    <div class="paged-loading"><FluentSpinner Size="SpinnerSize.Small" aria-label="@L["player.loading"]" /></div>
+}
+else if (count == 0 && EmptyText is not null)
+{
+    <p class="paged-empty">@EmptyText</p>
+}
 <div @ref="list" class="paged-list" role="list" aria-label="@AriaLabel" data-count="@count">
     <Virtualize @ref="virtualize" TItem="(int Index, TItem Item)" ItemsProvider="ProvideAsync" ItemSize="@ItemSize" OverscanCount="10">
         <ItemContent>
@@ -50,6 +59,9 @@
     /// <summary>The rows of the list, as the last page read tells.</summary>
     private int count;
 
+    /// <summary>Whether the first page was read.</summary>
+    private bool loaded;
+
     /// <summary>Reads the page starting at a row: its rows and the rows of the whole list, or <see langword="null"/> for a page that no longer belongs to the list.</summary>
     [Parameter, EditorRequired]
     public Func<int, int, CancellationToken, Task<(List<TItem> Items, int Count)?>> LoadPage { get; set; } = default!;
@@ -61,6 +73,10 @@
     /// <summary>The name of the list read by assistive technologies.</summary>
     [Parameter, EditorRequired]
     public string AriaLabel { get; set; } = string.Empty;
+
+    /// <summary>The text of a list without rows.</summary>
+    [Parameter]
+    public string? EmptyText { get; set; }
 
     /// <summary>The height of a row in pixels.</summary>
     [Parameter]
@@ -224,9 +240,10 @@
                 return new([], count);
             }
             pages[page] = read.Value.Items;
-            if (read.Value.Count != count)
+            if (read.Value.Count != count || !loaded)
             {
                 count = read.Value.Count;
+                loaded = true;
                 StateHasChanged();
             }
         }

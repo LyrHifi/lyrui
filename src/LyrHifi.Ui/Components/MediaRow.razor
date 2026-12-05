@@ -1,13 +1,17 @@
 @inject IPlayerControlApi PlayerApi
 
 @*
-    A row of music: the image, the title with a line under it, a value, the actions of the row and, for a row that
+    A row of music: the image or the number, the title with a line under it, a value, the actions of the row and, for a row that
     opens a level, a chevron. Choosing the row anywhere outside its actions is one button, named after the title. The
     current row is highlighted, its title marked as playing.
 *@
 <div class="media-row @(Current ? "current" : null)">
     <button type="button" class="media-main" disabled="@(Disabled || !OnClick.HasDelegate)" aria-label="@Title" aria-current="@(Current ? "true" : null)" @onclick="OnClick"></button>
-    @if (ImageKey is not null || ImageSlot)
+    @if (Number is not null)
+    {
+        <span class="number">@Number</span>
+    }
+    else if (ImageKey is not null || ImageSlot)
     {
         <span class="thumb">
             @if (ImageKey is { } image)
@@ -70,6 +74,10 @@
     /// <summary>The icon in the place of the image.</summary>
     [Parameter]
     public Icon? Icon { get; set; }
+
+    /// <summary>The number of the row, as the number of a track on its album, in the place of the image; an empty one keeps the place.</summary>
+    [Parameter]
+    public string? Number { get; set; }
 
     /// <summary>The value after the title, as a duration.</summary>
     [Parameter]

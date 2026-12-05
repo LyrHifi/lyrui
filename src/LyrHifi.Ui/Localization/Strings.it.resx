@@ -2592,38 +2592,26 @@
   <data name="player.name" xml:space="preserve">
     <value>Nome</value>
   </data>
-  <data name="player.search" xml:space="preserve">
-    <value>Cerca</value>
-  </data>
-  <data name="player.searchTitle" xml:space="preserve">
-    <value>Ricerca: {0}</value>
-  </data>
   <data name="player.roots.library" xml:space="preserve">
     <value>Libreria</value>
   </data>
-  <data name="player.roots.playlists" xml:space="preserve">
+  <data name="player.library.artists" xml:space="preserve">
+    <value>Artisti</value>
+  </data>
+  <data name="player.library.albums" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="player.library.tracks" xml:space="preserve">
+    <value>Brani</value>
+  </data>
+  <data name="player.library.genres" xml:space="preserve">
+    <value>Generi</value>
+  </data>
+  <data name="player.library.playlists" xml:space="preserve">
     <value>Playlist</value>
   </data>
-  <data name="player.roots.radio" xml:space="preserve">
-    <value>Radio</value>
-  </data>
-  <data name="player.roots.services" xml:space="preserve">
-    <value>Servizi</value>
-  </data>
-  <data name="player.roots.favorites" xml:space="preserve">
-    <value>Preferiti</value>
-  </data>
-  <data name="player.roots.new_music" xml:space="preserve">
-    <value>Novità</value>
-  </data>
-  <data name="player.roots.recently_played" xml:space="preserve">
-    <value>Ascoltati di recente</value>
-  </data>
-  <data name="player.items.one" xml:space="preserve">
-    <value>{0} elemento</value>
-  </data>
-  <data name="player.items.other" xml:space="preserve">
-    <value>{0} elementi</value>
+  <data name="player.listEmpty" xml:space="preserve">
+    <value>Nessun elemento</value>
   </data>
   <data name="player.back" xml:space="preserve">
     <value>Indietro</value>
@@ -2645,12 +2633,6 @@
   </data>
   <data name="player.actions.start_radio" xml:space="preserve">
     <value>Avvia la radio</value>
-  </data>
-  <data name="player.actions.other" xml:space="preserve">
-    <value>Altro</value>
-  </data>
-  <data name="player.playNow" xml:space="preserve">
-    <value>Riproduci ora</value>
   </data>
   <data name="player.playNowNamed" xml:space="preserve">
     <value>Riproduci ora {0}</value>

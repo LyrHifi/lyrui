@@ -1,0 +1,8 @@
+.item-actions { display: inline-flex; align-items: center; }
+/* Play now stands beside an item on a wide screen and in its menu on a narrow one. */
+@media (min-width: 1024px) {
+  .item-actions ::deep .narrow-only { display: none; }
+}
+@media (max-width: 1023px) {
+  .wide-only { display: none; }
+}
