@@ -35,7 +35,7 @@
     border-top: 1px solid var(--colorNeutralStroke2);
   }
   .main-nav ::deep .nav-item {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     flex-direction: column;
     justify-content: center;
     gap: var(--spacingVerticalXXS);
@@ -47,8 +47,8 @@
     font-weight: var(--fontWeightRegular);
     border-radius: 0;
   }
-  /* A label that does not fit goes on a second line, a long word hyphenated in the language of the page. */
-  .main-nav ::deep .nav-item span { display: -webkit-box; max-width: 100%; overflow: hidden; white-space: normal; text-align: center; hyphens: auto; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  /* Each destination as wide as its label, on one line, the width left shared among them. */
+  .main-nav ::deep .nav-item span { white-space: nowrap; hyphens: none; }
   .main-nav ::deep svg { width: 24px; height: 24px; }
   .main-nav ::deep .nav-item.active { font-weight: var(--fontWeightSemibold); background: none; }
 }
