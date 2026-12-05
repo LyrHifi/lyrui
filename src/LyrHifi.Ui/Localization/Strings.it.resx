@@ -55,7 +55,7 @@
     <value>Player</value>
   </data>
   <data name="titles.player" xml:space="preserve">
-    <value>Riproduzione</value>
+    <value>Musica</value>
   </data>
   <data name="titles.profiles" xml:space="preserve">
     <value>Profili</value>
@@ -67,7 +67,7 @@
     <value>Impulsi FIR</value>
   </data>
   <data name="titles.settings" xml:space="preserve">
-    <value>Impostazioni</value>
+    <value>Opzioni</value>
   </data>
   <data name="titles.diagnostics" xml:space="preserve">
     <value>Diagnostica</value>
@@ -439,7 +439,7 @@
     <value>Controllo</value>
   </data>
   <data name="source.controlHelp" xml:space="preserve">
-    <value>Come LyrDSP controlla il server musicale: la sezione Riproduzione, e il volume impostato sul DAC di un player torna al server. Con Nessuno i player seguono il volume del server in un solo verso.</value>
+    <value>Come LyrDSP controlla il server musicale: la sezione Musica, e il volume impostato sul DAC di un player torna al server. Con Nessuno i player seguono il volume del server in un solo verso.</value>
   </data>
   <data name="source.controls.none" xml:space="preserve">
     <value>Nessuno</value>
@@ -532,7 +532,7 @@
     <value>Nessun player connesso</value>
   </data>
   <data name="players.noneConnectedHelp" xml:space="preserve">
-    <value>Avvia LyrPlayer in modalità middleware LyrDSP verso l'indirizzo di controllo indicato in Impostazioni → Player: comparirà qui appena si collega.</value>
+    <value>Avvia LyrPlayer in modalità middleware LyrDSP verso l'indirizzo di controllo indicato in Opzioni → Player: comparirà qui appena si collega.</value>
   </data>
   <data name="players.reading" xml:space="preserve">
     <value>Lettura dei player</value>
@@ -1576,7 +1576,7 @@
     <value>La sorgente a {0} è sotto i 44,1 kHz.</value>
   </data>
   <data name="issues.vulkanRequired" xml:space="preserve">
-    <value>{0}il modulatore SDM Vulkan funziona solo con il motore Vulkan. Scegli SDM o seleziona il motore Vulkan nelle Impostazioni.</value>
+    <value>{0}il modulatore SDM Vulkan funziona solo con il motore Vulkan. Scegli SDM o seleziona il motore Vulkan nelle Opzioni.</value>
   </data>
   <data name="issues.deviceModulatorMissing" xml:space="preserve">
     <value>{0}questo motore Vulkan non ha il modulatore SDM Vulkan. Scegli SDM.</value>

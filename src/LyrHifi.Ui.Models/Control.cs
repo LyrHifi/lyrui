@@ -31,7 +31,11 @@ public enum ControlState
 /// The id of the LyrDSP player this player of the server is, the <see cref="PlayerStatus.Id"/> of the player;
 /// <see langword="null"/> for the other players of the server.
 /// </param>
-public sealed record PlayerEntry(string Id, string Name, bool Playing, string? LyrDspPlayerId);
+public sealed record PlayerEntry(
+    string Id,
+    string Name,
+    bool Playing,
+    [property: JsonPropertyName("lyrdsp_player_id")] string? LyrDspPlayerId);
 
 /// <summary>The players of the server with their revision, as the live channel sends them.</summary>
 /// <param name="Players">The players.</param>
