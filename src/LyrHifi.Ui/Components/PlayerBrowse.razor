@@ -163,7 +163,7 @@
                 </PagedList>
             </div>
             break;
-        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, Playable: var playable }:
+        case FolderView { Ref: var folderRef, Title: var title, Subtitle: var subtitle, Playable: var playable, Queues: var queues }:
             <div class="level-header">
                 <IconButton Icon="@BackIcon" Label="@L["player.back"]" OnClick="Back" />
                 <div class="level-titles">
@@ -175,7 +175,7 @@
                 </div>
                 @if (playable)
                 {
-                    <span class="detail-actions">@Actions(title, folderRef, false)</span>
+                    <span class="detail-actions">@Actions(title, folderRef, false, queues)</span>
                 }
             </div>
             <div class="rows">
@@ -449,14 +449,14 @@
     /// <summary>The row of an artist, which opens its albums, or the folder of its service.</summary>
     private RenderFragment ArtistRow(Artist artist) =>
         @<MediaRow Title="@artist.Name" ImageKey="@artist.ImageKey" ImageSlot Icon="@ArtistIcon" Opens
-                   OnClick="@(() => Open(artist.FromService ? new FolderView(artist.Ref, artist.Name, null, true) : new ArtistView(artist)))">
+                   OnClick="@(() => Open(artist.FromService ? new FolderView(artist.Ref, artist.Name, null, true, true) : new ArtistView(artist)))">
             <Actions>@Actions(artist.Name, artist.Ref, artist.StartsRadio)</Actions>
         </MediaRow>;
 
     /// <summary>The row of an album, which opens its tracks, or the folder of its service.</summary>
     private RenderFragment AlbumRow(Album album) =>
         @<MediaRow Title="@album.Title" Subtitle="@album.Artist" ImageKey="@album.ImageKey" ImageSlot Icon="@AlbumIcon" Opens
-                   OnClick="@(() => Open(album.FromService ? new FolderView(album.Ref, album.Title, album.Artist, true) : new AlbumView(album)))">
+                   OnClick="@(() => Open(album.FromService ? new FolderView(album.Ref, album.Title, album.Artist, true, true) : new AlbumView(album)))">
             <Actions>@Actions(album.Title, album.Ref, album.StartsRadio)</Actions>
         </MediaRow>;
 
@@ -474,7 +474,7 @@
     private RenderFragment PlaylistRow(Playlist playlist, bool editing) =>
         @<MediaRow Title="@playlist.Name" Subtitle="@TrackCount(playlist.TrackCount)"
                    ImageKey="@playlist.ImageKey" ImageSlot Icon="@PlaylistIcon" Opens
-                   OnClick="@(() => Open(playlist.FromService ? new FolderView(playlist.Ref, playlist.Name, null, true) : new PlaylistView(playlist)))">
+                   OnClick="@(() => Open(playlist.FromService ? new FolderView(playlist.Ref, playlist.Name, null, true, true) : new PlaylistView(playlist)))">
             <Actions>
                 @if (editing && Control.PlaylistEditing && playlist.Editable)
                 {
@@ -508,11 +508,11 @@
             else if (item.Kind == CatalogKind.Folder)
             {
                 <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot Icon="@FolderIcon" Opens
-                          OnClick="@(() => Open(new FolderView(item.Ref, item.Title, item.Subtitle, item.Playable)))">
+                          OnClick="@(() => Open(new FolderView(item.Ref, item.Title, item.Subtitle, item.Playable, item.Queues)))">
                     <Actions>
                         @if (item.Playable)
                         {
-                            @Actions(item.Title, item.Ref, false)
+                            @Actions(item.Title, item.Ref, false, item.Queues)
                         }
                     </Actions>
                 </MediaRow>
@@ -522,14 +522,15 @@
                 <MediaRow Title="@item.Title" Subtitle="@item.Subtitle" ImageKey="@item.ImageKey" ImageSlot
                           Icon="@(item.Kind == CatalogKind.Station ? RadioIcon : TrackIcon)" Disabled="@Disabled"
                           OnClick="@(() => PlayAsync(folderRef is null ? new ItemPlay(item.Ref, ItemAction.PlayNow) : new ItemPlay(folderRef, ItemAction.PlayNow, index)))">
-                    <Actions>@Actions(item.Title, item.Ref, false)</Actions>
+                    <Actions>@Actions(item.Title, item.Ref, false, item.Queues)</Actions>
                 </MediaRow>
             }
         </text>;
 
     /// <summary>The fixed actions on the item <paramref name="itemRef"/>.</summary>
-    private RenderFragment Actions(string title, string itemRef, bool startsRadio) =>
-        @<ItemActions Title="@title" StartsRadio="@startsRadio" Disabled="@Disabled" OnAction="@(action => PlayAsync(new ItemPlay(itemRef, action)))" />;
+    private RenderFragment Actions(string title, string itemRef, bool startsRadio, bool queues = true) =>
+        @<ItemActions Title="@title" StartsRadio="@startsRadio" Queues="@queues" Disabled="@Disabled"
+                      OnAction="@(action => PlayAsync(new ItemPlay(itemRef, action)))" />;
 
     private string ListTitle(LibraryList list) => L["player.library." + list.ToString().ToLowerInvariant()];
 
@@ -597,12 +598,20 @@
         }
     }
 
-    /// <summary>Plays an item on the followed player; what plays brings the current track forward.</summary>
+    /// <summary>
+    /// Plays an item on the followed player; what plays brings the current track forward, and what the server says
+    /// about the action comes as a toast.
+    /// </summary>
     private async Task PlayAsync(ItemPlay play)
     {
         try
         {
-            if (await PlayerApi.PlayAsync(PlayerId, play) == ActionOutcome.NowPlaying)
+            var result = await PlayerApi.PlayAsync(PlayerId, play);
+            if (result.Message is { } message)
+            {
+                await Toasts.InfoAsync(message);
+            }
+            if (result.Outcome == ActionOutcome.NowPlaying)
             {
                 await ShowNowPlaying.InvokeAsync();
             }
@@ -814,7 +823,7 @@
     private sealed record FavoritesView : BrowseView;
 
     /// <summary>A folder of a catalog, or an item of an online service, and its items, under a header of text.</summary>
-    private sealed record FolderView(string Ref, string Title, string? Subtitle, bool Playable) : BrowseView;
+    private sealed record FolderView(string Ref, string Title, string? Subtitle, bool Playable, bool Queues) : BrowseView;
 
     /// <summary>The online services.</summary>
     private sealed record ServicesView : BrowseView;

@@ -427,10 +427,13 @@ public sealed record Playlist(string Ref, string Name, int? TrackCount, string? 
 /// <param name="Title">The title.</param>
 /// <param name="Subtitle">The line under the title.</param>
 /// <param name="ImageKey">The key of its image.</param>
-/// <param name="Playable">The item takes the <see cref="ItemAction"/>s; a content and a station always do.</param>
+/// <param name="Playable">The item takes <see cref="ItemAction.PlayNow"/>; a content and a station always do.</param>
+/// <param name="Queues">
+/// The item, playable, also takes <see cref="ItemAction.PlayNext"/> and <see cref="ItemAction.AddToQueue"/>.
+/// </param>
 /// <param name="Album">The album of the library the item stands for, which opens in place of the item.</param>
 public sealed record CatalogItem(
-    string Ref, CatalogKind Kind, string Title, string? Subtitle, string? ImageKey, bool Playable, Album? Album);
+    string Ref, CatalogKind Kind, string Title, string? Subtitle, string? ImageKey, bool Playable, bool Queues, Album? Album);
 
 /// <summary>What an item of a catalog is.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<CatalogKind>))]
@@ -519,7 +522,8 @@ public enum ActionOutcome
 
 /// <summary>What an action on an item leads to, as the server answers it.</summary>
 /// <param name="Outcome">What the interface does next.</param>
-public sealed record ItemPlayResult(ActionOutcome Outcome);
+/// <param name="Message">What the server says about the action, such as "Added to your stations".</param>
+public sealed record ItemPlayResult(ActionOutcome Outcome, string? Message);
 
 /// <summary>A size of image of <c>/api/images/{key}</c>.</summary>
 [JsonConverter(typeof(SnakeCaseEnumConverter<ImageSize>))]

@@ -223,8 +223,8 @@ public interface IPlayerControlApi
     /// <param name="playerId">The player.</param>
     /// <param name="play">The item and the action.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <returns>What the interface does next.</returns>
-    Task<ActionOutcome> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default);
+    /// <returns>What the interface does next and what the server says about the action.</returns>
+    Task<ItemPlayResult> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default);
 
     /// <summary>Changes a saved playlist.</summary>
     /// <param name="playlistRef">The <see cref="Playlist.Ref"/>.</param>

@@ -470,9 +470,8 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlA
         SendAsync<Page<Playlist>>(HttpMethod.Get, SearchPath(playerId, "playlists", text, offset, count), null, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<ActionOutcome> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default) =>
-        (await SendAsync<ItemPlayResult>(
-            HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/play", Json(play), cancellationToken)).Outcome;
+    public Task<ItemPlayResult> PlayAsync(string playerId, ItemPlay play, CancellationToken cancellationToken = default) =>
+        SendAsync<ItemPlayResult>(HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/play", Json(play), cancellationToken);
 
     /// <inheritdoc />
     public Task EditPlaylistAsync(string playlistRef, PlaylistEdit edit, CancellationToken cancellationToken = default) =>

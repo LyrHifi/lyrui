@@ -1,6 +1,7 @@
 @*
     The four fixed actions on an item: Play now beside the item on a wide screen, and the others in the menu «…»; on a
-    narrow screen Play now goes in the menu too. Start radio is there only where the item takes it. An item that is
+    narrow screen Play now goes in the menu too. Play next and Add to queue are there only where the item takes them,
+    and Start radio likewise. An item that is
     renamed and deleted has Rename and Delete at the end of the menu, Delete in the danger colour.
 *@
 <span class="item-actions">
@@ -13,8 +14,11 @@
     <FluentMenu Trigger="@menuId">
         <FluentMenuList>
             <FluentMenuItem Class="narrow-only" IconStart="@PlayIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.PlayNow))">@L["player.actions.play_now"]</FluentMenuItem>
-            <FluentMenuItem IconStart="@PlayNextIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.PlayNext))">@L["player.actions.play_next"]</FluentMenuItem>
-            <FluentMenuItem IconStart="@AddIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.AddToQueue))">@L["player.actions.add_to_queue"]</FluentMenuItem>
+            @if (Queues)
+            {
+                <FluentMenuItem IconStart="@PlayNextIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.PlayNext))">@L["player.actions.play_next"]</FluentMenuItem>
+                <FluentMenuItem IconStart="@AddIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.AddToQueue))">@L["player.actions.add_to_queue"]</FluentMenuItem>
+            }
             @if (StartsRadio)
             {
                 <FluentMenuItem IconStart="@RadioIcon" OnClick="@(() => OnAction.InvokeAsync(ItemAction.StartRadio))">@L["player.actions.start_radio"]</FluentMenuItem>
@@ -49,6 +53,10 @@
     /// <summary>The name of the item, read with the names of the actions.</summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>The item takes <see cref="ItemAction.PlayNext"/> and <see cref="ItemAction.AddToQueue"/>.</summary>
+    [Parameter]
+    public bool Queues { get; set; } = true;
 
     /// <summary>The item takes <see cref="ItemAction.StartRadio"/>.</summary>
     [Parameter]
