@@ -144,7 +144,7 @@
                 <FluentButton Id="@variantButtonId" Type="ButtonType.Button" Disabled="@(busy || Live.Stale)">@L["impulses.addVariant"]</FluentButton>
                 <FluentInputFile Id="@variantInputId"
                                  AnchorId="@variantButtonId"
-                                 Accept="@Accept"
+                                 Accept="@ImpulseFile.Accept"
                                  Disabled="@(busy || Live.Stale)"
                                  DragDropZoneVisible="false"
                                  OnInputFileChange="@(async change => { await Script.ClearFileInputAsync(variantInputId); await AddVariantAsync(selected, change.File); })" />
@@ -219,7 +219,7 @@
             <TitleTemplate><h2 id="import-title">@L["impulses.importTitle"]<InfoHint Text="@L["impulses.importHelp"]" /></h2></TitleTemplate>
             <ChildContent>
                 <div class="stack">
-                    <FileField Label="@L["impulses.file"]" Multiple Accept="@Accept" Files="importFiles.Files" FilesChanged="ChooseFiles" />
+                    <FileField Label="@L["impulses.file"]" Multiple Accept="@ImpulseFile.Accept" Files="importFiles.Files" FilesChanged="ChooseFiles" />
                     <FluentTextInput Label="@L["impulses.name"]" Name="importName" MaxLength="128" @bind-Value="importName" />
                     @if (importFiles.Format == ImpulseFileFormat.Text)
                     {
@@ -265,9 +265,6 @@
 
     /// <summary>The highest rate of a text file the server accepts, in Hz.</summary>
     private const uint MaximumRate = 768000;
-
-    /// <summary>The files an impulse is imported from.</summary>
-    private const string Accept = ".txt,.csv,.wav,audio/wav,text/plain";
 
     private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
 

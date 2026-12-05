@@ -30,7 +30,7 @@
             <FileField Label="@L["impulses.file"]"
                        Hint="@L["impulses.importHelpShort"]"
                        Multiple
-                       Accept=".txt,.csv,.wav,audio/wav,text/plain"
+                       Accept="@ImpulseFile.Accept"
                        Files="@import.Files"
                        FilesChanged="ChooseFiles" />
             <FluentTextInput Label="@L["impulses.name"]" Name="importName" MaxLength="128" @bind-Value="importName" />

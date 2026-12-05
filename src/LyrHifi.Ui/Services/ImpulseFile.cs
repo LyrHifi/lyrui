@@ -9,6 +9,12 @@ namespace LyrHifi.Ui.Services;
 /// <param name="SampleRateHz">The rate of the coefficients of a text file; absent for a WAV file, which declares its own.</param>
 public sealed record ImpulseFile(string FileName, ReadOnlyMemory<byte> Bytes, ImpulseFileFormat Format, uint? SampleRateHz = null)
 {
+    /// <summary>
+    /// The file types a chooser offers for an impulse: the extensions for desktop browsers and the MIME types Android
+    /// reports for text, CSV and WAV files.
+    /// </summary>
+    public const string Accept = ".txt,.csv,.wav,text/plain,text/csv,text/comma-separated-values,audio/wav,audio/x-wav,audio/wave";
+
     /// <summary>The query that describes the file to the server.</summary>
     internal string Query
     {
