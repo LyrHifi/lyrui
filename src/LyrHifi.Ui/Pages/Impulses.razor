@@ -141,13 +141,14 @@
                                    Min="MinimumRate"
                                    Max="MaximumRate"
                                    @bind-Value="textRate" />
-                <FluentButton Id="@variantButtonId" Type="ButtonType.Button" Disabled="@(busy || Live.Stale)">@L["impulses.addVariant"]</FluentButton>
-                <FluentInputFile Id="@variantInputId"
-                                 AnchorId="@variantButtonId"
-                                 Accept="@ImpulseFile.Accept"
-                                 Disabled="@(busy || Live.Stale)"
-                                 DragDropZoneVisible="false"
-                                 OnInputFileChange="@(async change => { await Script.ClearFileInputAsync(variantInputId); await AddVariantAsync(selected, change.File); })" />
+                <label class="file-button">
+                    @L["impulses.addVariant"]
+                    <InputFile id="@variantInputId"
+                               class="visually-hidden"
+                               accept="@ImpulseFile.Accept"
+                               disabled="@(busy || Live.Stale)"
+                               OnChange="@(async change => { await Script.ClearFileInputAsync(variantInputId); await AddVariantAsync(selected, change.File); })" />
+                </label>
             </div>
         </header>
         <table class="data-table">
@@ -271,7 +272,6 @@
     /// <summary>An impulse to delete, or one of its variants.</summary>
     private sealed record DeleteTarget(FirImpulse Impulse, FirVariant? Variant);
 
-    private readonly string variantButtonId = Identifier.NewId();
     private readonly string variantInputId = Identifier.NewId();
     private FluentDialog? importDialog;
     private ConfirmDialog? deleteDialog;

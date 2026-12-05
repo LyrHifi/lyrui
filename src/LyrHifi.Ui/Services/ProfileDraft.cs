@@ -25,19 +25,27 @@ public sealed class ProfileDraft(PageScript page)
                 draft.Dirty)
             : null;
 
-    /// <summary>Keeps a copy of <paramref name="draft"/> in place of the kept one.</summary>
+    /// <summary>Keeps a copy of <paramref name="draft"/> in place of the kept one and tells the page whether leaving needs a confirmation.</summary>
     /// <param name="draft">The draft.</param>
     /// <returns>A task that completes when the page knows whether leaving needs a confirmation.</returns>
     public async Task StoreAsync(ProfileEditorDraft draft)
     {
+        Keep(draft);
+        await page.GuardUnloadAsync(draft.Dirty);
+    }
+
+    /// <summary>
+    /// Keeps a copy of <paramref name="draft"/> in place of the kept one and leaves the confirmation on leaving as it is:
+    /// an editor being disposed keeps its draft this way, as the page it ran in may already be gone.
+    /// </summary>
+    /// <param name="draft">The draft.</param>
+    public void Keep(ProfileEditorDraft draft) =>
         kept = new Kept(
             draft.Key,
             JsonSerializer.Serialize(draft.Document, UiJson.Info<ProfileDocument>()),
             draft.Profile is null ? null : JsonSerializer.Serialize(draft.Profile, UiJson.Info<AudioProfile>()),
             draft.Baseline,
             draft.Dirty);
-        await page.GuardUnloadAsync(draft.Dirty);
-    }
 
     /// <summary>Drops the kept draft.</summary>
     /// <returns>A task that completes when the page no longer asks for a confirmation on leaving.</returns>

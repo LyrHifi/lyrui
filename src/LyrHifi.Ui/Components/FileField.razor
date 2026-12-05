@@ -1,26 +1,26 @@
 @inject PageScript Script
 
-@* A form field that chooses files with a Fluent button and lists the names chosen. *@
+@* A form field that chooses files with a button and lists the names chosen. *@
 <div class="file-field">
     <FluentLabel>@Label@if (!string.IsNullOrEmpty(Hint)) {<InfoHint Text="@Hint" />}</FluentLabel>
     <div class="choice">
-        <FluentButton Id="@buttonId" Type="ButtonType.Button">@L["impulses.chooseFiles"]</FluentButton>
+        <label class="file-button">
+            @L["impulses.chooseFiles"]
+            <InputFile id="@inputId"
+                       class="visually-hidden"
+                       multiple="@Multiple"
+                       accept="@Accept"
+                       OnChange="@(async change =>
+                                 {
+                                     await Script.ClearFileInputAsync(inputId);
+                                     await FilesChanged.InvokeAsync(change.GetMultipleFiles(change.FileCount));
+                                 })" />
+        </label>
         <span class="names">@(Files.Count > 0 ? string.Join(", ", Files.Select(file => file.Name)) : L["impulses.noFileChosen"])</span>
-        <FluentInputFile Id="@inputId"
-                         AnchorId="@buttonId"
-                         Multiple="@Multiple"
-                         Accept="@Accept"
-                         DragDropZoneVisible="false"
-                         OnInputFileChange="@(async change =>
-                                            {
-                                                await Script.ClearFileInputAsync(inputId);
-                                                await FilesChanged.InvokeAsync(change.GetMultipleFiles(change.FileCount));
-                                            })" />
     </div>
 </div>
 
 @code {
-    private readonly string buttonId = Identifier.NewId();
     private readonly string inputId = Identifier.NewId();
 
     /// <summary>The label of the field.</summary>

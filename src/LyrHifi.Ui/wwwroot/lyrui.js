@@ -7,6 +7,13 @@ window.addEventListener('beforeunload', (event) => {
   }
 });
 
+// A file picker closed without a choice fires "cancel" at its input; the event stops there, so a dialog around the input stays open.
+document.addEventListener('cancel', (event) => {
+  if (event.target instanceof HTMLInputElement && event.target.type === 'file') {
+    event.stopPropagation();
+  }
+}, true);
+
 /** Makes leaving the page ask for a confirmation, or stop asking. */
 export function guardUnload(guard) {
   unloadGuarded = guard;

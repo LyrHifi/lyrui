@@ -61,9 +61,10 @@ public sealed class PageScript(IJSRuntime js) : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (module is not null)
+        // An import still under way or failed has no reference to release.
+        if (module is { IsCompletedSuccessfully: true })
         {
-            await (await module).DisposeAsync();
+            await module.Result.DisposeAsync();
         }
     }
 

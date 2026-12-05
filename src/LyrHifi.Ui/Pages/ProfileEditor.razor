@@ -2,7 +2,7 @@
 @using System.Globalization
 @using System.Net
 @using System.Text.Json
-@implements IAsyncDisposable
+@implements IDisposable
 @inject LyrDspApi Api
 @inject LiveState Live
 @inject ProfileDraft Drafts
@@ -440,7 +440,7 @@
         </text>;
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
         Live.Changed -= LiveChanged;
         graphRequest?.Cancel();
@@ -448,7 +448,7 @@
         confirmation?.TrySetResult(false);
         if (preserveDraft)
         {
-            await StoreAsync();
+            Drafts.Keep(new ProfileEditorDraft(key, document, profile, baseline, Signature() != baseline));
         }
     }
 

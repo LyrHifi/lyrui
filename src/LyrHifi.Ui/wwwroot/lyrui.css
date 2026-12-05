@@ -28,7 +28,21 @@ code { font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase200
 /* A heading receives focus only to bring the reader to the panel it opens. */
 :is(h1, h2, h3)[tabindex='-1']:focus-visible { outline: none; }
 
-.file-picker { display: none; }
+/* A label drawn as a Fluent button that opens the file input it holds; the input, visually hidden, keeps the keyboard focus. */
+.file-button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle;
+  min-width: 96px; min-height: 32px; padding: 0 var(--spacingHorizontalM);
+  background-color: var(--colorNeutralBackground1); color: var(--colorNeutralForeground1);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1); border-radius: var(--borderRadiusMedium);
+  font-family: var(--fontFamilyBase); font-size: var(--fontSizeBase300); font-weight: var(--fontWeightSemibold); line-height: var(--lineHeightBase300);
+  cursor: pointer; user-select: none;
+  transition-property: background, border, color; transition-duration: var(--durationFaster); transition-timing-function: var(--curveEasyEase);
+}
+.file-button:hover { background-color: var(--colorNeutralBackground1Hover); color: var(--colorNeutralForeground1Hover); border-color: var(--colorNeutralStroke1Hover); }
+.file-button:hover:active { background-color: var(--colorNeutralBackground1Pressed); color: var(--colorNeutralForeground1Pressed); border-color: var(--colorNeutralStroke1Pressed); }
+.file-button:has(:focus-visible) { border-color: var(--colorTransparentStroke); outline: var(--strokeWidthThick) solid var(--colorTransparentStroke); box-shadow: var(--shadow4), 0 0 0 2px var(--colorStrokeFocus2); }
+.file-button:has(:disabled), .file-button:has(:disabled):hover, .file-button:has(:disabled):hover:active { background-color: var(--colorNeutralBackgroundDisabled); color: var(--colorNeutralForegroundDisabled); border-color: var(--colorNeutralStrokeDisabled); cursor: not-allowed; }
+@media screen and (prefers-reduced-motion: reduce) { .file-button { transition-duration: 0.01ms; } }
 /* An element with `hidden` stays hidden whatever display its own rules give it. */
 [hidden] { display: none !important; }
 

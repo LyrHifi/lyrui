@@ -151,10 +151,15 @@ public sealed partial class ResponseGraph : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         disposed = true;
-        await StopObservingAsync();
-        if (module is not null)
+        // The observer goes with the graph's element; only the references are released.
+        if (sizeObserver is not null)
         {
-            await (await module).DisposeAsync();
+            await sizeObserver.DisposeAsync();
+        }
+        // An import still under way or failed has no reference to release.
+        if (module is { IsCompletedSuccessfully: true })
+        {
+            await module.Result.DisposeAsync();
         }
         receiver?.Dispose();
     }

@@ -18,8 +18,7 @@
     <h1>@L["titles.profiles"]<InfoHint Text="@L["profiles.assignedHelp"]" /></h1>
     <div class="page-actions">
         <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="CreateAsync">@L["profiles.create"]</FluentButton>
-        <FluentButton Id="@importButtonId" Type="ButtonType.Button">@L["profiles.import"]</FluentButton>
-        <FluentInputFile Id="@importInputId" AnchorId="@importButtonId" Accept=".json,application/json" DragDropZoneVisible="false" OnInputFileChange="ChooseImportAsync" />
+        <label class="file-button">@L["profiles.import"]<InputFile id="@importInputId" class="visually-hidden" accept=".json,application/json" OnChange="ChooseImportAsync" /></label>
     </div>
 </header>
 
@@ -130,7 +129,6 @@
     private static readonly Icon DownloadIcon = new Icons.Regular.Size20.ArrowDownload();
     private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
     private static readonly Regex FileNameUnsafe = new("""[\\/:*?"<>|]+""");
-    private readonly string importButtonId = Identifier.NewId();
     private readonly string importInputId = Identifier.NewId();
     private FluentDialog? importDialog;
     private ConfirmDialog? deleteDialog;
