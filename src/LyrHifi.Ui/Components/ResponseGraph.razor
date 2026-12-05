@@ -1,0 +1,243 @@
+@using System.Globalization
+@* A toolbar with the heading and the zoom, the views, the plot, the reading, and the paths with the legend. *@
+<div class="@RootClass" @attributes="OtherAttributes">
+    <div class="graph-toolbar">
+        <div class="graph-heading">
+            @ChildContent
+            @if (Response is not null)
+            {
+                @* Phones: the scale in a menu at the end of the heading, so the plot stays on the first screen. *@
+                <div class="zoom-menu">
+                    <FluentButton Id="@(plotClipId + "-zoom")"
+                                  Type="ButtonType.Button"
+                                  Appearance="ButtonAppearance.Subtle"
+                                  IconOnly
+                                  IconStart="@(new Icons.Regular.Size20.ZoomIn())"
+                                  title="@L["graph.scale"]"
+                                  aria-label="@L["graph.scale"]" />
+                    <FluentMenu Trigger="@(plotClipId + "-zoom")" PersistOnItemClick="true">
+                        <FluentMenuList>
+                            <FluentMenuItem Disabled="@(magnitudeZoom == MaxZoom)" OnClick="@(() => ZoomMagnitude(1))">@L["graph.magnitudeIn"]</FluentMenuItem>
+                            <FluentMenuItem Disabled="@(magnitudeZoom == 0)" OnClick="@(() => ZoomMagnitude(-1))">@L["graph.magnitudeOut"]</FluentMenuItem>
+                            <FluentDivider role="separator" />
+                            <FluentMenuItem Disabled="@(frequencyZoom == MaxZoom)" OnClick="@(() => ZoomFrequency(1))">@L["graph.frequencyIn"]</FluentMenuItem>
+                            <FluentMenuItem Disabled="@(frequencyZoom == 0)" OnClick="@(() => ZoomFrequency(-1))">@L["graph.frequencyOut"]</FluentMenuItem>
+                            <FluentMenuItem Disabled="@(!CanPanFrequency(-1))" OnClick="@(() => PanFrequency(-1))">@L["graph.panLower"]</FluentMenuItem>
+                            <FluentMenuItem Disabled="@(!CanPanFrequency(1))" OnClick="@(() => PanFrequency(1))">@L["graph.panHigher"]</FluentMenuItem>
+                            <FluentDivider role="separator" />
+                            <FluentMenuItem Disabled="@(frequencyZoom == 0 && magnitudeZoom == 0)" OnClick="ResetZoom">@L["graph.resetLabel"]</FluentMenuItem>
+                        </FluentMenuList>
+                    </FluentMenu>
+                </div>
+            }
+        </div>
+        @if (Response is not null)
+        {
+            <div class="graph-controls" role="group" aria-label="@L["graph.scale"]">
+                <div class="graph-control-group" role="group" aria-label="@L["graph.magnitudeZoom"]">
+                    <span>@L["graph.magnitude"]</span>
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.Subtract())"
+                                  Tooltip="@L["graph.magnitudeOut"]" aria-label="@L["graph.magnitudeOut"]"
+                                  Disabled="@(magnitudeZoom == 0)" OnClick="@(() => ZoomMagnitude(-1))" />
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.Add())"
+                                  Tooltip="@L["graph.magnitudeIn"]" aria-label="@L["graph.magnitudeIn"]"
+                                  Disabled="@(magnitudeZoom == MaxZoom)" OnClick="@(() => ZoomMagnitude(1))" />
+                </div>
+                <div class="graph-control-group" role="group" aria-label="@L["graph.frequencyZoom"]">
+                    <span>@L["graph.frequency"]</span>
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.Subtract())"
+                                  Tooltip="@L["graph.frequencyOut"]" aria-label="@L["graph.frequencyOut"]"
+                                  Disabled="@(frequencyZoom == 0)" OnClick="@(() => ZoomFrequency(-1))" />
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.Add())"
+                                  Tooltip="@L["graph.frequencyIn"]" aria-label="@L["graph.frequencyIn"]"
+                                  Disabled="@(frequencyZoom == MaxZoom)" OnClick="@(() => ZoomFrequency(1))" />
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.ArrowLeft())"
+                                  Tooltip="@L["graph.panLower"]" aria-label="@L["graph.panLower"]"
+                                  Disabled="@(!CanPanFrequency(-1))" OnClick="@(() => PanFrequency(-1))" />
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconOnly IconStart="@(new Icons.Regular.Size16.ArrowRight())"
+                                  Tooltip="@L["graph.panHigher"]" aria-label="@L["graph.panHigher"]"
+                                  Disabled="@(!CanPanFrequency(1))" OnClick="@(() => PanFrequency(1))" />
+                </div>
+                <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" aria-label="@L["graph.resetLabel"]"
+                              Disabled="@(frequencyZoom == 0 && magnitudeZoom == 0)" OnClick="ResetZoom">@L["graph.reset"]</FluentButton>
+            </div>
+        }
+    </div>
+    @if (Response is not null)
+    {
+        var reading = ProbeReading();
+        var clipUrl = "url(#" + plotClipId + ")";
+        <span class="graph-announcement" role="status">@(Pending ? L["graph.updating"] : "")</span>
+        <span id="@(plotClipId + "-keys")" class="graph-announcement">@L["graph.keys"]</span>
+        @if (!ByPath)
+        {
+            <FluentTabs Class="graph-views" aria-label="@L["graph.views"]"
+                        ActiveTabId="@(plotClipId + (view == ResponseView.Overall ? "-overall" : "-outputs"))"
+                        ActiveTabIdChanged="ViewChanged">
+                <FluentTab Id="@(plotClipId + "-outputs")" Header="@L["graph.outputs"]" />
+                <FluentTab Id="@(plotClipId + "-overall")" Header="@L["graph.overall"]" />
+            </FluentTabs>
+        }
+        <svg @ref="graph" aria-busy="@(Pending ? "true" : "false")" class="@(pointerInPlot ? "audio-graph graph-probing" : "audio-graph")"
+             viewBox="@("0 0 " + Svg(graphWidth) + " " + Svg(graphHeight))" role="group" aria-label="@L["graph.graph"]"
+             @onpointermove="PointerProbe" @onclick="ClickProbeAsync" @onpointerleave="LeavePointer">
+            <title>@L["graph.title"]</title>
+            <desc>@L["graph.description"]</desc>
+            <defs><clipPath id="@plotClipId"><rect x="@Svg(plotLeft)" y="20" width="@Svg(PlotWidth)" height="@Svg(PlotHeight)" /></clipPath></defs>
+            @foreach (var frequency in FrequencyTicks())
+            {
+                <g>
+                    <path d="@("M" + Svg(X(frequency)) + " 20 V" + Svg(PlotBottom))" class="graph-grid" />
+                    <text x="@Svg(X(frequency))" y="@Svg(PlotBottom + 22)" text-anchor="middle">@FrequencyLabel(frequency)</text>
+                </g>
+            }
+            @foreach (var value in magnitudeTicks)
+            {
+                <g>
+                    <path d="@("M" + Svg(plotLeft) + " " + Svg(Y(value)) + " H" + Svg(PlotRight))" class="@(value == 0 ? "graph-grid graph-zero" : "graph-grid")" />
+                    <text x="@Svg(plotLeft - 8)" y="@Svg(Y(value) + 4)" text-anchor="end">@Formats.NumberLabel(value, 2)</text>
+                </g>
+            }
+            @foreach (var value in PhaseTicks)
+            {
+                <g><text x="@Svg(PlotRight + 8)" y="@Svg(PhaseY(value) + 4)">@(value)°</text></g>
+            }
+            <text x="@Svg(plotLeft - 8)" y="12" text-anchor="end">dB</text>
+            <path d="@("M" + Svg(plotLeft) + " 20 V" + Svg(PlotBottom) + " H" + Svg(PlotRight) + " V20")" class="graph-axis" />
+            <rect @ref="probeTarget" id="@(plotClipId + "-probe")" class="graph-probe-target"
+                  x="@Svg(plotLeft)" y="20" width="@Svg(PlotWidth)" height="@Svg(PlotHeight)" tabindex="0" role="slider"
+                  aria-label="@L["graph.probe"]" aria-describedby="@(plotClipId + "-keys")"
+                  aria-valuemin="@Svg(ProbeMinimum())" aria-valuemax="@Svg(ProbeMaximum())"
+                  aria-valuenow="@Svg(reading?.Frequency ?? ProbeMinimum())" aria-valuetext="@ProbeValueText(reading)"
+                  @onfocus="FocusProbe" @onblur="BlurProbe" />
+            <g clip-path="@clipUrl" opacity="@(Pending ? "0.35" : "1")">
+                @foreach (var group in CurveGroups())
+                {
+                    for (var layer = 0; layer < group.Indices.Count; layer++)
+                    {
+                        <path @key="@(group.Key + ":" + layer)" class="@(group.Phase ? "graph-curve graph-phase" : "graph-curve")" d="@group.Path"
+                              stroke="@series[group.Indices[layer]].Color"
+                              stroke-width="@Svg(group.InnerWidth + (group.Indices.Count - 1 - layer) * 2.5)" />
+                    }
+                }
+            </g>
+            @if (reading is not null)
+            {
+                <g class="graph-probe" clip-path="@clipUrl" aria-hidden="true">
+                    <path class="graph-probe-line" d="@("M" + Svg(X(reading.Frequency)) + " 20 V" + Svg(PlotBottom))" />
+                    @foreach (var value in reading.Values)
+                    {
+                        @if (value.Magnitude is { } magnitude)
+                        {
+                            <circle cx="@Svg(X(reading.Frequency))" cy="@Svg(Y(magnitude))" r="3" fill="@value.Series.Color" />
+                        }
+                        @if (value.Phase is { } phase)
+                        {
+                            <circle class="graph-probe-phase" cx="@Svg(X(reading.Frequency))" cy="@Svg(PhaseY(phase))" r="3" stroke="@value.Series.Color" />
+                        }
+                    }
+                </g>
+            }
+            <g clip-path="@clipUrl">
+                @foreach (var point in Points())
+                {
+                    var gain = point.GainDb ?? 0;
+                    var inPlot = PointInPlot(point.FrequencyHz, gain);
+                    <g @key="point.Key" class="@(point.Band is not null && SelectedBand()?.Id == point.Band.Id ? "selected-band" : null)" visibility="@(inPlot ? null : "hidden")">
+                        <circle cx="@Svg(X(point.FrequencyHz))" cy="@Svg(Y(gain))" r="5" class="eq-point" />
+                        <circle @ref="pointHits[point.Key]" id="@(plotClipId + "-" + point.Key)" cx="@Svg(X(point.FrequencyHz))" cy="@Svg(Y(gain))" r="23" class="eq-hit"
+                                tabindex="@(inPlot ? "0" : "-1")" aria-hidden="@(inPlot ? null : "true")" role="slider"
+                                aria-keyshortcuts="@(point.GainDb is null ? "ArrowLeft ArrowRight" : "ArrowLeft ArrowRight ArrowUp ArrowDown")"
+                                aria-description="@(point.GainDb is null ? L["graph.bandKeys"] : L["graph.bandKeysGain"])"
+                                aria-label="@(point.Band is { } band ? L["graph.bandFrequency", band.Name] : L["graph.knotFrequency", point.Knot + 1])"
+                                aria-valuetext="@(Formats.NumberLabel(point.FrequencyHz, 1) + " Hz" + (point.GainDb is { } db ? ", " + Formats.NumberLabel(db, 1) + " dB" : "") + (point.Band is { } eq ? ", Q " + eq.Q.ToString(CultureInfo.InvariantCulture) : ""))"
+                                aria-valuenow="@Svg(point.FrequencyHz)" aria-valuemin="@Svg(MinimumFrequency())" aria-valuemax="@Svg(MaximumFrequency())"
+                                @onfocus="@(() => SelectPointAsync(point))"
+                                @onclick="@(() => SelectPointAsync(point))" @onclick:stopPropagation
+                                @onpointerdown="@(args => StartDragAsync(args, point))"
+                                @onpointermove="DragAsync" @onpointermove:stopPropagation
+                                @onpointerup="@(args => EndDragAsync(args, true))"
+                                @onpointercancel="@(args => EndDragAsync(args, false))"
+                                @onlostpointercapture="@(args => EndDragAsync(args, false))" />
+                    </g>
+                }
+            </g>
+        </svg>
+        <div hidden>
+            <FluentKeyCode Anchor="@(plotClipId + "-probe")" Only="ProbeKeys" PreventDefaultOnly="ProbeMoveKeys" OnKeyDown="KeyProbe" />
+            @foreach (var point in Points())
+            {
+                <FluentKeyCode @key="@(point.Key + (point.GainDb is null ? ":frequency" : ":gain"))" Anchor="@(plotClipId + "-" + point.Key)"
+                               Only="@(point.GainDb is null ? FrequencyPointKeys : GainPointKeys)"
+                               PreventDefaultOnly="@(point.GainDb is null ? FrequencyPointKeys : GainPointKeys)"
+                               OnKeyDown="@(args => KeyPointAsync(args, point))" />
+            }
+        </div>
+        <div class="graph-reading" aria-label="@L["graph.readings"]">
+            @if (reading is not null)
+            {
+                <strong>@Formats.NumberLabel(reading.Frequency, 1) Hz</strong>
+                @if (reading.Values.Count == 0)
+                {
+                    <span>@L["graph.noPaths"]</span>
+                }
+                @foreach (var value in reading.Values)
+                {
+                    <span>
+                        <i class="path-swatch" style="color: @value.Series.Color" aria-hidden="true"></i>@value.Series.Label():
+                        @if (value.Magnitude is { } magnitude)
+                        {
+                            <b>@magnitude.ToString("#,0.0", CultureInfo.CurrentCulture) dB</b>
+                            @(" · ")
+                            <b>@(value.Phase is { } phase ? phase.ToString("#,0.0", CultureInfo.CurrentCulture) + "°" : "—°")</b>
+                        }
+                        else
+                        {
+                            @(" — ")
+                        }
+                    </span>
+                }
+            }
+        </div>
+        <div class="graph-footer">
+            @if (ByPath)
+            {
+                <fieldset class="graph-paths">
+                    <legend>@L["graph.paths"]</legend>
+                    <div class="graph-path-list">
+                        @foreach (var path in series)
+                        {
+                            <div @key="path.Key" class="@(path.HasSignal ? "graph-path-choice" : "graph-path-choice graph-no-signal")">
+                                <FluentCheckbox AriaLabel="@(path.HasSignal ? path.Label() : L["graph.noSignalLabel", path.Label()])"
+                                                LabelPosition="LabelPosition.After"
+                                                Value="@IsVisible(path)" Disabled="@(!path.HasSignal)"
+                                                ValueChanged="@((bool visible) => Toggle(path, visible))">
+                                    <LabelTemplate>
+                                        <span>
+                                            <i class="path-swatch" style="color: @path.Color" aria-hidden="true"></i>@path.Label()
+                                            @if (!path.HasSignal)
+                                            {
+                                                <span class="graph-no-signal"> · @L["graph.noSignal"]</span>
+                                            }
+                                        </span>
+                                    </LabelTemplate>
+                                </FluentCheckbox>
+                            </div>
+                        }
+                    </div>
+                </fieldset>
+            }
+            <div class="graph-key" role="group" aria-label="@L["graph.legend"]">
+                @if (!ByPath)
+                {
+                    @foreach (var curve in series)
+                    {
+                        <span @key="curve.Key"><i class="path-swatch" style="color: @curve.Color" aria-hidden="true"></i>@curve.Label()</span>
+                    }
+                }
+                <span><i aria-hidden="true"></i>@L["graph.magnitudeDb"]</span>
+                <span><i class="phase-key" aria-hidden="true"></i>@L["graph.phaseDegrees"]</span>
+            </div>
+        </div>
+    }
+</div>

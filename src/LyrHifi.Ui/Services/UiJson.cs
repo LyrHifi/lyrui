@@ -1,0 +1,13 @@
+using System.Text.Json.Serialization.Metadata;
+using LyrHifi.Ui.Models.Json;
+
+namespace LyrHifi.Ui.Services;
+
+/// <summary>The JSON of the API for the models of the interface.</summary>
+internal static class UiJson
+{
+    /// <summary>The metadata of <typeparamref name="T"/> in the context of the API.</summary>
+    /// <typeparam name="T">A model of the API.</typeparam>
+    /// <returns>Its metadata.</returns>
+    public static JsonTypeInfo<T> Info<T>() => (JsonTypeInfo<T>)ModelsJsonContext.Default.Options.GetTypeInfo(typeof(T));
+}

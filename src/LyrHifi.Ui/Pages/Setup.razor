@@ -1,0 +1,137 @@
+@page "/setup"
+@attribute [PageAccess(PageAccess.Setup)]
+@implements IDisposable
+@inject LyrDspApi Api
+@inject AuthState Auth
+@inject LiveState Live
+@inject Toasts Toasts
+@inject NavigationManager Navigation
+
+@* The first-start procedure: each step opens once the previous one checks out. *@
+<LyrPageTitle Key="titles.setup" />
+<section class="wizard" aria-labelledby="setup-title">
+    <header>
+        <div class="title-row">
+            <h1 id="setup-title">@L["setup.title"]</h1>
+            <LanguageSelector />
+        </div>
+        <ol class="steps">
+            @for (var index = 0; index < Steps.Length; index++)
+            {
+                var current = index == step;
+                <li class="@(current ? "current" : index < step ? "done" : null)" aria-current="@(current ? "step" : null)">
+                    <span class="number">@(index + 1)</span><span class="step-of">@L["setup.stepOf", index + 1, Steps.Length]</span>@L["setup.steps." + Steps[index]]
+                </li>
+            }
+        </ol>
+    </header>
+
+    <div class="panel">
+        @switch (step)
+        {
+            case 0:
+                <h2>@L["setup.steps.source"]<InfoHint Text="@L["setup.sourceIntro"]" /></h2>
+                <SourceSettings ReadyChanged="@(ready => sourceReady = ready)" />
+                break;
+            case 1:
+                <h2>@L["setup.steps.engine"]<InfoHint Text="@L["setup.engineIntro"]" /></h2>
+                <EngineStatus ReadyChanged="@(ready => engineReady = ready)" />
+                break;
+            default:
+                <h2>@L["setup.steps.player"]<InfoHint Text="@L["setup.playerIntro"]" /></h2>
+                @if (system is not null)
+                {
+                    <dl class="facts"><div><dt>@L["setup.controlAddress"]</dt><dd><code>@system.PlayerControlAddress</code></dd></div></dl>
+                }
+                @if (Players.Count > 0)
+                {
+                    <ul class="players">
+                        @foreach (var player in Players)
+                        {
+                            <li @key="player.Id"><strong>@player.Name</strong></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="waiting"><FluentSpinner Size="SpinnerSize.Tiny" aria-hidden="true" />@L["setup.waiting"]</p>
+                }
+                break;
+        }
+
+        <div class="wizard-actions">
+            @if (step > 0)
+            {
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Subtle" OnClick="@(() => step--)">@L["setup.back"]</FluentButton>
+            }
+            @if (step < Steps.Length - 1)
+            {
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@(!CanAdvance)" OnClick="@(() => { if (CanAdvance) step++; })">@L["setup.next"]</FluentButton>
+            }
+            else
+            {
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@(!CanAdvance || submitting)" OnClick="FinishAsync">
+                    @(submitting ? L["setup.finishing"] : L["setup.finish"])
+                </FluentButton>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Steps = ["source", "engine", "player"];
+    private int step;
+    private bool sourceReady;
+    private bool engineReady;
+    private bool submitting;
+    private SystemInfo? system;
+
+    private IReadOnlyList<PlayerStatus> Players => Live.Stale ? [] : Live.Snapshot?.Players ?? [];
+
+    private bool CanAdvance => step switch
+    {
+        0 => sourceReady,
+        1 => engineReady,
+        _ => Players.Count > 0,
+    };
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += Refresh;
+        try
+        {
+            system = await Api.GetSystemAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            // The step shows the players without the address they connect to.
+        }
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task FinishAsync()
+    {
+        if (!CanAdvance || submitting)
+        {
+            return;
+        }
+        submitting = true;
+        try
+        {
+            await Api.CompleteWizardAsync();
+            submitting = false;
+            Auth.CompleteWizard();
+            Navigation.NavigateTo("players");
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            submitting = false;
+            await Toasts.ErrorAsync(L["setup.finishFailed"], L.ApiErrorMessage(failure, L["setup.finishFailed"]));
+        }
+    }
+}

@@ -1,0 +1,32 @@
+.shell { display: flex; flex-direction: column; min-height: 100dvh; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacingHorizontalM);
+  min-height: 48px;
+  padding: var(--spacingVerticalXS) max(var(--spacingHorizontalXL), calc((100% - 1440px) / 2));
+  background: var(--colorNeutralBackground1);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+.brand { display: inline-flex; align-items: center; gap: var(--spacingHorizontalS); color: var(--colorNeutralForeground1); font-weight: var(--fontWeightBold); text-decoration: none; border-radius: var(--borderRadiusMedium); }
+.brand:hover, .brand:active { color: var(--colorNeutralForeground1); text-decoration: none; }
+.brand-mark { display: block; width: 2rem; height: 2rem; }
+.topbar svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; width: 20px; height: 20px; stroke-width: 1.6; }
+#phone-menu-trigger svg { stroke-width: 3; }
+.phone-menu { display: none; }
+.sync-status { margin-inline-start: auto; white-space: nowrap; }
+
+.page-content { width: min(1440px, calc(100% - 2 * var(--spacingHorizontalXL))); margin: 0 auto; flex: 1; padding: var(--spacingVerticalL) 0 var(--spacingVerticalXXL); }
+
+/* Phones: a compact app bar on top; the destinations go to a tab bar at the bottom. */
+@media (max-width: 640px) {
+  .topbar { position: sticky; top: 0; z-index: 3; height: var(--lyr-top-bar-height); gap: var(--spacingHorizontalS); padding-inline: var(--spacingHorizontalM) var(--spacingHorizontalXS); }
+  .brand { min-width: 44px; }
+  .brand-text { display: none; }
+  .wide-only { display: none; }
+  .phone-menu { display: block; }
+  .phone-menu ::deep fluent-menu-item { min-height: 44px; }
+  .page-content { width: calc(100% - 2 * var(--spacingHorizontalM)); padding-top: var(--spacingVerticalM); }
+  .topbar ~ .page-content { padding-bottom: calc(var(--lyr-tab-bar-height) + env(safe-area-inset-bottom) + var(--spacingVerticalL)); }
+}

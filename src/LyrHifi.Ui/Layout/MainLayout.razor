@@ -1,0 +1,96 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthState Auth
+@inject LiveState Live
+@inject IUiLanguage Language
+@inject NavigationManager Navigation
+
+@* The shell: the top bar with the navigation while a session exists, then the current page. *@
+<div class="shell">
+    @if (Auth.Authenticated && !Auth.WizardRequired)
+    {
+        <header class="topbar">
+            <a class="brand" href="players" aria-label="@L["shell.home"]">
+                <img class="brand-mark" src="_content/LyrHifi.Ui/logo-32.png" srcset="_content/LyrHifi.Ui/logo-32.png 1x, _content/LyrHifi.Ui/logo-64.png 2x, _content/LyrHifi.Ui/logo-96.png 3x" width="32" height="32" alt="" />
+                <span class="brand-text">LyrDSP</span>
+            </a>
+            <NavMenu />
+            <span class="sync-status" aria-live="polite">
+                @if (Live.Stale)
+                {
+                    <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Warning">@L["shell.reconnecting"]</FluentBadge>
+                }
+            </span>
+            <div class="wide-only">
+                <LanguageSelector />
+            </div>
+            @if (Auth.LoginRequired)
+            {
+                <div class="wide-only">
+                    <FluentButton Class="sign-out" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" OnClick="LogoutAsync">
+                        <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
+                        @L["shell.signOut"]
+                    </FluentButton>
+                </div>
+            }
+            @* Phones: the language and the sign out in one menu. *@
+            <div class="phone-menu">
+                <FluentButton Id="phone-menu-trigger" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly aria-label="@L["shell.menu"]">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
+                </FluentButton>
+                <FluentMenu Trigger="phone-menu-trigger">
+                    <FluentMenuList>
+                        @foreach (var language in UiLanguages.All)
+                        {
+                            <FluentMenuItem Role="MenuItemRole.Radio" Checked="@(language.Code == Language.Current)" lang="@language.Code" OnClick="@(() => Language.ChangeAsync(language.Code))">@language.Name</FluentMenuItem>
+                        }
+                        @if (Auth.LoginRequired)
+                        {
+                            <FluentDivider role="separator" />
+                            <FluentMenuItem OnClick="LogoutAsync">
+                                <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
+                                @L["shell.signOut"]
+                            </FluentMenuItem>
+                        }
+                    </FluentMenuList>
+                </FluentMenu>
+            </div>
+        </header>
+    }
+    <main class="page-content">
+        @Body
+    </main>
+</div>
+
+@code {
+    private const string SignOutIcon = "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9";
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Auth.Changed -= Refresh;
+        Live.Changed -= Refresh;
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Auth.Changed += Refresh;
+        Live.Changed += Refresh;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task LogoutAsync()
+    {
+        try
+        {
+            await Auth.LogoutAsync();
+        }
+        catch (Exception error) when (error is ApiException or HttpRequestException)
+        {
+            // The session has ended here all the same.
+        }
+        Navigation.NavigateTo("login", replace: true);
+    }
+}

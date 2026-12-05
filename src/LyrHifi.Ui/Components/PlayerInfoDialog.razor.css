@@ -1,0 +1,17 @@
+/* The short facts side by side; the tables across the whole width. */
+.sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacingVerticalL) var(--spacingHorizontalL); min-width: 0; }
+section { min-width: 0; }
+section.wide { grid-column: 1 / -1; }
+section.span-2 { grid-column: span 2; }
+h3 { margin-bottom: var(--spacingVerticalXS); }
+.data-table td { padding-block: var(--spacingVerticalXS); }
+.line { display: block; }
+section > p { margin: var(--spacingVerticalXS) 0 0; }
+section ::deep .open-log { margin-block-start: var(--spacingVerticalS); }
+@media (max-width: 640px) {
+  .sections { grid-template-columns: minmax(0, 1fr); }
+  section.span-2 { grid-column: auto; }
+  .data-table td[data-label] { flex: 1 0 100%; }
+  .data-table td[data-label]::after { content: none; }
+  .data-table td[data-label]::before { display: block; }
+}

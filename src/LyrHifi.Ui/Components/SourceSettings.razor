@@ -1,0 +1,261 @@
+@using LyrHifi.Ui.Models.Json
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+
+@* The address of the music source, its reachability check, the web interface of LMS, which a server may lack, and their saving. *@
+<form class="stack" @onsubmit="SaveAsync" novalidate>
+    <div class="address-row">
+        <FluentTextInput LabelTemplate="@AddressLabel"
+                         Name="sourceAddress"
+                         AutoComplete="off"
+                         Spellcheck="false"
+                         Placeholder="192.168.1.10:3483"
+                         Immediate
+                         @bind-Value="address"
+                         @bind-Value:after="EditedAsync" />
+        <FluentButton Type="ButtonType.Button" Disabled="@(checking || string.IsNullOrWhiteSpace(address))" OnClick="CheckAsync">
+            @(checking ? L["common.checking"] : L["common.check"])
+        </FluentButton>
+    </div>
+    <FluentSwitch LabelTemplate="@WebEnabledLabel" LabelPosition="LabelPosition.After" Name="webEnabled" @bind-Value="webEnabled" @bind-Value:after="EditedAsync" />
+    @if (webEnabled)
+    {
+        <div class="form-grid">
+            <FluentNumberInput TValue="int?"
+                               LabelTemplate="@WebPortLabel"
+                               Name="webPort"
+                               Min="1"
+                               Max="65535"
+                               Step="1"
+                               Immediate
+                               @bind-Value="webPort"
+                               @bind-Value:after="EditedAsync" />
+            <FluentTextInput LabelTemplate="@UsernameLabel"
+                             Name="lmsUsername"
+                             AutoComplete="off"
+                             Spellcheck="false"
+                             Immediate
+                             @bind-Value="username"
+                             @bind-Value:after="EditedAsync" />
+            <FluentTextInput Label="@L["source.password"]"
+                             Name="lmsPassword"
+                             TextInputType="TextInputType.Password"
+                             AutoComplete="new-password"
+                             Placeholder="@(KeepsPassword ? L["source.passwordSet"].Value : null)"
+                             Immediate
+                             @bind-Value="password"
+                             @bind-Value:after="EditedAsync" />
+        </div>
+    }
+    <div class="actions">
+        <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(saving || !Dirty || Live.Stale)">
+            @(saving ? L["common.saving"] : L["common.save"])
+        </FluentButton>
+    </div>
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+</form>
+
+@code {
+    private RuntimeSettings? settings;
+    private RuntimeSettings? liveSettings;
+    private string address = string.Empty;
+    private bool webEnabled = true;
+    private int? webPort = 9000;
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private SourceCheck? result;
+    private string checkedAddress = string.Empty;
+    private bool checking;
+    private bool saving;
+    private string error = string.Empty;
+    private bool? ready;
+
+    /// <summary>Raised with whether the saved address is the one last checked and it was reachable.</summary>
+    [Parameter]
+    public EventCallback<bool> ReadyChanged { get; set; }
+
+    private RenderFragment AddressLabel => @<span>@L["source.address"]<InfoHint Text="@(L["source.help"] + " " + L["source.saveHelp"])" /></span>;
+    private RenderFragment WebEnabledLabel => @<span>@L["source.webEnabled"]<InfoHint Text="@L["source.webEnabledHelp"]" /></span>;
+    private RenderFragment WebPortLabel => @<span>@L["source.webPort"]<InfoHint Text="@L["source.webPortHelp"]" /></span>;
+    private RenderFragment UsernameLabel => @<span>@L["source.username"]<InfoHint Text="@L["source.credentialsHelp"]" /></span>;
+
+    /// <summary>The fields differ from the saved settings.</summary>
+    private bool Dirty =>
+        settings is not null
+        && (address.Trim() != settings.SourceAddress.ToString()
+            || webEnabled != settings.LmsWeb.Enabled
+            || webPort != settings.LmsWeb.Port
+            || username != (settings.LmsWeb.Credentials?.Username ?? string.Empty)
+            || password.Length > 0);
+
+    /// <summary>The server keeps the stored password: it belongs to the user written.</summary>
+    private bool KeepsPassword => username.Length > 0 && username == settings?.LmsWeb.Credentials?.Username;
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= OnLiveChanged;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += OnLiveChanged;
+        try
+        {
+            await AcceptAsync(await Api.GetSettingsAsync(), false);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            error = L.ApiErrorMessage(failure, L["settings.settingsFailed"]);
+        }
+    }
+
+    /// <summary>Saved settings that arrive by the live state replace the fields not being edited.</summary>
+    private void OnLiveChanged() => _ = InvokeAsync(async () =>
+    {
+        var current = Live.Snapshot?.Settings;
+        if (current is not null && !ReferenceEquals(current, liveSettings))
+        {
+            liveSettings = current;
+            await AcceptAsync(current, false);
+        }
+        StateHasChanged();
+    });
+
+    private Task EditedAsync()
+    {
+        result = null;
+        error = string.Empty;
+        return EmitReadyAsync();
+    }
+
+    private async Task CheckAsync()
+    {
+        var text = address.Trim();
+        checkedAddress = text;
+        error = string.Empty;
+        result = null;
+        if (SocketAddressConverter.Parse(text) is not { } endpoint)
+        {
+            error = L["source.invalidAddress"];
+            await EmitReadyAsync();
+            return;
+        }
+        checking = true;
+        try
+        {
+            result = await Api.CheckSourceAsync(endpoint);
+            if (result.Reachable)
+            {
+                await Toasts.SuccessAsync(L["source.reachable", result.Milliseconds]);
+            }
+            else
+            {
+                await Toasts.ErrorAsync(L["source.unreachable"], result.Error);
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            error = L.ApiErrorMessage(failure, L["source.invalidAddress"]);
+        }
+        checking = false;
+        await EmitReadyAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (settings is null || !Dirty || saving)
+        {
+            return;
+        }
+        // With the web interface off its hidden fields keep the stored values.
+        var stored = settings.LmsWeb;
+        if (!webEnabled)
+        {
+            webPort = stored.Port;
+            username = stored.Credentials?.Username ?? string.Empty;
+            password = string.Empty;
+        }
+        if (webPort is not (>= 1 and <= 65535))
+        {
+            error = L["source.webPortInvalid"];
+            return;
+        }
+        if ((username.Length == 0) != (password.Length == 0 && !KeepsPassword))
+        {
+            error = L["source.credentialsIncomplete"];
+            return;
+        }
+        if (SocketAddressConverter.Parse(address.Trim()) is not { } endpoint)
+        {
+            error = L["source.invalidAddress"];
+            return;
+        }
+        saving = true;
+        error = string.Empty;
+        var credentials = username.Length > 0 ? new CredentialsUpdate(username, password.Length > 0 ? password : null) : null;
+        try
+        {
+            var saved = await Api.UpdateSettingsAsync(new SettingsUpdate(
+                settings.Revision,
+                endpoint,
+                new LmsWebUpdate(webEnabled, (ushort)webPort.Value, credentials),
+                settings.MaxPipelines,
+                settings.Engine));
+            saving = false;
+            await AcceptAsync(saved, true);
+            await Toasts.SuccessAsync(L["source.saved"]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            saving = false;
+            switch (failure.ApiErrorCode())
+            {
+                // The draft stays; the current revision is read again for the next save.
+                case "revision_conflict":
+                    await Toasts.ErrorAsync(L["source.saveFailed"], L["source.conflict"]);
+                    try
+                    {
+                        await AcceptAsync(await Api.GetSettingsAsync(), false);
+                    }
+                    catch (Exception reread) when (reread is ApiException or HttpRequestException)
+                    {
+                        // The next save reports the conflict again.
+                    }
+                    break;
+                default:
+                    await Toasts.ErrorAsync(L["source.saveFailed"], L.ApiErrorMessage(failure, L["source.saveFailed"]));
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Takes saved settings: the fields follow them unless they hold a draft and <paramref name="overwrite"/> is false.</summary>
+    private async Task AcceptAsync(RuntimeSettings saved, bool overwrite)
+    {
+        var keepDraft = !overwrite && Dirty;
+        settings = saved;
+        if (!keepDraft)
+        {
+            address = saved.SourceAddress.ToString();
+            webEnabled = saved.LmsWeb.Enabled;
+            webPort = saved.LmsWeb.Port;
+            username = saved.LmsWeb.Credentials?.Username ?? string.Empty;
+            password = string.Empty;
+        }
+        await EmitReadyAsync();
+    }
+
+    private async Task EmitReadyAsync()
+    {
+        var now = !Dirty && result?.Reachable == true && checkedAddress == address.Trim();
+        if (ready != now)
+        {
+            ready = now;
+            await ReadyChanged.InvokeAsync(now);
+        }
+    }
+}

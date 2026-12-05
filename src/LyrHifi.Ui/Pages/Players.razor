@@ -1,0 +1,379 @@
+@page "/players"
+@using LyrHifi.Ui.Models.Json
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+
+@* The connected players, live, with their state and profile assignment, and the registered players that are not connected, which can be deleted. *@
+<LyrPageTitle Key="titles.players" />
+<section class="page-heading" aria-labelledby="players-title">
+    <h1 id="players-title">@L["titles.players"]</h1>
+</section>
+
+@if (Live.Snapshot is not { } snapshot)
+{
+    <FluentSpinner aria-label="@L["players.reading"]" />
+}
+else
+{
+    @if (snapshot.Players.Count == 0)
+    {
+        <section class="panel empty">
+            <h2>@L["players.noneConnected"]<InfoHint Text="@L["players.noneConnectedHelp"]" /></h2>
+        </section>
+    }
+    else
+    {
+        var stale = Live.Stale;
+        <div class="cards">
+            @foreach (var player in snapshot.Players)
+            {
+                var name = NameOf(player.Name, player.Id);
+                var playback = player.Playback;
+                var playing = playback?.State is PlaybackState.Playing or PlaybackState.Paused or PlaybackState.Buffering
+                    or PlaybackState.Scheduled or PlaybackState.Skipping or PlaybackState.Draining;
+                var steps = stale ? null : player.SignalPath?.Steps;
+                var output = steps is { Count: > 0 } ? steps.FirstOrDefault(step => step.Kind == StepKind.Transport) ?? steps[^1] : null;
+                var revision = player.ProfileRevision;
+                var profileState = revision is null || player.Conversion.BitPerfect ? null
+                    : revision.Applied == revision.Desired ? "applied"
+                    : playing ? "applying"
+                    : "next_track";
+                @* What keeps the player from playing, most important first. *@
+                var errors = new List<string>();
+                if (!stale)
+                {
+                    if (player.Conversion.Issues.Count > 0)
+                    {
+                        errors.Add(L["players.outputInvalid", L.IssueMessages(Formats, player.Conversion.Issues)]);
+                    }
+                    if (playback?.Issues.Count > 0)
+                    {
+                        errors.Add(L.IssueMessages(Formats, playback.Issues));
+                    }
+                    else if (playback?.Error is { } playbackError)
+                    {
+                        var known = playback.ErrorCode is { } code ? L["players.playbackErrors." + SnakeCaseEnumConverter<PlaybackErrorCode>.Name(code)] : null;
+                        errors.Add(known is { ResourceNotFound: false } ? known.Value : playbackError);
+                    }
+                    if (player.Source.Error is { } sourceError)
+                    {
+                        errors.Add(L["players.sourceError", sourceError]);
+                    }
+                    if (player.Source.VolumeError is { } volumeError)
+                    {
+                        errors.Add(L["players.volumeError", volumeError]);
+                    }
+                }
+                <article @key="player.Id" class="panel card" aria-labelledby="@("player-" + player.Id)">
+                    <header class="card-header">
+                        <div class="card-title">
+                            <h2 id="@("player-" + player.Id)">@name</h2>
+                            <span class="muted">@player.Id</span>
+                        </div>
+                        <div class="card-tools">
+                            <FluentButton Appearance="ButtonAppearance.Subtle"
+                                          Type="ButtonType.Button"
+                                          IconStart="@PathIcon"
+                                          aria-label="@L["players.signalPathOf", name]"
+                                          OnClick="@(() => signalPath!.OpenAsync(player.Id))">@L["players.signalPath"]</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Subtle"
+                                          Type="ButtonType.Button"
+                                          IconOnly
+                                          IconStart="@OutputIcon"
+                                          Tooltip="@L["players.output"]"
+                                          aria-label="@L["players.outputOf", name]"
+                                          OnClick="@(() => outputDialog!.OpenAsync(player))" />
+                            <FluentButton Appearance="ButtonAppearance.Subtle"
+                                          Type="ButtonType.Button"
+                                          IconOnly
+                                          IconStart="@InfoIcon"
+                                          Tooltip="@L["players.info"]"
+                                          aria-label="@L["players.infoOf", name]"
+                                          OnClick="@(() => info!.OpenAsync(player.Id))" />
+                        </div>
+                    </header>
+
+                    @foreach (var (index, error) in errors.Index())
+                    {
+                        var withAction = index == 0 && player.Conversion.Issues.Count > 0;
+                        <FluentMessageBar Intent="MessageBarIntent.Error" Layout="MessageBarLayout.SingleLine" role="alert">
+                            <ChildContent>@error</ChildContent>
+                            <ActionsTemplate>
+                                @if (withAction)
+                                {
+                                    <FluentButton Size="ButtonSize.Small" Type="ButtonType.Button" OnClick="@(() => outputDialog!.OpenAsync(player))">@L["players.openOutput"]</FluentButton>
+                                }
+                            </ActionsTemplate>
+                        </FluentMessageBar>
+                    }
+
+                    <dl class="facts">
+                        @if (stale)
+                        {
+                            <div><dt>@L["players.link"]</dt><dd>—</dd></div>
+                            <div><dt>@L["players.playback"]</dt><dd>—</dd></div>
+                            <div><dt>@L["players.format"]</dt><dd>—</dd></div>
+                            <div><dt>@L["players.output"]</dt><dd>—</dd></div>
+                        }
+                        else
+                        {
+                            <div>
+                                <dt>@L["players.link"]</dt>
+                                <dd class="link">
+                                    <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Success">@L["players.connected"]</FluentBadge>
+                                    <span class="muted">@(player.Source.Connected ? L["players.sourceConnected"] : L["players.sourceDisconnected"])</span>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>@L["players.playback"]</dt>
+                                <dd>@L["players.states." + SnakeCaseEnumConverter<PlaybackState>.Name(playback?.State ?? PlaybackState.Idle)]@if (player.CapacityWait) {<span class="muted">@L["players.capacityWait"]</span>}</dd>
+                            </div>
+                            <div><dt>@L["players.format"]</dt><dd>@(steps is not null && output is not null ? $"{Formats.StepFormatLabel(steps[0].Output)} → {Formats.StepFormatLabel(output.Output)}" : "—")</dd></div>
+                            <div><dt>@L["players.output"]</dt><dd>@(player.Conversion.BitPerfect ? L["players.bitPerfect"] : L["players.converting"])</dd></div>
+                        }
+                    </dl>
+
+                    <div class="profile-row">
+                        <FluentSelect TOption="ProfileChoice"
+                                      TValue="string"
+                                      Items="ProfileChoices"
+                                      OptionValue="@(choice => choice.Id)"
+                                      OptionText="@(choice => choice.Name)"
+                                      LabelPosition="LabelPosition.Before"
+                                      Disabled="@(stale || player.Conversion.BitPerfect || busy.Contains(player.Id))"
+                                      Value="@(chosen.GetValueOrDefault(player.Id) ?? player.Profile ?? string.Empty)"
+                                      ValueChanged="@(choice => AssignAsync(player, choice ?? string.Empty))">
+                            <LabelTemplate><span>@L["players.profile"]@if (player.Conversion.BitPerfect) {<InfoHint Text="@L["players.bitPerfectHelp"]" />}</span></LabelTemplate>
+                        </FluentSelect>
+                        @if (stale)
+                        {
+                            <span>—</span>
+                        }
+                        else if (profileState is not null)
+                        {
+                            <FluentBadge Appearance="BadgeAppearance.Tint" Color="@(profileState == "applied" ? BadgeColor.Success : BadgeColor.Warning)">@L["players.profileState." + profileState]</FluentBadge>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    var connected = snapshot.Players.Select(player => player.Id).ToHashSet();
+    var offline = registered.Where(player => !connected.Contains(player.Id)).ToList();
+    @if (offline.Count > 0)
+    {
+        <section class="panel" aria-labelledby="offline-title">
+            <h2 id="offline-title">@L["players.offline"]<InfoHint Text="@L["players.offlineHelp"]" /></h2>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["players.name"]</th>
+                        <th scope="col">@L["players.profile"]</th>
+                        <th scope="col"><span class="visually-hidden">@L["players.actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var player in offline)
+                    {
+                        var name = NameOf(player.Name, player.Id);
+                        <tr @key="player.Id">
+                            <td class="cell-primary">@name <span class="muted">@player.Id</span></td>
+                            <td data-label="@L["players.profile"]">@(player.Profile is { } profile ? profiles.FirstOrDefault(listing => listing.Id == profile)?.Document.Name ?? profile : L["players.noProfile"])</td>
+                            <td class="cell-actions">
+                                <FluentButton Class="delete-action"
+                                              Appearance="ButtonAppearance.Subtle"
+                                              Type="ButtonType.Button"
+                                              IconOnly
+                                              IconStart="@DeleteIcon"
+                                              Tooltip="@L["common.delete"]"
+                                              aria-label="@L["players.deleteOf", name]"
+                                              Disabled="@(forgetting || Live.Stale)"
+                                              OnClick="@(() => AskForgetAsync(player))" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+}
+
+<ConfirmDialog @ref="forgetDialog"
+               Title="@L["players.forgetTitle", forgetTarget is null ? string.Empty : NameOf(forgetTarget.Name, forgetTarget.Id)]"
+               Text="@L["players.forgetHelp"]"
+               CancelLabel="@L["common.cancel"]"
+               ConfirmLabel="@(forgetting ? L["players.forgetting"] : L["common.delete"])"
+               ConfirmDisabled="@(forgetting || Live.Stale)"
+               Danger
+               Confirmed="ConfirmForgetAsync"
+               Closed="@(() => forgetTarget = null)" />
+<OutputDialog @ref="outputDialog" />
+<SignalPathDialog @ref="signalPath" />
+<PlayerInfoDialog @ref="info" />
+
+@code {
+    private static readonly Icon PathIcon = new Icons.Regular.Size20.Pulse();
+    private static readonly Icon OutputIcon = new Icons.Regular.Size20.Settings();
+    private static readonly Icon InfoIcon = new Icons.Regular.Size20.Info();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+
+    private ConfirmDialog? forgetDialog;
+    private OutputDialog? outputDialog;
+    private SignalPathDialog? signalPath;
+    private PlayerInfoDialog? info;
+    private List<ProfileListing> profiles = [];
+    private List<RegisteredPlayer> registered = [];
+    private ulong? profilesVersion;
+    private string? connectedIds;
+
+    /// <summary>The players whose profile assignment is in flight.</summary>
+    private readonly HashSet<string> busy = [];
+
+    /// <summary>The profile chosen for a player until the live state shows it: empty for none.</summary>
+    private readonly Dictionary<string, string> chosen = [];
+
+    private RegisteredPlayer? forgetTarget;
+    private bool forgetting;
+
+    private IReadOnlyList<ProfileChoice> ProfileChoices =>
+        [new(string.Empty, L["players.noProfile"].Value), .. profiles.Select(profile => new ProfileChoice(profile.Id, profile.Document.Name))];
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= OnLiveChanged;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += OnLiveChanged;
+        if (Live.Snapshot is null)
+        {
+            await LoadProfilesAsync();
+        }
+        await FollowAsync();
+    }
+
+    private static string NameOf(string name, string id) => name.Length > 0 ? name : id;
+
+    private void OnLiveChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await FollowAsync();
+    });
+
+    /// <summary>
+    /// Reads the profiles again when their version changes and the registered players when a player connects or
+    /// disconnects; drops the choices the live state now shows.
+    /// </summary>
+    private async Task FollowAsync()
+    {
+        if (Live.Snapshot is not { } snapshot)
+        {
+            return;
+        }
+        foreach (var (id, choice) in chosen)
+        {
+            var player = snapshot.Players.Find(player => player.Id == id);
+            if (player is null || (player.Profile ?? string.Empty) == choice)
+            {
+                chosen.Remove(id);
+            }
+        }
+        if (snapshot.ProfilesVersion != profilesVersion)
+        {
+            profilesVersion = snapshot.ProfilesVersion;
+            await LoadProfilesAsync();
+        }
+        var ids = string.Join(' ', snapshot.Players.Select(player => player.Id));
+        if (ids != connectedIds)
+        {
+            connectedIds = ids;
+            await LoadRegisteredAsync();
+        }
+    }
+
+    private async Task LoadProfilesAsync()
+    {
+        try
+        {
+            profiles = await Api.GetProfilesAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["players.profilesFailed"], L.ApiErrorMessage(failure, L["players.profilesFailed"]), new ToastAction(L["common.retry"], RetryAsync));
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadRegisteredAsync()
+    {
+        try
+        {
+            registered = await Api.GetRegisteredPlayersAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["players.registeredFailed"], L.ApiErrorMessage(failure, L["players.registeredFailed"]), new ToastAction(L["common.retry"], RetryAsync));
+        }
+        StateHasChanged();
+    }
+
+    private Task RetryAsync() => InvokeAsync(async () =>
+    {
+        await LoadProfilesAsync();
+        await LoadRegisteredAsync();
+    });
+
+    private async Task AssignAsync(PlayerStatus player, string choice)
+    {
+        chosen[player.Id] = choice;
+        busy.Add(player.Id);
+        var profileId = choice.Length > 0 ? choice : null;
+        try
+        {
+            await Api.AssignProfileAsync(player.Id, profileId);
+            busy.Remove(player.Id);
+            await Toasts.SuccessAsync(profileId is null ? L["players.unassigned"] : L["players.assigned"]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            busy.Remove(player.Id);
+            chosen.Remove(player.Id);
+            var issues = (failure as ApiException)?.Issues ?? [];
+            await Toasts.ErrorAsync(L["players.assignFailed"], issues.Count > 0 ? L.IssueMessages(Formats, issues) : L.ApiErrorMessage(failure, L["players.assignFailed"]));
+        }
+        await FollowAsync();
+    }
+
+    private async Task AskForgetAsync(RegisteredPlayer player)
+    {
+        forgetTarget = player;
+        await forgetDialog!.ShowAsync();
+    }
+
+    private async Task ConfirmForgetAsync()
+    {
+        if (forgetTarget is not { } target || forgetting)
+        {
+            return;
+        }
+        forgetting = true;
+        try
+        {
+            await Api.ForgetPlayerAsync(target.Id);
+            forgetting = false;
+            await forgetDialog!.HideAsync();
+            registered.RemoveAll(player => player.Id == target.Id);
+            await Toasts.SuccessAsync(L["players.forgotten", NameOf(target.Name, target.Id)]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            forgetting = false;
+            await Toasts.ErrorAsync(L["players.forgetFailed"], L.ApiErrorMessage(failure, L["players.forgetFailed"]));
+        }
+    }
+
+    /// <summary>A profile in the list of a player: the empty identifier stands for none.</summary>
+    private sealed record ProfileChoice(string Id, string Name);
+}

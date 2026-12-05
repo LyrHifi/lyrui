@@ -1,0 +1,62 @@
+@* A confirmation that the user answers before going on: Escape and the cancel button close it, the backdrop does not. *@
+<FluentDialog @ref="dialog" Class="confirm-dialog" aria-labelledby="@titleId" OnStateChange="StateChanged">
+    <FluentDialogBody>
+        <TitleTemplate><h2 id="@titleId">@Title</h2></TitleTemplate>
+        <ChildContent><p>@Text</p></ChildContent>
+        <ActionTemplate>
+            <FluentButton Type="ButtonType.Button" Autofocus OnClick="HideAsync">@CancelLabel</FluentButton>
+            <FluentButton Type="ButtonType.Button"
+                          Appearance="@(Danger ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                          Class="@(Danger ? "danger" : null)"
+                          Disabled="@ConfirmDisabled"
+                          OnClick="@(() => Confirmed.InvokeAsync())">@ConfirmLabel</FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
+
+@code {
+    private readonly string titleId = Identifier.NewId();
+    private FluentDialog? dialog;
+
+    /// <summary>The question.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>What answering it means.</summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>The label of the button that closes the dialog without going on; it has the focus when the dialog opens.</summary>
+    [Parameter, EditorRequired]
+    public string CancelLabel { get; set; } = string.Empty;
+
+    /// <summary>The label of the button that goes on.</summary>
+    [Parameter, EditorRequired]
+    public string ConfirmLabel { get; set; } = string.Empty;
+
+    /// <summary>The button that goes on cannot be used, as while its action runs.</summary>
+    [Parameter]
+    public bool ConfirmDisabled { get; set; }
+
+    /// <summary>Going on destroys something: the button is red.</summary>
+    [Parameter]
+    public bool Danger { get; set; }
+
+    /// <summary>Raised by the button that goes on; the caller closes the dialog when its action ends.</summary>
+    [Parameter]
+    public EventCallback Confirmed { get; set; }
+
+    /// <summary>Raised when the dialog closed, whatever closed it.</summary>
+    [Parameter]
+    public EventCallback Closed { get; set; }
+
+    /// <summary>Opens the dialog.</summary>
+    /// <returns>A task that completes when the dialog is open.</returns>
+    public Task ShowAsync() => dialog!.ShowAsync();
+
+    /// <summary>Closes the dialog.</summary>
+    /// <returns>A task that completes when the dialog is closed.</returns>
+    public Task HideAsync() => dialog!.HideAsync();
+
+    private Task StateChanged(DialogEventArgs change) => change.State == DialogState.Closed ? Closed.InvokeAsync() : Task.CompletedTask;
+}

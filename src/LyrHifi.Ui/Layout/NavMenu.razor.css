@@ -1,0 +1,48 @@
+/* The destinations: a row of subtle buttons in the top bar. */
+.main-nav { display: flex; align-items: center; gap: var(--spacingHorizontalXXS); flex: 1; min-width: 0; }
+.main-nav ::deep .nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacingHorizontalSNudge);
+  height: 32px;
+  padding: 0 var(--spacingHorizontalS);
+  color: var(--colorNeutralForeground2);
+  font-weight: var(--fontWeightSemibold);
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--borderRadiusMedium);
+}
+.main-nav ::deep svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+@media (hover: hover) { .main-nav ::deep .nav-item:hover { color: var(--colorNeutralForeground2Hover); background: var(--colorSubtleBackgroundHover); } }
+.main-nav ::deep .nav-item:active { background: var(--colorSubtleBackgroundPressed); }
+.main-nav ::deep .nav-item.active { color: var(--colorBrandForeground1); background: var(--colorBrandBackground2); }
+
+/* Phones: a tab bar at the bottom. */
+@media (max-width: 640px) {
+  .main-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 3;
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--colorNeutralBackground1);
+    border-top: 1px solid var(--colorNeutralStroke2);
+  }
+  .main-nav ::deep .nav-item {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--spacingVerticalXXS);
+    min-width: 0;
+    height: var(--lyr-tab-bar-height);
+    padding: 0 var(--spacingHorizontalXXS);
+    font-size: var(--fontSizeBase100);
+    line-height: var(--lineHeightBase100);
+    font-weight: var(--fontWeightRegular);
+    border-radius: 0;
+  }
+  .main-nav ::deep .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .main-nav ::deep svg { width: 24px; height: 24px; }
+  .main-nav ::deep .nav-item.active { font-weight: var(--fontWeightSemibold); background: none; }
+}

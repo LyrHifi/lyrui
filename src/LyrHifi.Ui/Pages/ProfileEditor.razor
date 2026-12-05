@@ -1,0 +1,1304 @@
+@page "/profiles/{Id}"
+@using System.Globalization
+@using System.Net
+@using System.Text.Json
+@implements IAsyncDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject ProfileDraft Drafts
+@inject Toasts Toasts
+@inject NavigationManager Navigation
+@inject PageScript Script
+
+@* Edits a profile: the chain of elements, the headroom and the frequency response, computed by the server. *@
+<LyrPageTitle Key="titles.profile" />
+<NavigationLock OnBeforeInternalNavigation="BeforeNavigationAsync" />
+<section class="workspace @(detailOpen ? "detail-open" : null)" aria-label="@L["editor.workspace"]">
+    <header class="workspace-header">
+        <IconButton Icon="@BackIcon" Label="@L["editor.back"]" OnClick="@(() => Navigation.NavigateTo("profiles"))" />
+        <FluentTextInput Class="toolbar-title"
+                         Label="@L["editor.name"]"
+                         LabelPosition="LabelPosition.Before"
+                         MaxLength="@catalog?.Limits.MaximumNameCharacters"
+                         Placeholder="@L["editor.namePlaceholder"]"
+                         AutoComplete="off"
+                         Immediate
+                         Value="@document.Name"
+                         ValueChanged="@(name => EditAsync(document with { Name = name ?? string.Empty }, false))" />
+        <FluentTabs Class="editor-tabs"
+                    aria-label="@L["editor.sections"]"
+                    ActiveTabId="@(EditorOpen ? ChainTab : ResponseTab)"
+                    ActiveTabIdChanged="TabChangedAsync">
+            <FluentTab Id="@ChainTab" Header="@L["editor.chain"]" aria-controls="profile-dsp" @onclick="@(() => SetSectionAsync(EditorSection.Chain))" />
+            <FluentTab Id="@ResponseTab" Header="@L["editor.response"]" aria-controls="profile-response" />
+        </FluentTabs>
+        <div class="save-bar">
+            <span class="save-state @(dirty ? "unsaved" : null)" role="status">@(dirty ? L["editor.unsaved"] : profile is null ? L["editor.newUnsaved"] : L["editor.saved"])</span>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@(saving || loading || stale)" OnClick="SaveAsync">
+                @(saving ? L["common.saving"] : L["common.save"])
+            </FluentButton>
+        </div>
+    </header>
+    @if (!string.IsNullOrEmpty(pageError) || !string.IsNullOrEmpty(saveError))
+    {
+        <div class="workspace-notices">
+            @if (!string.IsNullOrEmpty(pageError))
+            {
+                <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Error" role="alert">
+                    <ChildContent>@pageError</ChildContent>
+                    <ActionsTemplate><FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" OnClick="@(() => LoadAsync(true))">@L["common.retry"]</FluentButton></ActionsTemplate>
+                </FluentMessageBar>
+            }
+            @if (!string.IsNullOrEmpty(saveError))
+            {
+                <p class="field-error" role="alert">@saveError</p>
+            }
+        </div>
+    }
+
+    <section id="profile-dsp" hidden="@(!EditorOpen)" aria-label="@L["editor.chain"]">
+        <div class="chain-grid">
+            <aside class="chain-panel" aria-label="@L["editor.chainElements"]">
+                @{ var headroomSelected = section == EditorSection.Headroom; }
+                <FluentButton @ref="headroomButton"
+                              Id="headroom-button"
+                              Class="effect-row"
+                              Type="ButtonType.Button"
+                              Appearance="@(headroomSelected ? ButtonAppearance.Primary : ButtonAppearance.Subtle)"
+                              aria-pressed="@(headroomSelected ? "true" : "false")"
+                              aria-controls="headroom-settings"
+                              OnClick="@(() => SetSectionAsync(EditorSection.Headroom))">
+                    <span class="effect-label">
+                        <strong>@L["editor.headroom"]</strong>
+                        <small>
+                            @(document.AutoHeadroom
+                                ? computedHeadroom is { } computed ? $"{L["editor.autoHeadroomShort"]} · {computed.ToString("N2", CultureInfo.CurrentCulture)} dB" : L["editor.autoHeadroomShort"]
+                                : $"{document.HeadroomDb.ToString("N1", CultureInfo.CurrentCulture)} dB")
+                        </small>
+                    </span>
+                </FluentButton>
+                <header class="section-header filters-header">
+                    <h2>@L["editor.filtersCount", document.Elements.Count]</h2>
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" IconStart="@AddIcon" aria-haspopup="dialog" Disabled="@(!CanAddElement)" OnClick="@(() => pickerDialog!.ShowAsync())">@L["editor.addFilter"]</FluentButton>
+                </header>
+                @if (document.Elements.Count > 0)
+                {
+                    <ol @ref="effectList" class="effect-list">
+                        @for (var position = 0; position < document.Elements.Count; position++)
+                        {
+                            var index = position;
+                            var module = document.Elements[index];
+                            var isSelected = section == EditorSection.Chain && module.Id == selectedModuleId;
+                            var label = FilterName(module);
+                            <li @key="module.Id" class="filter-item">
+                                <FluentSwitch Class="filter-enabled"
+                                              AriaLabel="@L["editor.filterActive", index + 1, label]"
+                                              Tooltip="@(module.Bypass ? L["editor.enableFilter"] : L["editor.bypassFilter"])"
+                                              Value="@(!module.Bypass)"
+                                              ValueChanged="@(enabled => SetFilterEnabledAsync(module, enabled))" />
+                                <FluentButton @ref="selectButtons[module.Id]"
+                                              Id="@($"filter-select-{module.Id}")"
+                                              Class="effect-row filter-select"
+                                              Type="ButtonType.Button"
+                                              Appearance="@(isSelected ? ButtonAppearance.Primary : ButtonAppearance.Subtle)"
+                                              aria-pressed="@(isSelected ? "true" : "false")"
+                                              OnClick="@(() => SelectModuleAsync(module.Id))">
+                                    <span class="filter-select-content">
+                                    <span class="effect-index">@(index + 1)</span>
+                                    <span class="filter-row-label">
+                                        <strong class="effect-name" title="@label">@label</strong>
+                                        @if (module is EqElement eq)
+                                        {
+                                            <small>@L["elements.shapes." + LyrHifi.Ui.Models.Json.SnakeCaseEnumConverter<EqShape>.Name(eq.Shape)] · @Formats.NumberLabel(eq.FrequencyHz) Hz@(eq.Bypass ? " · " + L["editor.bypassed"] : null)</small>
+                                        }
+                                        else if (module.Bypass)
+                                        {
+                                            <small>@L["editor.bypass"]</small>
+                                        }
+                                    </span>
+                                    </span>
+                                </FluentButton>
+                                <div class="filter-order" role="group" aria-label="@L["editor.reorder", index + 1, label]">
+                                    <FluentButton @ref="upButtons[module.Id]"
+                                                  Id="@($"filter-up-{module.Id}")"
+                                                  Type="ButtonType.Button"
+                                                  Appearance="ButtonAppearance.Subtle"
+                                                  IconOnly
+                                                  IconStart="@UpIcon"
+                                                  Tooltip="@L["editor.moveUp"]"
+                                                  aria-label="@L["editor.moveUpLabel"]"
+                                                  Disabled="@(index == 0)"
+                                                  OnClick="@(() => MoveModuleAsync(index, -1))" />
+                                    <FluentButton @ref="downButtons[module.Id]"
+                                                  Id="@($"filter-down-{module.Id}")"
+                                                  Type="ButtonType.Button"
+                                                  Appearance="ButtonAppearance.Subtle"
+                                                  IconOnly
+                                                  IconStart="@DownIcon"
+                                                  Tooltip="@L["editor.moveDown"]"
+                                                  aria-label="@L["editor.moveDownLabel"]"
+                                                  Disabled="@(index == document.Elements.Count - 1)"
+                                                  OnClick="@(() => MoveModuleAsync(index, 1))" />
+                                </div>
+                                <IconButton Icon="@DeleteIcon" Danger Label="@L["editor.removeFilter"]" AccessibleName="@L["editor.removeFilterOf", index + 1, label]" OnClick="@(() => RemoveModuleAsync(index))" />
+                            </li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    <p class="field-help">@L["editor.noFilters"]</p>
+                }
+                @if (lastRemoved is { } removal)
+                {
+                    <FluentButton @ref="undoButton"
+                                  Id="undo-filter"
+                                  Class="undo-filter"
+                                  Type="ButtonType.Button"
+                                  Appearance="ButtonAppearance.Subtle"
+                                  aria-label="@L["editor.undoRemoveLabel", FilterName(removal.Module)]"
+                                  OnClick="UndoRemoveModuleAsync">@L["editor.undoRemove"]</FluentButton>
+                }
+            </aside>
+            @if (section == EditorSection.Headroom)
+            {
+                <section id="headroom-settings" class="inspector" aria-labelledby="headroom-title">
+                    <header class="section-header inspector-header">
+                        @BackToList
+                        <h2 @ref="inspectorTitle" id="headroom-title" tabindex="-1">@L["editor.headroom"]</h2>
+                    </header>
+                    <FluentCheckbox Class="value-field"
+                                    LabelTemplate="@AutoHeadroomLabel"
+                                    LabelPosition="LabelPosition.After"
+                                    Value="@document.AutoHeadroom"
+                                    ValueChanged="@(automatic => EditAsync(document with { AutoHeadroom = automatic }, true))" />
+                    @if (document.AutoHeadroom)
+                    {
+                        <div class="headroom-computed">
+                            <dl class="facts computed-value">
+                                <div>
+                                    <dt>@L["editor.computedHeadroom"]</dt>
+                                    <dd>@(computedHeadroom is { } computed ? computed.ToString("N2", CultureInfo.CurrentCulture) : headroomBusy ? L["editor.computing"] : "—")</dd>
+                                </div>
+                            </dl>
+                            @RateField(true, LabelPosition.Above)
+                        </div>
+                        @if (!string.IsNullOrEmpty(headroomError))
+                        {
+                            <p class="field-error" role="alert">
+                                @headroomError
+                                <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" Appearance="ButtonAppearance.Subtle" OnClick="RefreshHeadroom">@L["common.retry"]</FluentButton>
+                            </p>
+                        }
+                    }
+                    else
+                    {
+                        <FluentNumberInput TValue="double"
+                                           Class="value-field"
+                                           LabelTemplate="@PreGainLabel"
+                                           Step="0.1"
+                                           Min="@(catalog?.HeadroomDb.Minimum ?? double.MinValue)"
+                                           Max="@(catalog?.HeadroomDb.Maximum ?? double.MaxValue)"
+                                           Value="@document.HeadroomDb"
+                                           ValueChanged="@(value => EditAsync(document with { HeadroomDb = value }, true))" />
+                    }
+                </section>
+            }
+            else if (section == EditorSection.Chain && SelectedModule is { } selected)
+            {
+                var selectedIndex = IndexOf(selected.Id);
+                <section class="inspector" aria-label="@L["editor.filterSettings"]">
+                    <header class="section-header inspector-header">
+                        @BackToList
+                        <h2 @ref="inspectorTitle" tabindex="-1">@L["elements.names." + TypeName(selected)]</h2>
+                        <FluentTextInput Class="inspector-name"
+                                         Label="@L["editor.filterName"]"
+                                         LabelPosition="LabelPosition.Before"
+                                         MaxLength="@catalog?.Limits.MaximumNameCharacters"
+                                         Immediate
+                                         Value="@selected.Name"
+                                         ValueChanged="@(name => ReplaceElementAsync(selected with { Name = name ?? string.Empty }, false))" />
+                        <FluentSwitch Class="inspector-active"
+                                      Label="@L["editor.active"]"
+                                      LabelPosition="LabelPosition.After"
+                                      Value="@(!selected.Bypass)"
+                                      ValueChanged="@(enabled => SetFilterEnabledAsync(selected, enabled))" />
+                        <div class="section-tools inspector-actions">
+                            @if (selected is EqElement)
+                            {
+                                <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" Appearance="ButtonAppearance.Subtle" IconStart="@AddIcon" Disabled="@(!CanAddElement)" OnClick="AddEqBandAsync">@L["editor.addBand"]</FluentButton>
+                            }
+                            <IconButton Icon="@DeleteIcon" Danger Label="@L["editor.removeFilter"]" OnClick="@(() => RemoveModuleAsync(selectedIndex))" />
+                        </div>
+                    </header>
+                    @if (catalog is not null)
+                    {
+                        <AudioModule Element="selected"
+                                     Impulses="impulses"
+                                     Catalog="catalog"
+                                     Changed="@(element => ReplaceElementAsync(element, true))"
+                                     ImpulsesChange="ImpulsesChanged"
+                                     VariantRateChange="SelectFirVariant" />
+                    }
+                    @if (selected is EqElement or FirElement or FirfitElement or BiquadElement)
+                    {
+                        <section class="response-panel" aria-labelledby="filter-response-title">
+                            <ResponseGraph Response="graphResponse"
+                                           Pending="graphStale"
+                                           Bands="graphBands"
+                                           ActiveBandId="@selectedModuleId"
+                                           BandSelected="SelectGraphBandAsync"
+                                           BandChange="MoveBandAsync"
+                                           Knots="@(selected is FirfitElement curve ? curve.Knots : [])"
+                                           KnotChange="MoveKnotAsync">
+                                <h3 id="filter-response-title">@(graphBands.Count > 1 ? L["editor.bandsResponse"] : L["editor.filterResponse"])</h3>
+                                @if (selected is FirElement)
+                                {
+                                    <span class="muted">@L["editor.variantAt", Formats.RateLabel(ModuleAnalysisRate(selected))]</span>
+                                }
+                                else
+                                {
+                                    @RateField(false, LabelPosition.Before)
+                                }
+                            </ResponseGraph>
+                            @if (selected is FirElement fir && SelectedFirVariant(fir) is null)
+                            {
+                                <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Info">@L["editor.pickImpulse"]</FluentMessageBar>
+                            }
+                            else
+                            {
+                                @GraphState
+                            }
+                        </section>
+                    }
+                </section>
+            }
+        </div>
+    </section>
+
+    <section id="profile-response" class="body-panel" hidden="@(section != EditorSection.Response)" aria-labelledby="profile-response-title">
+        @if (section == EditorSection.Response)
+        {
+            <ResponseGraph Response="graphResponse" Pending="graphStale">
+                <h2 id="profile-response-title">@L["editor.response"]</h2>
+                @RateField(true, LabelPosition.Before)
+            </ResponseGraph>
+            @GraphState
+        }
+    </section>
+</section>
+
+<FluentDialog @ref="pickerDialog" Modal="false" Style="--lyr-dialog-width: 360px" aria-labelledby="filter-picker-title">
+    <FluentDialogBody>
+        <TitleTemplate><h2 id="filter-picker-title">@L["editor.addFilter"]</h2></TitleTemplate>
+        <TitleActionTemplate>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Transparent" IconOnly IconStart="@DismissIcon" aria-label="@L["common.close"]" OnClick="@(() => pickerDialog!.HideAsync())" />
+        </TitleActionTemplate>
+        <ChildContent>
+            <div class="picker-list">
+                @foreach (var type in ElementTypes)
+                {
+                    <FluentButton @key="type" Type="ButtonType.Button" Autofocus="@(type == ElementTypes[0])" OnClick="@(() => PickAsync(type))">@L["elements.names." + type]</FluentButton>
+                }
+            </div>
+        </ChildContent>
+    </FluentDialogBody>
+</FluentDialog>
+
+<ConfirmDialog @ref="confirmDialog"
+               Title="@L["common.unsavedChangesTitle"]"
+               Text="@L["editor.discardHelp"]"
+               CancelLabel="@L["editor.keep"]"
+               ConfirmLabel="@L["editor.discard"]"
+               Confirmed="@(() => AnswerAsync(true))"
+               Closed="KeptAsync" />
+
+@code {
+    private const string ChainTab = "editor-tab-chain";
+    private const string ResponseTab = "editor-tab-response";
+    private const string Headroom = "headroom";
+    /// <summary>The viewport where the chain and the element are two screens, each with its own address.</summary>
+    private const string PhoneMedia = "(max-width: 640px)";
+    private static readonly string[] ElementTypes = ["eq", "fir", "firfit", "biquad", "gain", "delay", "crossfeed"];
+    private static readonly uint[] ReferenceRates = [44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000];
+    private static readonly Icon BackIcon = new Icons.Regular.Size20.ArrowLeft();
+    private static readonly Icon AddIcon = new Icons.Regular.Size20.Add();
+    private static readonly Icon UpIcon = new Icons.Regular.Size20.ChevronUp();
+    private static readonly Icon DownIcon = new Icons.Regular.Size20.ChevronDown();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+    private static readonly Icon DismissIcon = new Icons.Regular.Size20.Dismiss();
+    private readonly Dictionary<string, FluentButton> selectButtons = [];
+    private readonly Dictionary<string, FluentButton> upButtons = [];
+    private readonly Dictionary<string, FluentButton> downButtons = [];
+    private FluentButton? headroomButton;
+    private FluentButton? undoButton;
+    private ElementReference inspectorTitle;
+    private ElementReference effectList;
+    private FluentDialog? pickerDialog;
+    private ConfirmDialog? confirmDialog;
+    /// <summary>Where the focus goes after the next render.</summary>
+    private Func<Task>? focusAfterRender;
+    /// <summary>The filter the chain scrolls to after the next render, and the buttons of the row that take the focus.</summary>
+    private (string Id, Dictionary<string, FluentButton>? Focus)? revealAfterRender;
+    /// <summary>The live state is stale: the profile cannot be saved.</summary>
+    private bool stale;
+    /// <summary><c>new</c> for a profile not saved yet, otherwise the id of the profile.</summary>
+    private string key = "new";
+    private List<FirImpulse> impulses = [];
+    /// <summary>What the server accepts in a document; null until read.</summary>
+    private ProfileCatalog? catalog;
+    private ProfileDocument document = EmptyDocument(string.Empty);
+    private AudioProfile? profile;
+    private string baseline = string.Empty;
+    /// <summary>The document differs from <see cref="baseline"/>; worked out at every change.</summary>
+    private bool dirty;
+    /// <summary>The run of consecutive EQ elements around the selected one, shown together in the graph.</summary>
+    private List<EqElement> graphBands = [];
+    private bool loading;
+    private bool saving;
+    private string pageError = string.Empty;
+    private string saveError = string.Empty;
+    private EditorSection section = EditorSection.Chain;
+    private string selectedModuleId = string.Empty;
+    /// <summary>On a phone the chain and the element open in it are two screens: true while the element is shown.</summary>
+    private bool detailOpen;
+    /// <summary>The element's screen of the address, <c>headroom</c> or the id of the filter, as last followed.</summary>
+    private string? followedDetail;
+    /// <summary>The entry of the chain is the one behind the element's screen in the history.</summary>
+    private bool chainBehind;
+    /// <summary>The focus goes to the undo when the element's screen closes after a removal.</summary>
+    private bool focusUndoOnClose;
+    private (ProfileElement Module, int Index)? lastRemoved;
+    private uint? firVariantRate;
+    private uint graphAnalysisRate = 48000;
+    private bool graphBusy;
+    private bool graphStale;
+    private string graphError = string.Empty;
+    private ResponseGraphData? graphResponse;
+    private uint profileAnalysisRate = 48000;
+    /// <summary>The headroom the server computes for the chain at <see cref="profileAnalysisRate"/>, with automatic headroom.</summary>
+    private double? computedHeadroom;
+    private bool headroomBusy;
+    private string headroomError = string.Empty;
+    private TaskCompletionSource<bool>? confirmation;
+    private long revision;
+    private long audioRevision;
+    /// <summary>False once the editor leaves for good: the draft is not kept.</summary>
+    private bool preserveDraft = true;
+    private CancellationTokenSource? graphRequest;
+    private CancellationTokenSource? headroomRequest;
+    private long graphRequestVersion;
+
+    private enum EditorSection
+    {
+        Chain,
+        Headroom,
+        Response,
+    }
+
+    /// <summary>The id of the profile, or <c>new</c> for a profile not saved yet.</summary>
+    [Parameter]
+    public string Id { get; set; } = "new";
+
+    /// <summary>On a phone, the element's screen: <c>headroom</c> or the id of the filter.</summary>
+    [SupplyParameterFromQuery(Name = "detail")]
+    public string? Detail { get; set; }
+
+    private bool EditorOpen => section is EditorSection.Chain or EditorSection.Headroom;
+
+    private bool CanAddElement => catalog is not null && document.Elements.Count < catalog.Limits.MaximumElements;
+
+    private ProfileElement? SelectedModule => document.Elements.FirstOrDefault(module => module.Id == selectedModuleId);
+
+    private RenderFragment AutoHeadroomLabel => @<span>@L["editor.autoHeadroom"]<InfoHint Text="@L["editor.autoHeadroomHelp"]" /></span>;
+
+    private RenderFragment PreGainLabel => @<span>@L["editor.preGain"]<InfoHint Text="@L["editor.headroomHelp"]" /></span>;
+
+    private RenderFragment BackToList =>
+        @<FluentButton Class="back-to-list"
+                       Type="ButtonType.Button"
+                       Appearance="ButtonAppearance.Subtle"
+                       IconOnly
+                       IconStart="@BackIcon"
+                       Tooltip="@L["editor.backToFilters"]"
+                       aria-label="@L["editor.backToFilters"]"
+                       OnClick="CloseDetailAsync" />;
+
+    private RenderFragment GraphState =>
+        @<text>
+            @if (graphBusy && graphResponse is null)
+            {
+                <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Info" role="status">@L["editor.computing"]</FluentMessageBar>
+            }
+            @if (!string.IsNullOrEmpty(graphError))
+            {
+                <p class="field-error" role="alert">
+                    @graphError
+                    <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" Appearance="ButtonAppearance.Subtle" OnClick="@(() => ScheduleGraph())">@L["common.retry"]</FluentButton>
+                </p>
+            }
+        </text>;
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        Live.Changed -= LiveChanged;
+        graphRequest?.Cancel();
+        headroomRequest?.Cancel();
+        confirmation?.TrySetResult(false);
+        if (preserveDraft)
+        {
+            await StoreAsync();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        stale = Live.Stale;
+        Live.Changed += LiveChanged;
+        key = Id;
+        var draft = Drafts.Read(key);
+        if (draft is not null)
+        {
+            document = draft.Document;
+            profile = draft.Profile;
+            baseline = draft.Baseline;
+            dirty = Signature() != baseline;
+            ChooseInitialModule();
+        }
+        await LoadAsync(draft is null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Back and forward move between the chain and the element.
+        if (!loading && catalog is not null && Detail != followedDetail)
+        {
+            // An element's screen reached from the chain, opened or moved forward to, has the chain behind it.
+            chainBehind |= Detail is not null && followedDetail is null;
+            FollowDetail(Detail);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (revealAfterRender is { } reveal)
+        {
+            revealAfterRender = null;
+            if (IndexOf(reveal.Id) is >= 0 and var row)
+            {
+                await Script.RevealChildAsync(effectList, row);
+            }
+            if (reveal.Focus is { } buttons && buttons.TryGetValue(reveal.Id, out var button))
+            {
+                await button.FocusAsync();
+            }
+        }
+        if (focusAfterRender is { } focus)
+        {
+            focusAfterRender = null;
+            await focus();
+        }
+    }
+
+    /// <summary>Save follows the live state as it turns stale or fresh.</summary>
+    private void LiveChanged()
+    {
+        if (Live.Stale != stale)
+        {
+            stale = Live.Stale;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    /// <summary>A profile without elements, as a new profile starts.</summary>
+    /// <param name="name">The name of the profile.</param>
+    /// <returns>The document.</returns>
+    public static ProfileDocument EmptyDocument(string name) => new("lyrhifi-dsp-profile", 1, name, false, 0, []);
+
+    private static string TypeName(ProfileElement element) => element switch
+    {
+        EqElement => "eq",
+        FirElement => "fir",
+        GainElement => "gain",
+        DelayElement => "delay",
+        FirfitElement => "firfit",
+        BiquadElement => "biquad",
+        _ => "crossfeed",
+    };
+
+    private string FilterName(ProfileElement module) => module.Name.Length > 0 ? module.Name : L["elements.names." + TypeName(module)];
+
+    private int IndexOf(string id)
+    {
+        for (var index = 0; index < document.Elements.Count; index++)
+        {
+            if (document.Elements[index].Id == id)
+            {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private RenderFragment RateField(bool profileScope, LabelPosition position) =>
+        @<FluentSelect TOption="uint"
+                       TValue="uint"
+                       Class="rate-field"
+                       Label="@L["editor.analysisRate"]"
+                       LabelPosition="@position"
+                       Items="@ReferenceRates"
+                       OptionText="@(rate => Formats.RateLabel(rate))"
+                       Value="@(profileScope ? profileAnalysisRate : graphAnalysisRate)"
+                       ValueChanged="@(profileScope ? ProfileRateChanged : GraphRateChanged)" />;
+
+    /// <summary>Reads the impulses, the catalog and, with <paramref name="withProfile"/>, the saved profile.</summary>
+    private async Task LoadAsync(bool withProfile)
+    {
+        loading = true;
+        pageError = string.Empty;
+        var reading = withProfile && key != "new" ? Api.GetProfileAsync(key) : null;
+        try
+        {
+            var library = Api.GetImpulsesAsync();
+            var accepted = Api.GetProfileCatalogAsync();
+            impulses = await library;
+            catalog = await accepted;
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            loading = false;
+            pageError = L.ApiErrorMessage(failure, L["editor.dataFailed"]);
+            return;
+        }
+        if (reading is not null)
+        {
+            try
+            {
+                await AcceptAsync(await reading, false);
+            }
+            catch (Exception failure) when (failure is ApiException or HttpRequestException)
+            {
+                loading = false;
+                pageError = failure is ApiException { Status: HttpStatusCode.NotFound } ? L["editor.notFound"] : L.ApiErrorMessage(failure, L["editor.readFailed"]);
+                return;
+            }
+        }
+        else if (withProfile)
+        {
+            baseline = Signature();
+        }
+        loading = false;
+        ChooseInitialModule();
+        FollowDetail(Detail);
+        ScheduleGraph();
+        RefreshHeadroom();
+    }
+
+    /// <summary>The library changed from inside the editor: an impulse was imported or completed.</summary>
+    private void ImpulsesChanged(IReadOnlyList<FirImpulse> library)
+    {
+        impulses = [.. library];
+        ScheduleGraph();
+    }
+
+    private async Task ChangedAsync(bool audio)
+    {
+        revision++;
+        saveError = string.Empty;
+        UpdateGraphBands();
+        if (audio)
+        {
+            audioRevision++;
+            ScheduleGraph(true);
+            RefreshHeadroom();
+        }
+        await StoreAsync();
+    }
+
+    private Task EditAsync(ProfileDocument edited, bool audio)
+    {
+        document = edited;
+        return ChangedAsync(audio);
+    }
+
+    private Task ReplaceElementAsync(ProfileElement element, bool audio) =>
+        EditAsync(document with { Elements = document.Elements.Select(module => module.Id == element.Id ? element : module).ToList() }, audio);
+
+    private async Task AcceptAsync(AudioProfile saved, bool keepWorkspace)
+    {
+        var moduleId = keepWorkspace ? selectedModuleId : string.Empty;
+        lastRemoved = null;
+        revision++;
+        audioRevision++;
+        InvalidateGraph();
+        profile = saved;
+        document = saved.Document;
+        FocusModule(document.Elements.FirstOrDefault(module => module.Id == moduleId) ?? document.Elements.FirstOrDefault());
+        baseline = Signature();
+        await StoreAsync();
+        ScheduleGraph();
+        RefreshHeadroom();
+    }
+
+    /// <summary>The chain tab also covers the headroom: it moves to the chain only on a click, or from the response.</summary>
+    private Task TabChangedAsync(string? tab) =>
+        tab == ResponseTab ? SetSectionAsync(EditorSection.Response)
+        : tab == ChainTab && !EditorOpen ? SetSectionAsync(EditorSection.Chain)
+        : Task.CompletedTask;
+
+    private async Task SetSectionAsync(EditorSection next)
+    {
+        if (next == EditorSection.Headroom)
+        {
+            await OpenDetailAsync(Headroom);
+        }
+        else if (detailOpen)
+        {
+            await CloseDetailAsync();
+        }
+        if (section != next)
+        {
+            section = next;
+            UpdateGraphBands();
+            ScheduleGraph();
+        }
+    }
+
+    private async Task SelectModuleAsync(string id)
+    {
+        if (document.Elements.FirstOrDefault(module => module.Id == id) is not { } module)
+        {
+            return;
+        }
+        await OpenDetailAsync(module.Id);
+        if (section == EditorSection.Chain && selectedModuleId == module.Id)
+        {
+            return;
+        }
+        var sameEqGroup = graphBands.Any(band => band.Id == module.Id);
+        if (selectedModuleId != module.Id)
+        {
+            FocusModule(module);
+        }
+        section = EditorSection.Chain;
+        UpdateGraphBands();
+        if (!sameEqGroup)
+        {
+            ScheduleGraph();
+        }
+    }
+
+    private async Task SetFilterEnabledAsync(ProfileElement module, bool enabled)
+    {
+        var current = document.Elements.FirstOrDefault(element => element.Id == module.Id);
+        if (current is null || current.Bypass == !enabled)
+        {
+            return;
+        }
+        await ReplaceElementAsync(current with { Bypass = !enabled }, true);
+    }
+
+    private Task AddEqBandAsync() => graphBands.Count > 0 ? AddModuleAsync("eq", graphBands[^1].Id) : Task.CompletedTask;
+
+    private async Task PickAsync(string type)
+    {
+        await pickerDialog!.HideAsync();
+        await AddModuleAsync(type, null);
+    }
+
+    private async Task AddModuleAsync(string type, string? insertAfter)
+    {
+        if (catalog is null || !CanAddElement)
+        {
+            return;
+        }
+        var index = insertAfter is null ? document.Elements.Count : IndexOf(insertAfter) + 1;
+        lastRemoved = null;
+        var module = AudioModule.Create(type, catalog, L["elements.names." + type]);
+        var elements = document.Elements.ToList();
+        elements.Insert(index, module);
+        document = document with { Elements = elements };
+        section = EditorSection.Chain;
+        FocusModule(module);
+        await OpenDetailAsync(module.Id);
+        InvalidateGraph();
+        await ChangedAsync(true);
+        revealAfterRender = (module.Id, null);
+    }
+
+    private async Task RemoveModuleAsync(int index)
+    {
+        if (index < 0 || index >= document.Elements.Count)
+        {
+            return;
+        }
+        var elements = document.Elements.ToList();
+        var removed = elements[index];
+        elements.RemoveAt(index);
+        document = document with { Elements = elements };
+        lastRemoved = (removed, index);
+        if (removed.Id == selectedModuleId)
+        {
+            FocusModule(elements.Count > 0 ? elements[Math.Min(index, elements.Count - 1)] : null);
+        }
+        InvalidateGraph();
+        await ChangedAsync(true);
+        revealAfterRender = (selectedModuleId, null);
+        // The undo is offered in the chain.
+        if (detailOpen)
+        {
+            focusUndoOnClose = true;
+            await CloseDetailAsync();
+        }
+        else
+        {
+            focusAfterRender = FocusUndoAsync;
+        }
+    }
+
+    private async Task UndoRemoveModuleAsync()
+    {
+        if (lastRemoved is not { } removal || saving)
+        {
+            return;
+        }
+        lastRemoved = null;
+        var elements = document.Elements.ToList();
+        elements.Insert(Math.Min(removal.Index, elements.Count), removal.Module);
+        document = document with { Elements = elements };
+        section = EditorSection.Chain;
+        FocusModule(removal.Module);
+        InvalidateGraph();
+        await ChangedAsync(true);
+        revealAfterRender = (removal.Module.Id, selectButtons);
+    }
+
+    private async Task MoveModuleAsync(int index, int direction)
+    {
+        var destination = index + direction;
+        if (index < 0 || index >= document.Elements.Count || destination < 0 || destination >= document.Elements.Count)
+        {
+            return;
+        }
+        lastRemoved = null;
+        var elements = document.Elements.ToList();
+        var module = elements[index];
+        elements.RemoveAt(index);
+        elements.Insert(destination, module);
+        document = document with { Elements = elements };
+        InvalidateGraph();
+        await ChangedAsync(true);
+        var canRepeat = destination + direction >= 0 && destination + direction < elements.Count;
+        revealAfterRender = (module.Id, !canRepeat ? selectButtons : direction < 0 ? upButtons : downButtons);
+    }
+
+    private async Task FocusUndoAsync()
+    {
+        if (undoButton is not null)
+        {
+            await undoButton.FocusAsync();
+        }
+    }
+
+    /// <summary>On a phone, gives the element its own screen and address: a new entry from the chain, the same entry within the element.</summary>
+    private async Task OpenDetailAsync(string target)
+    {
+        if (!await Script.MatchesMediaAsync(PhoneMedia))
+        {
+            return;
+        }
+        if (!detailOpen)
+        {
+            chainBehind = true;
+        }
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("detail", target), replace: detailOpen);
+    }
+
+    /// <summary>Goes back from the element to the chain: to the entry of the chain when it is the one behind.</summary>
+    private async Task CloseDetailAsync()
+    {
+        if (chainBehind)
+        {
+            await Script.BackAsync();
+        }
+        else
+        {
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("detail", (string?)null), replace: true);
+        }
+    }
+
+    /// <summary>Shows the screen of the address: the element with the focus on its title, or the chain with the focus on the element left.</summary>
+    private void FollowDetail(string? target)
+    {
+        followedDetail = target;
+        var module = target is not null && target != Headroom ? document.Elements.FirstOrDefault(element => element.Id == target) : null;
+        if (target is not null && target != Headroom && module is null)
+        {
+            // The filter of the address is no longer in the chain.
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("detail", (string?)null), replace: true);
+            return;
+        }
+        if (target is null)
+        {
+            if (!detailOpen)
+            {
+                return;
+            }
+            detailOpen = false;
+            chainBehind = false;
+            if (focusUndoOnClose)
+            {
+                focusUndoOnClose = false;
+                focusAfterRender = FocusUndoAsync;
+            }
+            else if (section == EditorSection.Headroom)
+            {
+                focusAfterRender = async () => await headroomButton!.FocusAsync();
+            }
+            else
+            {
+                revealAfterRender = (selectedModuleId, selectButtons);
+            }
+            return;
+        }
+        if (module is not null)
+        {
+            var sameEqGroup = section == EditorSection.Chain && graphBands.Any(band => band.Id == module.Id);
+            if (selectedModuleId != module.Id)
+            {
+                FocusModule(module);
+            }
+            if (section != EditorSection.Chain)
+            {
+                section = EditorSection.Chain;
+                UpdateGraphBands();
+                ScheduleGraph();
+            }
+            else if (!sameEqGroup)
+            {
+                ScheduleGraph();
+            }
+        }
+        else if (section != EditorSection.Headroom)
+        {
+            section = EditorSection.Headroom;
+            UpdateGraphBands();
+            ScheduleGraph();
+        }
+        if (detailOpen)
+        {
+            return;
+        }
+        detailOpen = true;
+        focusAfterRender = async () => await inspectorTitle.FocusAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving)
+        {
+            return;
+        }
+        var name = document.Name.Trim();
+        if (name.Length == 0)
+        {
+            saveError = L["editor.nameRequired"];
+            return;
+        }
+        if (catalog is not null && document.Elements.FirstOrDefault(element => !AudioModule.IsValid(element, catalog)) is { } invalid)
+        {
+            saveError = L["editor.invalidValues", FilterName(invalid)];
+            await SelectModuleAsync(invalid.Id);
+            return;
+        }
+        lastRemoved = null;
+        saving = true;
+        saveError = string.Empty;
+        var savedRevision = revision;
+        var savedBaseline = Signature();
+        var created = profile is null;
+        try
+        {
+            var saved = await Api.SaveProfileAsync(document with { Name = name }, profile);
+            saving = false;
+            var unchanged = savedRevision == revision;
+            if (unchanged)
+            {
+                await AcceptAsync(saved, true);
+            }
+            else
+            {
+                profile = saved;
+                baseline = savedBaseline;
+            }
+            await Toasts.SuccessAsync(unchanged ? L["editor.savedApplied"] : L["editor.savedPending"]);
+            if (created)
+            {
+                // The editor of a saved profile lives at its own address.
+                key = saved.Id;
+                Navigation.NavigateTo($"profiles/{Uri.EscapeDataString(saved.Id)}{new Uri(Navigation.Uri).Query}", replace: true);
+            }
+            await StoreAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            saving = false;
+            var reload = failure is ApiException { Status: HttpStatusCode.Conflict } ? new ToastAction(L["editor.reloadSaved"], ReloadConflictAsync) : null;
+            await Toasts.ErrorAsync(L["editor.saveFailed"], L.ApiErrorMessage(failure, L["editor.saveFailed"]), reload);
+        }
+    }
+
+    private async Task ReloadConflictAsync()
+    {
+        if (profile is null || !await DiscardAllowedAsync())
+        {
+            return;
+        }
+        try
+        {
+            var saved = await Api.GetProfileAsync(profile.Id);
+            saveError = string.Empty;
+            await AcceptAsync(saved, false);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["editor.dataFailed"], L.ApiErrorMessage(failure, L["editor.dataFailed"]));
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Allows leaving the editor; unsaved changes are kept for the FIR library and otherwise discarded after a confirmation.</summary>
+    private async Task BeforeNavigationAsync(LocationChangingContext context)
+    {
+        if (saving)
+        {
+            context.PreventNavigation();
+            await Toasts.InfoAsync(L["editor.waitSave"]);
+            return;
+        }
+        var path = Navigation.ToBaseRelativePath(Navigation.ToAbsoluteUri(context.TargetLocation).AbsoluteUri).Split('?', '#')[0];
+        // The first save moves the editor to the address of the saved profile.
+        if (path == $"profiles/{Uri.EscapeDataString(key)}")
+        {
+            return;
+        }
+        if (path == "impulses")
+        {
+            await StoreAsync();
+            return;
+        }
+        if (!await DiscardAllowedAsync())
+        {
+            context.PreventNavigation();
+            return;
+        }
+        preserveDraft = false;
+        await Drafts.ClearAsync();
+    }
+
+    private async Task<bool> DiscardAllowedAsync()
+    {
+        if (saving)
+        {
+            await Toasts.InfoAsync(L["editor.waitSave"]);
+            return false;
+        }
+        if (!dirty)
+        {
+            return true;
+        }
+        if (confirmation is not null)
+        {
+            return false;
+        }
+        confirmation = new TaskCompletionSource<bool>();
+        var answer = confirmation.Task;
+        await confirmDialog!.ShowAsync();
+        return await answer;
+    }
+
+    private async Task AnswerAsync(bool discard)
+    {
+        var pending = confirmation;
+        confirmation = null;
+        await confirmDialog!.HideAsync();
+        pending?.TrySetResult(discard);
+    }
+
+    /// <summary>Closing the confirmation otherwise than by discarding, with Escape or the keep button, keeps the changes.</summary>
+    private async Task KeptAsync()
+    {
+        if (confirmation is not null)
+        {
+            await AnswerAsync(false);
+        }
+    }
+
+    /// <summary>A new list on every call, so the graph sees the bands edited.</summary>
+    private void UpdateGraphBands()
+    {
+        var modules = document.Elements;
+        var index = section == EditorSection.Chain ? IndexOf(selectedModuleId) : -1;
+        if (index < 0 || modules[index] is not EqElement)
+        {
+            graphBands = [];
+            return;
+        }
+        var start = index;
+        var end = index + 1;
+        while (start > 0 && modules[start - 1] is EqElement)
+        {
+            start--;
+        }
+        while (end < modules.Count && modules[end] is EqElement)
+        {
+            end++;
+        }
+        graphBands = modules.Skip(start).Take(end - start).Cast<EqElement>().ToList();
+    }
+
+    private async Task SelectGraphBandAsync(string id)
+    {
+        if (selectedModuleId == id || graphBands.FirstOrDefault(module => module.Id == id) is not { } band)
+        {
+            return;
+        }
+        FocusModule(band);
+        if (detailOpen)
+        {
+            await OpenDetailAsync(id);
+        }
+        revealAfterRender = (id, null);
+    }
+
+    private async Task MoveBandAsync(ResponseGraphBandChange value)
+    {
+        if (graphBands.FirstOrDefault(module => module.Id == value.Id) is not { } band || catalog is null)
+        {
+            return;
+        }
+        var range = catalog.Elements.First(entry => entry.Type == "eq").GainDb!;
+        double? gain = band.GainDb is null ? null : Math.Clamp(value.GainDb, range.Minimum, range.Maximum);
+        if (value.FrequencyHz == band.FrequencyHz && gain == band.GainDb)
+        {
+            return;
+        }
+        await ReplaceElementAsync(band with { FrequencyHz = value.FrequencyHz, GainDb = gain }, true);
+    }
+
+    /// <summary>Moves a knot of the curve shown to where it was dragged; the knots stay in frequency order.</summary>
+    private async Task MoveKnotAsync(ResponseGraphKnotChange value)
+    {
+        if (SelectedModule is not FirfitElement curve || value.Index >= curve.Knots.Count)
+        {
+            return;
+        }
+        var knots = curve.Knots
+            .Select((knot, position) => position == value.Index ? new FirfitKnot(value.FrequencyHz, value.GainDb) : knot)
+            .OrderBy(knot => knot.FrequencyHz)
+            .ToList();
+        if (knots.SequenceEqual(curve.Knots))
+        {
+            return;
+        }
+        await ReplaceElementAsync(curve with { Knots = knots }, true);
+    }
+
+    private void InvalidateGraph(bool clear = true)
+    {
+        graphRequestVersion++;
+        graphRequest?.Cancel();
+        graphRequest = null;
+        if (clear)
+        {
+            graphResponse = null;
+        }
+        graphStale = !clear && graphResponse is not null;
+        graphBusy = false;
+        graphError = string.Empty;
+    }
+
+    private uint ModuleAnalysisRate(ProfileElement module) =>
+        module is FirElement fir ? SelectedFirVariant(fir)?.SampleRateHz ?? 48000 : graphAnalysisRate;
+
+    private FirVariant? SelectedFirVariant(FirElement element)
+    {
+        var variants = impulses.FirstOrDefault(impulse => impulse.Id == element.ImpulseId)?.Variants ?? [];
+        return variants.FirstOrDefault(variant => variant.SampleRateHz == firVariantRate) ?? variants.FirstOrDefault();
+    }
+
+    private void SelectFirVariant(uint? rate)
+    {
+        if (firVariantRate == rate)
+        {
+            return;
+        }
+        firVariantRate = rate;
+        ScheduleGraph();
+    }
+
+    private void FocusModule(ProfileElement? module)
+    {
+        selectedModuleId = module?.Id ?? string.Empty;
+        firVariantRate = null;
+        if (module is FirElement fir)
+        {
+            firVariantRate = SelectedFirVariant(fir)?.SampleRateHz;
+        }
+        UpdateGraphBands();
+    }
+
+    private void ChooseInitialModule()
+    {
+        if (SelectedModule is null)
+        {
+            FocusModule(document.Elements.FirstOrDefault());
+        }
+    }
+
+    private void GraphRateChanged(uint rate)
+    {
+        graphAnalysisRate = rate;
+        ScheduleGraph();
+    }
+
+    private void ProfileRateChanged(uint rate)
+    {
+        profileAnalysisRate = rate;
+        ScheduleGraph();
+        RefreshHeadroom();
+    }
+
+    private void ScheduleGraph(bool retainCurrent = false)
+    {
+        var module = section == EditorSection.Chain ? SelectedModule : null;
+        // The analysis validates the whole document: an unnamed draft is analysed under a placeholder name.
+        var name = document.Name.Trim() is { Length: > 0 } trimmed ? trimmed : L["editor.draftName"].Value;
+        uint rate;
+        ResponseScope scope;
+        ProfileDocument analysed;
+        if (module is EqElement or FirElement or FirfitElement or BiquadElement)
+        {
+            rate = ModuleAnalysisRate(module);
+            // Unfinished elements outside the selected element or its contiguous EQ group stay out of the analysis.
+            if (graphBands.Count > 1)
+            {
+                analysed = EmptyDocument(name) with { Elements = [.. graphBands] };
+                scope = new ResponseScope.Chain();
+            }
+            else
+            {
+                if (module is FirElement fir && SelectedFirVariant(fir) is null || catalog is not null && !AudioModule.IsValid(module, catalog))
+                {
+                    InvalidateGraph();
+                    return;
+                }
+                analysed = EmptyDocument(name) with { Elements = [module] };
+                scope = new ResponseScope.Element(module.Id);
+            }
+        }
+        else if (section == EditorSection.Response)
+        {
+            rate = profileAnalysisRate;
+            analysed = document with { Name = name };
+            scope = new ResponseScope.Chain();
+        }
+        else
+        {
+            InvalidateGraph();
+            return;
+        }
+        InvalidateGraph(!retainCurrent);
+        var request = new ResponseRequest(Guid.NewGuid().ToString(), analysed, scope, rate);
+        var version = graphRequestVersion;
+        var cancel = graphRequest = new CancellationTokenSource();
+        graphBusy = true;
+        // The request waits for the edits to settle: every change in the meantime replaces it.
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(200, cancel.Token);
+                var response = await Api.GetProfileResponseAsync(request, cancel.Token);
+                if (version != graphRequestVersion || response.RequestId != request.RequestId)
+                {
+                    return;
+                }
+                graphBusy = false;
+                graphStale = false;
+                graphResponse = new ResponseGraphData(response);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception failure) when (failure is ApiException or HttpRequestException)
+            {
+                if (version != graphRequestVersion)
+                {
+                    return;
+                }
+                graphBusy = false;
+                graphResponse = null;
+                graphStale = false;
+                graphError = L.ApiErrorMessage(failure, L["editor.responseFailed"]);
+            }
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>Asks the server for the automatic headroom of the chain; nothing to ask with a manual headroom.</summary>
+    private void RefreshHeadroom()
+    {
+        headroomRequest?.Cancel();
+        headroomRequest = null;
+        headroomError = string.Empty;
+        if (!document.AutoHeadroom)
+        {
+            computedHeadroom = null;
+            headroomBusy = false;
+            return;
+        }
+        var name = document.Name.Trim() is { Length: > 0 } trimmed ? trimmed : L["editor.draftName"].Value;
+        var request = new ResponseRequest(Guid.NewGuid().ToString(), document with { Name = name }, new ResponseScope.Chain(), profileAnalysisRate);
+        var cancel = headroomRequest = new CancellationTokenSource();
+        headroomBusy = true;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(200, cancel.Token);
+                var response = await Api.GetProfileResponseAsync(request, cancel.Token);
+                if (response.RequestId != request.RequestId)
+                {
+                    return;
+                }
+                headroomBusy = false;
+                computedHeadroom = response.HeadroomDb;
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception failure) when (failure is ApiException or HttpRequestException)
+            {
+                headroomBusy = false;
+                computedHeadroom = null;
+                headroomError = L.ApiErrorMessage(failure, L["editor.responseFailed"]);
+            }
+            StateHasChanged();
+        });
+    }
+
+    private string Signature() => JsonSerializer.Serialize(document, UiJson.Info<ProfileDocument>());
+
+    private async Task StoreAsync()
+    {
+        dirty = Signature() != baseline;
+        await Drafts.StoreAsync(new ProfileEditorDraft(key, document, profile, baseline, dirty));
+    }
+}

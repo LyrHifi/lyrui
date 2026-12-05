@@ -1,0 +1,135 @@
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+
+@* The reference rates an impulse lacks, and the generation of the chosen ones. *@
+<div class="missing-variants">
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+    @if (missing is null)
+    {
+        @if (string.IsNullOrEmpty(error))
+        {
+            <p class="field-help">@L["impulses.checkingMissing"]</p>
+        }
+    }
+    else if (missing.Count > 0)
+    {
+        <fieldset class="missing" disabled="@busy">
+            <legend>@L["impulses.missing"]<InfoHint Text="@L["impulses.missingHelp"]" /></legend>
+            <div class="rates">
+                @foreach (var rate in missing)
+                {
+                    <FluentCheckbox @key="rate"
+                                    Label="@Formats.RateLabel(rate)"
+                                    LabelPosition="LabelPosition.After"
+                                    Disabled="@busy"
+                                    Value="@chosen.Contains(rate)"
+                                    ValueChanged="@(selected => Toggle(rate, selected))" />
+                }
+                <FluentButton Type="ButtonType.Button"
+                              Size="ButtonSize.Small"
+                              Disabled="@(busy || chosen.Count == 0 || Live.Stale)"
+                              OnClick="GenerateAsync">
+                    @(busy ? L["impulses.generating"] : L[chosen.Count == 1 ? "impulses.generate.one" : "impulses.generate.other", chosen.Count])
+                </FluentButton>
+            </div>
+        </fieldset>
+    }
+    else
+    {
+        <p class="field-help">@L["impulses.complete"]</p>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<uint>? missing;
+    private HashSet<uint> chosen = [];
+    private bool busy;
+    private string error = string.Empty;
+    private string loadedFor = string.Empty;
+
+    /// <summary>The impulse.</summary>
+    [Parameter, EditorRequired]
+    public FirImpulse Impulse { get; set; } = default!;
+
+    /// <summary>Raised with the impulse and its new variants after a generation.</summary>
+    [Parameter]
+    public EventCallback<FirImpulse> Generated { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Live.Changed += Refresh;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // The missing rates depend only on the variants, so a rename does not read them again.
+        var key = $"{Impulse.Id}:{string.Join(',', Impulse.Variants.Select(variant => variant.SampleRateHz))}";
+        if (key == loadedFor)
+        {
+            return;
+        }
+        loadedFor = key;
+        missing = null;
+        error = string.Empty;
+        var id = Impulse.Id;
+        try
+        {
+            var rates = await Api.GetMissingRatesAsync(id);
+            if (id == Impulse.Id)
+            {
+                missing = rates.SampleRatesHz;
+                chosen = [.. rates.SampleRatesHz];
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            if (id == Impulse.Id)
+            {
+                error = ImpulseImport.LibraryError(L, failure, L["impulses.missingFailed"]);
+            }
+        }
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void Toggle(uint rate, bool selected)
+    {
+        if (selected)
+        {
+            chosen.Add(rate);
+        }
+        else
+        {
+            chosen.Remove(rate);
+        }
+    }
+
+    private async Task GenerateAsync()
+    {
+        var rates = (missing ?? []).Where(chosen.Contains).ToList();
+        if (rates.Count == 0 || busy)
+        {
+            return;
+        }
+        busy = true;
+        try
+        {
+            var impulse = await Api.GenerateVariantsAsync(Impulse.Id, new SampleRates(rates));
+            busy = false;
+            await Toasts.SuccessAsync(L["impulses.variantsGenerated"]);
+            await Generated.InvokeAsync(impulse);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            busy = false;
+            await Toasts.ErrorAsync(L["impulses.generateFailed"], ImpulseImport.LibraryError(L, failure, L["impulses.generateFailed"]));
+        }
+    }
+}

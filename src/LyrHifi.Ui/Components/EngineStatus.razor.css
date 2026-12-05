@@ -1,0 +1,5 @@
+.engine-status { display: grid; gap: var(--spacingVerticalM); min-width: 0; }
+section { display: grid; gap: var(--spacingVerticalS); min-width: 0; }
+h3 { margin: 0; }
+.profile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingHorizontalS); }
+.reason { color: var(--colorNeutralForeground3); }

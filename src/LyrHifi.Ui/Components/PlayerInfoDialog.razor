@@ -1,0 +1,285 @@
+@using System.Diagnostics.CodeAnalysis
+@using System.Globalization
+@using LyrHifi.Ui.Models.Json
+@implements IDisposable
+@inject LiveState Live
+@inject NavigationManager Navigation
+
+@* A player's identity and platform, device, capabilities, start options, buffers and current output, with the way to its logs. *@
+<FluentDialog @ref="dialog" Modal="false" Style="--lyr-dialog-width: 960px" aria-label="@L["playerInfo.label", Player?.Name ?? string.Empty]" OnStateChange="StateChanged">
+    <FluentDialogBody>
+        <TitleTemplate>@L["playerInfo.title", Player is null ? L["playerInfo.notConnectedName"] : Player.Name.Length > 0 ? Player.Name : Player.Id]</TitleTemplate>
+        <ChildContent>
+            @if (Player is { } p)
+            {
+                var stale = Live.Stale;
+                var none = L["playerInfo.none"].Value;
+                var options = p.Info.Options;
+                var device = p.Info.Device;
+                var read = device.Capabilities;
+                var applied = device.Applied;
+                <div class="sections">
+                    <section aria-labelledby="info-player">
+                        <h3 id="info-player">@L["playerInfo.player"]</h3>
+                        <dl class="facts aligned">
+                            @Fact(L["playerInfo.name"], p.Name)
+                            @Fact(L["playerInfo.id"], p.Id)
+                            @Fact(L["playerInfo.version"], string.Join(" · ", new[] { p.Info.Version.Version, p.Info.Version.Commit, p.Info.Version.BuildDate }.Where(part => !string.IsNullOrEmpty(part))))
+                            @Fact(L["playerInfo.system"], $"{p.Info.Platform.OsVersion ?? p.Info.Platform.Os} · {p.Info.Platform.Arch}")
+                            @Fact(L["playerInfo.host"], p.Info.Platform.HostName ?? none)
+                            @Fact(L["playerInfo.addresses"], p.Addresses.Audio is { Length: > 0 } audio && audio != p.Addresses.Control ? L["playerInfo.addressValue", p.Addresses.Control, audio] : p.Addresses.Control)
+                            @Fact(L["playerInfo.source"], stale ? "—" : p.Source.Connected ? L["playerInfo.sourceConnected"] : L["playerInfo.sourceDisconnected"])
+                            @Fact(L["playerInfo.clock"], stale ? "—" : $"{Formats.NumberLabel(p.PlayerJiffies)} ms")
+                        </dl>
+                        @if (p.Source.Error is { } sourceError)
+                        {
+                            <p class="field-error">@sourceError</p>
+                        }
+                        <FluentButton Class="open-log" Type="ButtonType.Button" OnClick="@(async () => { await dialog!.HideAsync(); Navigation.NavigateTo("diagnostics?player=" + Uri.EscapeDataString(p.Id)); })">@L["playerInfo.openLog"]</FluentButton>
+                    </section>
+                    <section aria-labelledby="info-device">
+                        <h3 id="info-device">@L["playerInfo.device"]</h3>
+                        <dl class="facts aligned">
+                            @Fact(L["playerInfo.backend"], Formats.BackendLabel(device.Backend))
+                            @Fact(L["playerInfo.deviceName"], device.Name ?? none)
+                            @Fact(L["playerInfo.deviceId"], device.Id)
+                            @if (device.QueryError is { } queryError)
+                            {
+                                @Fact(L["playerInfo.readError"], queryError)
+                            }
+                        </dl>
+                    </section>
+                    <section aria-labelledby="info-options">
+                        <h3 id="info-options">@L["playerInfo.options"]</h3>
+                        <dl class="facts aligned">
+                            @Fact(L["playerInfo.dsdOutput"], options.Dsd switch
+                            {
+                                DsdOutput.Native native => L["playerInfo.dsdNative", Named("playerInfo.words.", native.Word)],
+                                DsdOutput.Dop { Carrier: { } carrier } => L["playerInfo.dsdDop.carrier", Named("playerInfo.samples.", carrier)],
+                                DsdOutput.Dop => L["playerInfo.dsdDop.plain"],
+                                _ => L["playerInfo.off"],
+                            })
+                            @Fact(L["playerInfo.rates"], options.RatesHz is { } rates ? Kilohertz(rates) : L["playerInfo.allRates"])
+                            @Fact(L["playerInfo.pcmSample"], options.PcmSample is { } pcmSample ? Named("playerInfo.samples.", pcmSample) : L["playerInfo.firstSample"])
+                            @Fact(L["playerInfo.access"], Named("playerInfo.accessMode.", options.Access))
+                            @Fact(L["playerInfo.volume"], options.Mixer is { } mixer ? L["playerInfo.volumeOn", Named("playerInfo.volumeControl.", options.Volume), mixer] : Named("playerInfo.volumeControl.", options.Volume))
+                            @* Without the web interface of LMS no volume of the player goes back to LMS. *@
+                            @Fact(L["playerInfo.followsLms"], !options.FollowsLms ? L["playerInfo.no"] : Live.Snapshot?.Settings.LmsWeb.Enabled == false ? L["playerInfo.oneWayWithoutLmsWeb"] : L["playerInfo.yes"])
+                            @if (options.Io is { } io)
+                            {
+                                @Fact(L["playerInfo.io"], Named("playerInfo.ioMode.", io))
+                            }
+                            @if (options.RealtimePriority is { } priority)
+                            {
+                                @Fact(L["playerInfo.priority"], priority.ToString(CultureInfo.InvariantCulture))
+                            }
+                            @Fact(L["playerInfo.rateDelay"], L["playerInfo.milliseconds", Formats.NumberLabel(options.RateChangeDelayMs)])
+                            @if (options.Dsd is not null)
+                            {
+                                @Fact(L["playerInfo.dsdDelay"], L["playerInfo.milliseconds", Formats.NumberLabel(options.DsdSwitchDelayMs)])
+                            }
+                        </dl>
+                    </section>
+                    <section class="wide" aria-labelledby="info-capabilities">
+                        <h3 id="info-capabilities">@L["playerInfo.capabilities"]</h3>
+                        @{
+                            // What the device takes next to what the player accepts, one row per way of carrying the audio.
+                            var pcm = new Dictionary<string, SortedSet<uint>>();
+                            var dsd = new SortedSet<uint>();
+                            foreach (var format in p.Capabilities.Formats)
+                            {
+                                if (format is AudioFormat.Pcm pcmFormat)
+                                {
+                                    var label = Formats.SampleLabel(pcmFormat);
+                                    if (!pcm.TryGetValue(label, out var labelRates))
+                                    {
+                                        pcm[label] = labelRates = [];
+                                    }
+                                    labelRates.Add(pcmFormat.SampleRateHz);
+                                }
+                                else if (format is AudioFormat.Dsd dsdFormat)
+                                {
+                                    dsd.Add(dsdFormat.BitRateHz);
+                                }
+                            }
+                            List<string> acceptedDsd = dsd.Count > 0 ? [DsdRates(dsd)] : [];
+                            var dop = options.Dsd is DsdOutput.Dop;
+                            var rows = new List<(string Kind, List<string> Device, List<string> Accepted)>
+                            {
+                                (L["playerInfo.pcm"], read?.Pcm.Select(support =>
+                                {
+                                    var declared = support.Range;
+                                    var supported = support.RatesHz;
+                                    var wider = declared is not null && (supported.Count == 0 || declared.MinHz < supported[0] || declared.MaxHz > supported[^1]);
+                                    var range = wider ? $" ({L["playerInfo.range", Formats.NumberLabel(declared!.MinHz / 1000.0, 1), Formats.NumberLabel(declared.MaxHz / 1000.0, 1)]})" : string.Empty;
+                                    return $"{Named("playerInfo.samples.", support.Sample)}: {(supported.Count > 0 ? Kilohertz(supported) : none)}{range}";
+                                }).ToList() ?? [], [.. pcm.Select(pair => $"{pair.Key}: {Kilohertz(pair.Value)}")]),
+                                (L["playerInfo.nativeDsd"], read?.NativeDsd.Select(support => $"{L["playerInfo.word", Named("playerInfo.words.", support.Word)]}: {DsdRates(support.BitRatesHz)}").ToList() ?? [], dop ? [] : acceptedDsd),
+                                (L["playerInfo.dop"], read?.Dop.Select(support => $"{L["playerInfo.dopCarrier", Named("playerInfo.samples.", support.Carrier)]}: {DsdRates(support.BitRatesHz)}").ToList() ?? [], dop ? acceptedDsd : []),
+                            };
+                        }
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@L["playerInfo.transport"]</th>
+                                    <th scope="col">@L["playerInfo.onDevice"]</th>
+                                    <th scope="col">@L["playerInfo.accepted"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var index = 0; index < rows.Count; index++)
+                                {
+                                    var row = rows[index];
+                                    if (index > 0 && row.Device.Count == 0 && row.Accepted.Count == 0)
+                                    {
+                                        continue;
+                                    }
+                                    <tr>
+                                        <td class="cell-primary">@row.Kind</td>
+                                        <td data-label="@L["playerInfo.onDevice"]">@Lines(row.Device)</td>
+                                        <td data-label="@L["playerInfo.accepted"]">@Lines(row.Accepted)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (read is null)
+                        {
+                            <p class="muted">@L["playerInfo.notRead"]</p>
+                        }
+                        @{
+                            // Why a shared output accepts one rate of the several the device takes.
+                            var acceptedRates = p.Capabilities.Formats.OfType<AudioFormat.Pcm>().Select(format => format.SampleRateHz).ToHashSet();
+                        }
+                        @if (options.Access == DeviceAccess.Shared && options.RatesHz is null && acceptedRates.Count == 1
+                             && (read?.Pcm.SelectMany(support => support.RatesHz).Any(rate => !acceptedRates.Contains(rate)) ?? false))
+                        {
+                            <p class="muted">@L["playerInfo.sharedRate"]</p>
+                        }
+                        @if (p.DsdCause is { } cause)
+                        {
+                            <p class="muted">@(cause == DsdCause.DeviceWithoutDsd
+                                ? L["playerInfo.dsdCause.device_without_dsd"]
+                                : L["playerInfo.dsdCause.player_without_dsd." + (read?.NativeDsd.Count > 0 ? "native" : "dop")])</p>
+                        }
+                    </section>
+                    @{
+                        // The output opened for the current track, while one plays and the live stream is up.
+                        var output = stale ? null : p.Output;
+                        var delay = p.Output?.DelayUs ?? applied?.DelayUs;
+                    }
+                    <section class="@(output is null ? "span-2" : null)" aria-labelledby="info-buffers">
+                        <h3 id="info-buffers">@L["playerInfo.buffers"]</h3>
+                        <dl class="facts aligned">
+                            @Fact(L["playerInfo.playerBuffer"], L["playerInfo.bytes", Formats.NumberLabel(options.OutputBufferBytes)])
+                            @Fact(L["playerInfo.deviceBuffer"], L["playerInfo.bufferValue",
+                                options.DeviceBuffer switch
+                                {
+                                    null => L["playerInfo.deviceDefault"],
+                                    { Milliseconds: { } milliseconds } => L["playerInfo.milliseconds", Formats.NumberLabel(milliseconds)],
+                                    { Frames: var frames } => L["playerInfo.frames", Formats.NumberLabel(frames ?? 0)],
+                                },
+                                applied?.BufferFrames is > 0 ? FramesAt(applied.BufferFrames.Value, applied.SampleRateHz) : L["playerInfo.undeclared"]])
+                            @if (options.DevicePeriod is not null || applied?.PeriodFrames is > 0)
+                            {
+                                @Fact(L["playerInfo.period"], L["playerInfo.bufferValue",
+                                    options.DevicePeriod switch
+                                    {
+                                        null => L["playerInfo.deviceDefault"],
+                                        { Count: { } count } => L["playerInfo.perBuffer", count],
+                                        { Frames: var frames } => L["playerInfo.frames", Formats.NumberLabel(frames ?? 0)],
+                                    },
+                                    applied?.PeriodFrames is > 0 ? FramesAt(applied.PeriodFrames.Value, applied.SampleRateHz) : L["playerInfo.undeclared"]])
+                            }
+                            @Fact(L["playerInfo.maxBlock"], L["playerInfo.bytes", Formats.NumberLabel(p.Capabilities.MaxAudioPayload)])
+                            @Fact(L["playerInfo.bufferedUnits"], stale ? "—" : p.Playback is { } playback ? Formats.NumberLabel(playback.BufferedUnits.Value) : none)
+                            @Fact(L["playerInfo.deviceDelay"], stale ? "—" : delay is { } microseconds ? L["playerInfo.milliseconds", Formats.NumberLabel(microseconds / 1000.0, 1)] : L["playerInfo.undeclared"])
+                        </dl>
+                    </section>
+                    @if (output is not null)
+                    {
+                        <section aria-labelledby="info-output">
+                            <h3 id="info-output">@L["playerInfo.output"]</h3>
+                            <dl class="facts aligned">
+                                @Fact(L["playerInfo.format"], output.Format switch
+                                {
+                                    DeviceFormat.Pcm format => L["playerInfo.pcmOutput", Formats.RateLabel(format.SampleRateHz), Named("playerInfo.samples.", format.Sample)],
+                                    DeviceFormat.Dsd format => L["playerInfo.dsdOutputFormat", Formats.RateLabel(format.BitRateHz), Named("playerInfo.dsdTransport.", format.Transport)],
+                                    _ => none,
+                                })
+                                @if (output.Format is DeviceFormat.Pcm { DeviceRateHz: { } deviceRate } pcmOutput)
+                                {
+                                    @Fact(L["playerInfo.osResampling"], deviceRate == pcmOutput.SampleRateHz ? L["playerInfo.no"] : L["playerInfo.osResamplingValue", Formats.RateLabel(deviceRate)])
+                                }
+                                @Fact(L["playerInfo.access"], output.Access is { } access ? Named("playerInfo.accessMode.", access) : none)
+                                @Fact(L["playerInfo.volume"], Named("playerInfo.volumeControl.", output.Volume))
+                            </dl>
+                        </section>
+                    }
+                </div>
+            }
+            else
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Warning" Layout="MessageBarLayout.SingleLine">@L["playerInfo.disconnected"]</FluentMessageBar>
+            }
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@(() => dialog!.HideAsync())">@L["common.close"]</FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
+
+@code {
+    private FluentDialog? dialog;
+    private string? playerId;
+    private bool open;
+
+    private PlayerStatus? Player => Live.Snapshot?.Players.Find(candidate => candidate.Id == playerId);
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <summary>Shows the information of a player, which follows the live state while the dialog is open.</summary>
+    /// <param name="id">The identifier of the player.</param>
+    /// <returns>A task that completes when the dialog is shown.</returns>
+    public async Task OpenAsync(string id)
+    {
+        playerId = id;
+        open = true;
+        StateHasChanged();
+        await dialog!.ShowAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Live.Changed += Refresh;
+
+    private static RenderFragment Fact(string label, string value) => @<div><dt>@label</dt><dd>@value</dd></div>;
+
+    private RenderFragment Lines(List<string> lines) =>
+        @<text>@foreach (var line in lines) {<span class="line">@line</span>}@if (lines.Count == 0) {@L["playerInfo.none"]}</text>;
+
+    private void Refresh()
+    {
+        if (open)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void StateChanged(DialogEventArgs change) => open = change.State != DialogState.Closed;
+
+    /// <summary>The label of an enumerated value, under <paramref name="prefix"/> by its name on the wire.</summary>
+    private string Named<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T>(string prefix, T value)
+        where T : struct, Enum => L[prefix + SnakeCaseEnumConverter<T>.Name(value)];
+
+    /// <summary>PCM rates as one list in kHz.</summary>
+    private string Kilohertz(IEnumerable<uint> rates) =>
+        L["formats.kilohertz", string.Join(", ", rates.Select(hz => Formats.NumberLabel(hz / 1000.0, 1)))];
+
+    /// <summary>DSD bit rates by name, in MHz when they have none.</summary>
+    private string DsdRates(IEnumerable<uint> rates) =>
+        string.Join(", ", rates.Select(hz => hz % 2_822_400 != 0 ? L["formats.megahertz", Formats.NumberLabel(hz / 1_000_000.0, 3)] : Formats.RateLabel(hz)));
+
+    /// <summary>Frames as a count and a duration at <paramref name="rate"/>.</summary>
+    private string FramesAt(uint count, uint rate) =>
+        L["playerInfo.framesAt", Formats.NumberLabel(count), Formats.NumberLabel(count * 1000.0 / rate, 1), Formats.RateLabel(rate)];
+}

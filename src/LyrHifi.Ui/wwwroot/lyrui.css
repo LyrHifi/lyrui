@@ -1,0 +1,159 @@
+/* Shared base of every page: all colors come from the Fluent tokens of the active theme. */
+:root { color-scheme: light dark; --lyr-tab-bar-height: 56px; --lyr-top-bar-height: 53px; }
+
+* { box-sizing: border-box; }
+
+html, body { min-width: 320px; margin: 0; background: var(--colorNeutralBackground2); }
+
+body {
+  color: var(--colorNeutralForeground1);
+  font-family: var(--fontFamilyBase);
+  font-size: var(--fontSizeBase300);
+  line-height: var(--lineHeightBase300);
+}
+
+h1, h2, h3, h4, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-size: var(--fontSizeBase600); line-height: var(--lineHeightBase600); }
+h2 { margin-bottom: var(--spacingVerticalS); font-size: var(--fontSizeBase400); line-height: var(--lineHeightBase400); }
+h3 { margin-bottom: var(--spacingVerticalXS); font-size: var(--fontSizeBase300); line-height: var(--lineHeightBase300); }
+p { color: var(--colorNeutralForeground2); }
+a { color: var(--colorBrandForegroundLink); }
+a:hover { color: var(--colorBrandForegroundLinkHover); }
+code { font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase200); overflow-wrap: anywhere; }
+
+:focus-visible:not(fluent-dropdown > [slot='control']) {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+/* A heading receives focus only to bring the reader to the panel it opens. */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible { outline: none; }
+
+.file-picker { display: none; }
+/* An element with `hidden` stays hidden whatever display its own rules give it. */
+[hidden] { display: none !important; }
+
+/* Form fields: the label above, the control as wide as the field; `label-position="before"` puts a short label beside it. */
+fluent-field { display: grid; min-width: 0; }
+fluent-field > [slot='input'] { justify-self: stretch; min-width: 0; }
+fluent-field[label-position='after'] > [slot='input'] { justify-self: start; }
+fluent-field[label-position='before'] { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--spacingHorizontalS); }
+fluent-field[label-position='before'] > [slot='label'] { white-space: nowrap; }
+fluent-text-input, fluent-dropdown { width: 100%; min-width: 0; }
+/* The chosen value stays on one line, cut with an ellipsis. */
+fluent-dropdown > [slot='control'] { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* Page structure shared by the pages. */
+.page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacingVerticalS) var(--spacingHorizontalM); min-height: 32px; margin-bottom: var(--spacingVerticalM); }
+.page-actions { display: flex; flex-wrap: wrap; gap: var(--spacingHorizontalS); }
+.panel { min-width: 0; padding: var(--spacingVerticalM) var(--spacingHorizontalL); background: var(--colorNeutralBackground1); border: 1px solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusLarge); box-shadow: var(--shadow2); }
+.panel + .panel { margin-top: var(--spacingVerticalM); }
+.stack { display: grid; gap: var(--spacingVerticalS); min-width: 0; }
+/* A heading with its actions on the same line. */
+.section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacingVerticalXS) var(--spacingHorizontalS); min-width: 0; }
+.section-header > :is(h1, h2, h3, h4) { margin: 0; overflow-wrap: anywhere; }
+.section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingHorizontalS); }
+
+.field-help, .muted { margin: 0; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); font-weight: var(--fontWeightRegular); }
+.field-error { margin: 0; color: var(--colorStatusDangerForeground1); font-size: var(--fontSizeBase200); }
+/* Fields side by side in equal columns, their labels on one line; one field per row on phones. */
+.form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacingVerticalS) var(--spacingHorizontalM); }
+.form-grid > fluent-field > [slot='label'] { white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingHorizontalS); }
+fluent-message-bar { overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The icon of an action that deletes, in the danger colour while it can be used. */
+fluent-button.delete-action:not([disabled]) { color: var(--colorStatusDangerForeground1); }
+/* A primary button for an action that destroys data. */
+.danger {
+  --colorBrandBackground: var(--colorStatusDangerBackground3);
+  --colorBrandBackgroundHover: var(--colorStatusDangerBackground3Hover);
+  --colorBrandBackgroundPressed: var(--colorStatusDangerBackground3Pressed);
+}
+
+/* Facts shown as label and value. */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--spacingVerticalS) var(--spacingHorizontalM); margin: 0; }
+.facts > div { min-width: 0; }
+.facts .wide { grid-column: 1 / -1; }
+.facts dt { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); line-height: var(--lineHeightBase200); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+/* Facts in two columns: the labels as wide as the longest, the values lined up beside them. */
+.facts.aligned { grid-template-columns: max-content minmax(0, 1fr); gap: var(--spacingVerticalXXS) var(--spacingHorizontalM); }
+.facts.aligned > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+
+/* Repeated rows: tables with the look of the Fluent 2 data grid. */
+.data-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+.data-table th {
+  height: 36px;
+  color: var(--colorNeutralForeground1);
+  font-size: var(--fontSizeBase300);
+  font-weight: var(--fontWeightSemibold);
+  line-height: var(--lineHeightBase300);
+  text-align: start;
+}
+.data-table th, .data-table td {
+  padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+  border-bottom: 1px solid var(--colorNeutralStroke2);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.data-table td { height: 40px; color: var(--colorNeutralForeground1); }
+.data-table th { overflow-wrap: normal; }
+.data-table tbody tr:hover { background: var(--colorSubtleBackgroundHover); }
+.data-table tbody tr.selectable { cursor: pointer; }
+.data-table tbody tr.selectable:active { background: var(--colorSubtleBackgroundPressed); }
+.data-table tbody tr.selected, .data-table tbody tr.selected:hover { background: var(--colorSubtleBackgroundSelected); }
+.data-table .cell-actions { width: 1%; white-space: nowrap; text-align: end; }
+.data-table .no-data td { color: var(--colorNeutralForeground3); }
+/* The rows of a log table are grids of their own. */
+.log-table, .log-table > thead, .log-table > tbody { display: block; }
+.log-table > thead { position: sticky; top: 0; z-index: 1; background: var(--colorNeutralBackground1); }
+
+/* Dialogs: the width of the content, within the viewport; a dialog sets its own with `--lyr-dialog-width`. A declarative dialog has no `size`, and this rule takes the place of FluentUI's 600px. */
+fluent-dialog[fuib]:not([size])::part(dialog) { width: calc(100% - 2 * var(--spacingHorizontalL)); max-width: var(--lyr-dialog-width, 600px); }
+fluent-dialog-body > [slot='title'] { overflow-wrap: anywhere; }
+/* The sticky title stays above the dropdowns, which raise their own control, when the content scrolls under it. */
+fluent-dialog-body::part(title) { z-index: 2; }
+
+/* The language selector takes the width of the longest language. */
+.language-selector fluent-dropdown { width: auto; min-width: 8rem; }
+
+/* Phones. */
+@media (max-width: 640px) {
+  h1 { font-size: var(--fontSizeBase500); line-height: var(--lineHeightBase500); }
+  /* Toasts span the width below the app bar. */
+  fluent-toast-b { --toast-width: calc(100vw - 32px); }
+  fluent-toast-b::part(dialog) { margin-block-start: var(--lyr-top-bar-height); }
+  /* The 44px targets of a toast reach into its padding, so the toast keeps its height. */
+  fluent-toast-b > fluent-button[slot='action'] { margin-block: -12px; margin-inline-end: -12px; }
+  fluent-toast-b > [slot='footer'] fluent-link { margin-block: -12px; }
+  .panel { padding: var(--spacingVerticalM); }
+
+  /* Touch targets of at least 44px. */
+  fluent-button, fluent-toggle-button { min-height: 44px; }
+  fluent-button[icon-only] { min-width: 44px; }
+  fluent-link:not([inline]) { display: inline-flex; align-items: center; min-height: 44px; }
+  fluent-text-input::part(root) { height: 44px; }
+  /* The padding of the dropdown's own box gives the 44px: its value and chevron stay one centred row. */
+  fluent-dropdown { --spacingVerticalSNudge: 11px; }
+  fluent-checkbox { --size: 20px; }
+  fluent-field[label-position='after'] { min-height: 44px; align-items: center; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+
+  /* A table becomes a list: each row a block with its main value first, then the others on one line. */
+  .data-table, .data-table tbody { display: block; }
+  .data-table thead { display: none; }
+  .data-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXXS) var(--spacingHorizontalS); min-height: 56px; padding: var(--spacingVerticalS) 0; border-bottom: 1px solid var(--colorNeutralStroke2); }
+  .data-table td { display: block; height: auto; padding: 0; border: 0; color: var(--colorNeutralForeground2); font-size: var(--fontSizeBase200); line-height: var(--lineHeightBase200); }
+  .data-table td.cell-primary { flex: 1 0 100%; order: -1; color: var(--colorNeutralForeground1); font-size: var(--fontSizeBase300); line-height: var(--lineHeightBase300); font-weight: var(--fontWeightSemibold); }
+  .data-table td[data-label]::before { content: attr(data-label) ' '; color: var(--colorNeutralForeground3); }
+  .data-table td:not(.cell-primary, .cell-actions):has(+ td:not(.cell-primary, .cell-actions))::after { content: '·'; margin-inline-start: var(--spacingHorizontalS); color: var(--colorNeutralForeground3); }
+  /* The actions stay on the row of the main value, at its end; the other values go on the line below. */
+  .data-table tr:has(> td.cell-actions) > td.cell-primary { flex: 1 1 0; min-width: 0; }
+  .data-table td.cell-actions { order: -1; display: flex; justify-content: flex-end; gap: var(--spacingHorizontalXXS); width: auto; }
+  .data-table tbody tr:has(> td.cell-actions)::after { content: ''; flex-basis: 100%; order: -1; }
+  .data-table .no-data td { flex: 1 0 100%; }
+
+  /* Dialogs fill the screen, with their actions at the bottom; short confirmations (`confirm-dialog`) stay centred. */
+  fluent-dialog[fuib]:not(.confirm-dialog)::part(dialog) { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  fluent-dialog:not(.confirm-dialog) fluent-dialog-body { min-height: 100dvh; grid-template-rows: auto 1fr auto; padding-inline: var(--spacingHorizontalL); }
+}

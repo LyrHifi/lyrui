@@ -1,0 +1,6 @@
+/* The sections flow in two columns. */
+.settings { columns: 2 30rem; column-gap: var(--spacingHorizontalM); }
+.page-heading { column-span: all; }
+.panel { break-inside: avoid; margin-bottom: var(--spacingVerticalM); }
+.panel + .panel { margin-top: 0; }
+.engine-form { margin-top: var(--spacingVerticalM); }

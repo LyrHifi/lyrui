@@ -1,0 +1,296 @@
+@page "/profiles"
+@using System.Buffers
+@using System.Text
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject ProfileDraft Drafts
+@inject IFileSaver Files
+@inject Toasts Toasts
+@inject NavigationManager Navigation
+@inject PageScript Script
+
+@* The saved profiles, with creation, duplication, import, export and deletion. *@
+<LyrPageTitle Key="titles.profiles" />
+<header class="page-heading">
+    <h1>@L["titles.profiles"]<InfoHint Text="@L["profiles.assignedHelp"]" /></h1>
+    <div class="page-actions">
+        <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="CreateAsync">@L["profiles.create"]</FluentButton>
+        <FluentButton Id="@importButtonId" Type="ButtonType.Button">@L["profiles.import"]</FluentButton>
+        <FluentInputFile Id="@importInputId" AnchorId="@importButtonId" Accept=".json,application/json" DragDropZoneVisible="false" OnInputFileChange="ChooseImportAsync" />
+    </div>
+</header>
+
+@if (!string.IsNullOrEmpty(pageError))
+{
+    <div class="page-error">
+        <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Error" role="alert">
+            <ChildContent>@pageError</ChildContent>
+            <ActionsTemplate><FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" OnClick="LoadAsync">@L["common.retry"]</FluentButton></ActionsTemplate>
+        </FluentMessageBar>
+    </div>
+}
+
+<section class="panel" aria-label="@L["profiles.list"]">
+    @if (loading)
+    {
+        <FluentSpinner Size="SpinnerSize.Small" aria-label="@L["profiles.loading"]" />
+    }
+    else if (profiles.Count == 0)
+    {
+        <p>@L["profiles.empty"]</p>
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["profiles.name"]</th>
+                    <th scope="col">@L["profiles.filters"]</th>
+                    <th scope="col">@L["profiles.usedBy"]</th>
+                    <th scope="col">@L["profiles.modified"]</th>
+                    <th scope="col"><span class="visually-hidden">@L["profiles.actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var profile in profiles)
+                {
+                    <tr @key="profile.Id">
+                        <td class="cell-primary"><FluentLink Class="profile-link" Href="@($"profiles/{Uri.EscapeDataString(profile.Id)}")">@profile.Document.Name</FluentLink></td>
+                        <td data-label="@L["profiles.filters"]">@profile.Document.Elements.Count</td>
+                        <td data-label="@L["profiles.usedBy"]">@(profile.Players.Count > 0 ? string.Join(", ", profile.Players.Select(player => player.Name)) : "—")</td>
+                        <td data-label="@L["profiles.modified"]">@Formats.DateTimeLabel(profile.UpdatedAt)</td>
+                        <td class="cell-actions">
+                            <IconButton Icon="@CopyIcon" Label="@L["profiles.duplicate"]" AccessibleName="@L["profiles.duplicateOf", profile.Document.Name]" OnClick="@(() => DuplicateAsync(profile))" />
+                            <IconButton Icon="@DownloadIcon" Label="@L["profiles.export"]" AccessibleName="@L["profiles.exportOf", profile.Document.Name]" OnClick="@(() => ExportAsync(profile))" />
+                            <IconButton Icon="@DeleteIcon"
+                                        Danger
+                                        Label="@(profile.Players.Count > 0 ? L["profiles.assigned"] : L["common.delete"])"
+                                        AccessibleName="@L["profiles.deleteOf", profile.Document.Name]"
+                                        Disabled="@(profile.Players.Count > 0 || Live.Stale)"
+                                        OnClick="@(() => AskDeleteAsync(profile))" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<FluentDialog @ref="importDialog" Modal="false" aria-labelledby="import-title" OnStateChange="ImportStateChanged">
+    <FluentDialogBody>
+        <TitleTemplate><h2 id="import-title">@L["profiles.importTitle"]<InfoHint Text="@L["profiles.importHelp"]" /></h2></TitleTemplate>
+        <ChildContent>
+            <div class="stack">
+                @if (importing)
+                {
+                    <FluentSpinner Size="SpinnerSize.Small" aria-label="@L["profiles.reading"]" />
+                }
+                @if (!string.IsNullOrEmpty(importError))
+                {
+                    <p class="field-error" role="alert">@importError</p>
+                }
+                @if (preview is { } current)
+                {
+                    <dl class="facts">
+                        <div><dt>@L["profiles.name"]</dt><dd>@(current.Document.Name.Length > 0 ? current.Document.Name : "—")</dd></div>
+                        <div><dt>@L["editor.headroom"]</dt><dd>@(current.Document.AutoHeadroom ? L["editor.autoHeadroomShort"] : $"{Formats.NumberLabel(current.Document.HeadroomDb, 15)} dB")</dd></div>
+                        <div><dt>@L["profiles.filters"]</dt><dd>@current.Document.Elements.Count</dd></div>
+                    </dl>
+                    @if (current.Validation is ImportValidation.Invalid invalid)
+                    {
+                        <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Warning">@L["profiles.invalid", invalid.Error.Message]</FluentMessageBar>
+                    }
+                }
+            </div>
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Type="ButtonType.Button" OnClick="@(() => importDialog!.HideAsync())">@L["common.cancel"]</FluentButton>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@(preview is null)" OnClick="OpenImportAsync">@L["profiles.openInEditor"]</FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
+
+<ConfirmDialog @ref="deleteDialog"
+               Title="@L["profiles.deleteTitle", deleteTarget?.Document.Name ?? string.Empty]"
+               Text="@L["profiles.deleteHelp"]"
+               CancelLabel="@L["common.cancel"]"
+               ConfirmLabel="@(deleting ? L["profiles.deleting"] : L["common.delete"])"
+               ConfirmDisabled="@(deleting || Live.Stale)"
+               Danger
+               Confirmed="ConfirmDeleteAsync"
+               Closed="@(() => deleteTarget = null)" />
+
+@code {
+    /// <summary>The largest profile document the server reads.</summary>
+    private const long MaximumImportBytes = 4 * 1024 * 1024;
+    private static readonly Icon CopyIcon = new Icons.Regular.Size20.Copy();
+    private static readonly Icon DownloadIcon = new Icons.Regular.Size20.ArrowDownload();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+    private static readonly Regex FileNameUnsafe = new("""[\\/:*?"<>|]+""");
+    private readonly string importButtonId = Identifier.NewId();
+    private readonly string importInputId = Identifier.NewId();
+    private FluentDialog? importDialog;
+    private ConfirmDialog? deleteDialog;
+    private List<ProfileListing> profiles = [];
+    private bool loading = true;
+    private string pageError = string.Empty;
+    private ProfileImportPreview? preview;
+    private string importError = string.Empty;
+    private bool importing;
+    private ProfileListing? deleteTarget;
+    private bool deleting;
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += Refresh;
+        await LoadAsync();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        pageError = string.Empty;
+        try
+        {
+            profiles = await Api.GetProfilesAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            pageError = L.ApiErrorMessage(failure, L["profiles.readFailed"]);
+        }
+        loading = false;
+    }
+
+    /// <summary>A new or imported profile opens unsaved in the editor.</summary>
+    private async Task OpenUnsavedAsync(ProfileDocument document)
+    {
+        await Drafts.StoreAsync(new ProfileEditorDraft("new", document, null, JsonSerializer.Serialize(ProfileEditor.EmptyDocument(string.Empty), UiJson.Info<ProfileDocument>()), true));
+        Navigation.NavigateTo("profiles/new");
+    }
+
+    private async Task CreateAsync()
+    {
+        await Drafts.ClearAsync();
+        Navigation.NavigateTo("profiles/new");
+    }
+
+    private async Task DuplicateAsync(ProfileListing profile)
+    {
+        try
+        {
+            var catalog = await Api.GetProfileCatalogAsync();
+            var name = L["profiles.copyOf", profile.Document.Name].Value;
+            await OpenUnsavedAsync(profile.Document with { Name = name.Length > catalog.Limits.MaximumNameCharacters ? name[..catalog.Limits.MaximumNameCharacters] : name });
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["profiles.duplicateFailed"], L.ApiErrorMessage(failure, L["profiles.duplicateFailed"]));
+        }
+    }
+
+    private async Task ExportAsync(ProfileListing profile)
+    {
+        try
+        {
+            var document = await Api.ExportProfileAsync(profile.Id);
+            var name = FileNameUnsafe.Replace(profile.Document.Name, "_");
+            var json = new ArrayBufferWriter<byte>();
+            using (var writer = new Utf8JsonWriter(json, new JsonWriterOptions { Indented = true, IndentSize = 2 }))
+            {
+                JsonSerializer.Serialize(writer, document, UiJson.Info<ProfileDocument>());
+            }
+            await Files.SaveJsonAsync($"{(name.Length > 0 ? name : "profile")}.json", Encoding.UTF8.GetString(json.WrittenSpan));
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["profiles.exportFailed"], L.ApiErrorMessage(failure, L["profiles.exportFailed"]));
+        }
+    }
+
+    private async Task ChooseImportAsync(InputFileChangeEventArgs change)
+    {
+        await Script.ClearFileInputAsync(importInputId);
+        var file = change.File;
+        preview = null;
+        importError = string.Empty;
+        await importDialog!.ShowAsync();
+        if (file.Size == 0 || file.Size > MaximumImportBytes)
+        {
+            importError = L["profiles.fileInvalid", file.Name];
+            return;
+        }
+        importing = true;
+        StateHasChanged();
+        try
+        {
+            string text;
+            using (var reader = new StreamReader(file.OpenReadStream(MaximumImportBytes)))
+            {
+                text = await reader.ReadToEndAsync();
+            }
+            preview = await Api.PreviewProfileImportAsync(text);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException or IOException)
+        {
+            importError = L.ApiErrorMessage(failure, L["profiles.notAProfile", file.Name]);
+        }
+        importing = false;
+    }
+
+    private async Task OpenImportAsync()
+    {
+        if (preview is not { } current)
+        {
+            return;
+        }
+        await importDialog!.HideAsync();
+        await OpenUnsavedAsync(current.Document);
+    }
+
+    private void ImportStateChanged(DialogEventArgs change)
+    {
+        if (change.State == DialogState.Closed)
+        {
+            preview = null;
+            importError = string.Empty;
+        }
+    }
+
+    private async Task AskDeleteAsync(ProfileListing profile)
+    {
+        deleteTarget = profile;
+        await deleteDialog!.ShowAsync();
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (deleteTarget is not { } target || deleting)
+        {
+            return;
+        }
+        deleting = true;
+        try
+        {
+            await Api.DeleteProfileAsync(target.Id);
+            deleting = false;
+            await deleteDialog!.HideAsync();
+            profiles = profiles.Where(profile => profile.Id != target.Id).ToList();
+            await Toasts.SuccessAsync(L["profiles.deleted", target.Document.Name]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            deleting = false;
+            await Toasts.ErrorAsync(L["profiles.deleteFailed"], L.ApiErrorMessage(failure, L["profiles.deleteFailed"]));
+        }
+    }
+
+}

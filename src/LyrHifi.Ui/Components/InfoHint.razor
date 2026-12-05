@@ -1,0 +1,27 @@
+@* An "i" next to a label or a heading that shows a short explanation on click or tap; a tap outside or Escape closes it. *@
+<span class="info-hint">
+    <FluentButton Id="@id"
+                  Class="trigger"
+                  Appearance="ButtonAppearance.Transparent"
+                  Size="ButtonSize.Small"
+                  Type="ButtonType.Button"
+                  IconOnly
+                  IconStart="@InfoIcon"
+                  StopPropagation
+                  aria-label="@L["common.moreInfo"]"
+                  aria-expanded="@(open ? "true" : "false")"
+                  OnClick="@(() => open = !open)" />
+    <FluentPopover AnchorId="@id" @bind-Opened="open">
+        <div class="bubble" role="note">@Text</div>
+    </FluentPopover>
+</span>
+
+@code {
+    private static readonly Icon InfoIcon = new Icons.Regular.Size20.Info();
+    private readonly string id = Identifier.NewId();
+    private bool open;
+
+    /// <summary>The explanation.</summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = string.Empty;
+}

@@ -1,0 +1,3 @@
+.page-error { margin-bottom: var(--spacingVerticalM); }
+td ::deep .profile-link { font-weight: var(--fontWeightSemibold); }
+.facts { margin-bottom: var(--spacingVerticalM); }

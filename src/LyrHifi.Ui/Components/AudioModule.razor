@@ -1,0 +1,310 @@
+@using LyrHifi.Ui.Models.Json
+
+@* The fields of one profile element; every edit raises the changed element. A number field is keyed by the element and the
+   value it edits, so it keeps the focus while the user types and starts afresh for another element. *@
+<div class="module-fields @(Element.Bypass ? "disabled-fields" : null)">
+    @if (Element is EqElement or GainElement or DelayElement or BiquadElement)
+    {
+        <fieldset class="channels">
+            <legend>@L["module.channels"]</legend>
+            @foreach (var (number, label) in ChannelLabels)
+            {
+                <FluentCheckbox @key="(number, channelRevision)"
+                                Label="@label"
+                                LabelPosition="LabelPosition.After"
+                                Value="@HasChannel(number)"
+                                ValueChanged="@(checkedNow => ToggleChannelAsync(number, checkedNow))" />
+            }
+        </fieldset>
+    }
+    @switch (Element)
+    {
+        case FirElement fir:
+            <AudioConvolution Element="fir" Impulses="Impulses" Changed="Changed" ImpulsesChange="ImpulsesChange" VariantRateChange="VariantRateChange" />
+            break;
+        case GainElement gain:
+            var gainLimits = Limits("gain");
+            <FluentNumberInput @key="@((Element.Id, "GainDb"))" TValue="double" Immediate Class="value-field" Label="@L["module.gain"]" Step="0.1" Min="@gainLimits.GainDb!.Minimum" Max="@gainLimits.GainDb.Maximum"
+                               Value="@gain.GainDb" ValueChanged="@(value => Changed.InvokeAsync(gain with { GainDb = value }))" />
+            break;
+        case EqElement eq:
+            var eqLimits = Limits("eq");
+            <div class="eq-fields">
+                <FluentSelect TOption="EqShape" TValue="EqShape" Label="@L["module.shape"]" Items="@eqLimits.Shapes"
+                              OptionText="@(shape => L["elements.shapes." + SnakeCaseEnumConverter<EqShape>.Name(shape)])"
+                              Value="@eq.Shape" ValueChanged="@(shape => EqShapeAsync(eq, shape))" />
+                <FluentNumberInput @key="@((Element.Id, "FrequencyHz"))" TValue="double" Immediate Label="@L["module.frequency"]" Min="@eqLimits.FrequencyHz!.Minimum" Max="@eqLimits.FrequencyHz.Maximum"
+                                   Value="@eq.FrequencyHz" ValueChanged="@(value => Changed.InvokeAsync(eq with { FrequencyHz = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "Q"))" TValue="double" Immediate Label="@L["module.q"]" Step="0.01" Min="@eqLimits.Q!.Minimum" Max="@eqLimits.Q.Maximum"
+                                   Value="@eq.Q" ValueChanged="@(value => Changed.InvokeAsync(eq with { Q = value }))" />
+                @if (eq.GainDb is { } eqGain)
+                {
+                    <FluentNumberInput @key="@((Element.Id, "EqGainDb"))" TValue="double" Immediate Label="@L["module.gain"]" Step="0.1" Min="@eqLimits.GainDb!.Minimum" Max="@eqLimits.GainDb.Maximum"
+                                       Value="@eqGain" ValueChanged="@(value => Changed.InvokeAsync(eq with { GainDb = value }))" />
+                }
+            </div>
+            break;
+        case DelayElement delay:
+            var delayLimits = Limits("delay");
+            <FluentNumberInput @key="@((Element.Id, "DelayMs"))" TValue="double" Immediate Class="value-field" Label="@L["module.delay"]" Step="0.01" Min="@delayLimits.DelayMs!.Minimum" Max="@delayLimits.DelayMs.Maximum"
+                               Message="@L["module.delayDistance", Formats.NumberLabel(delay.DelayMs * SpeedOfSoundCentimetresPerMs, 1)]"
+                               Value="@delay.DelayMs" ValueChanged="@(value => Changed.InvokeAsync(delay with { DelayMs = value }))" />
+            break;
+        case FirfitElement firfit:
+            var curveLimits = Limits("firfit");
+            <div class="knots">
+                <table class="knot-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["module.frequency"]</th>
+                            <th scope="col">@L["module.gain"]</th>
+                            <td></td>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var index = 0; index < firfit.Knots.Count; index++)
+                        {
+                            var row = index;
+                            var knot = firfit.Knots[row];
+                            var frequencyIssue = Issue(KnotFrequencyIssue(firfit.Knots, row, curveLimits.FrequencyHz!));
+                            var gainIssue = Issue(RangeIssue(knot.GainDb, curveLimits.GainDb!));
+                            <tr>
+                                <td>
+                                    <FluentNumberInput @key="@((Element.Id, "KnotFrequencyHz", row))"
+                                                       TValue="double"
+                                                       AriaLabel="@L["module.knotFrequency", row + 1]"
+                                                       Value="@knot.FrequencyHz"
+                                                       Message="@frequencyIssue"
+                                                       MessageState="@(frequencyIssue is null ? null : MessageState.Error)"
+                                                       ValueChanged="@(value => ReplaceKnotAsync(row, current => current with { FrequencyHz = value }))" />
+                                </td>
+                                <td>
+                                    <FluentNumberInput @key="@((Element.Id, "KnotGainDb", row))"
+                                                       TValue="double"
+                                                       Immediate
+                                                       Step="0.1"
+                                                       AriaLabel="@L["module.knotGain", row + 1]"
+                                                       Value="@knot.GainDb"
+                                                       Message="@gainIssue"
+                                                       MessageState="@(gainIssue is null ? null : MessageState.Error)"
+                                                       ValueChanged="@(value => ReplaceKnotAsync(row, current => current with { GainDb = value }))" />
+                                </td>
+                                <td>
+                                    <IconButton Icon="@DeleteIcon" Danger Label="@L["module.removeKnot", row + 1]" Disabled="@(firfit.Knots.Count == 1)"
+                                                OnClick="@(() => Changed.InvokeAsync(firfit with { Knots = [.. firfit.Knots.Where((_, position) => position != row)] }))" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <FluentButton Type="ButtonType.Button" Size="ButtonSize.Small" Appearance="ButtonAppearance.Subtle" IconStart="@AddIcon"
+                              OnClick="@(() => Changed.InvokeAsync(firfit with { Knots = [.. firfit.Knots, new FirfitKnot(Math.Min(firfit.Knots.Max(item => item.FrequencyHz) * 2, curveLimits.FrequencyHz!.Maximum), 0)] }))">
+                    @L["module.addKnot"]
+                </FluentButton>
+            </div>
+            break;
+        case BiquadElement biquad:
+            var a0Issue = Issue(BiquadDivisorIssue(biquad));
+            var stabilityIssue = a0Issue is null ? Issue(BiquadStabilityIssue(biquad)) : null;
+            <div class="biquad-fields">
+                <span class="biquad-row-label">@L["module.numerator"]</span>
+                <FluentNumberInput @key="@((Element.Id, "B0"))" TValue="double" Immediate Label="b0" Step="0.001" Value="@biquad.B0" ValueChanged="@(value => Changed.InvokeAsync(biquad with { B0 = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "B1"))" TValue="double" Immediate Label="b1" Step="0.001" Value="@biquad.B1" ValueChanged="@(value => Changed.InvokeAsync(biquad with { B1 = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "B2"))" TValue="double" Immediate Label="b2" Step="0.001" Value="@biquad.B2" ValueChanged="@(value => Changed.InvokeAsync(biquad with { B2 = value }))" />
+                <span class="biquad-row-label">@L["module.denominator"]</span>
+                <FluentNumberInput @key="@((Element.Id, "A0"))" TValue="double" Immediate Label="a0" Step="0.001" Value="@biquad.A0"
+                                   Message="@a0Issue" MessageState="@(a0Issue is null ? null : MessageState.Error)"
+                                   ValueChanged="@(value => Changed.InvokeAsync(biquad with { A0 = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "A1"))" TValue="double" Immediate Label="a1" Step="0.001" Value="@biquad.A1"
+                                   Message="@(stabilityIssue is null ? null : string.Empty)" MessageState="@(stabilityIssue is null ? null : MessageState.Error)"
+                                   ValueChanged="@(value => Changed.InvokeAsync(biquad with { A1 = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "A2"))" TValue="double" Immediate Label="a2" Step="0.001" Value="@biquad.A2"
+                                   Message="@stabilityIssue" MessageState="@(stabilityIssue is null ? null : MessageState.Error)"
+                                   ValueChanged="@(value => Changed.InvokeAsync(biquad with { A2 = value }))" />
+            </div>
+            break;
+        case CrossfeedElement crossfeed:
+            var crossfeedLimits = Limits("crossfeed");
+            var levelsLocked = crossfeed.Preset != CrossfeedPreset.Custom;
+            <div class="crossfeed-fields">
+                <FluentSelect TOption="CrossfeedPreset" TValue="CrossfeedPreset" Label="@L["module.preset"]"
+                              Items="@crossfeedLimits.Presets!.Select(preset => preset.Preset)"
+                              OptionText="@(preset => L["elements.presets." + SnakeCaseEnumConverter<CrossfeedPreset>.Name(preset)])"
+                              Value="@crossfeed.Preset" ValueChanged="@(preset => SelectCrossfeedPresetAsync(crossfeed, preset))" />
+                <FluentNumberInput @key="@((Element.Id, "CutoffHz"))" TValue="double" Immediate Label="@L["module.cutoff"]" Step="10" Min="@crossfeedLimits.CutoffHz!.Minimum" Max="@crossfeedLimits.CutoffHz.Maximum"
+                                   Disabled="@levelsLocked"
+                                   Value="@crossfeed.CutoffHz" ValueChanged="@(value => Changed.InvokeAsync(crossfeed with { CutoffHz = value }))" />
+                <FluentNumberInput @key="@((Element.Id, "FeedDb"))" TValue="double" Immediate LabelTemplate="@LevelLabel" Step="0.5" Min="@crossfeedLimits.FeedDb!.Minimum" Max="@crossfeedLimits.FeedDb.Maximum"
+                                   Disabled="@levelsLocked"
+                                   Value="@crossfeed.FeedDb" ValueChanged="@(value => Changed.InvokeAsync(crossfeed with { FeedDb = value }))" />
+            </div>
+            break;
+    }
+</div>
+
+@code {
+    private static readonly (ushort Number, string Label)[] ChannelLabels = [(1, "L"), (2, "R")];
+    private static readonly Icon AddIcon = new Icons.Regular.Size20.Add();
+    private static readonly Icon DeleteIcon = new Icons.Regular.Size20.Delete();
+    private const double SpeedOfSoundCentimetresPerMs = 34.3;
+    private int channelRevision;
+
+    /// <summary>The element.</summary>
+    [Parameter, EditorRequired]
+    public ProfileElement Element { get; set; } = default!;
+
+    /// <summary>The impulses of the library.</summary>
+    [Parameter]
+    public IReadOnlyList<FirImpulse> Impulses { get; set; } = [];
+
+    /// <summary>What the server accepts in a document.</summary>
+    [Parameter, EditorRequired]
+    public ProfileCatalog Catalog { get; set; } = default!;
+
+    /// <summary>Raised with the element after a change.</summary>
+    [Parameter]
+    public EventCallback<ProfileElement> Changed { get; set; }
+
+    /// <summary>Raised with the library after an import or a generation.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<FirImpulse>> ImpulsesChange { get; set; }
+
+    /// <summary>Raised with the rate of the FIR variant whose response the editor shows.</summary>
+    [Parameter]
+    public EventCallback<uint?> VariantRateChange { get; set; }
+
+    private RenderFragment LevelLabel => @<span>@L["module.level"]<InfoHint Text="@L["module.levelHelp"]" /></span>;
+
+    /// <summary>A new element of the given type with neutral settings; a crossfeed starts from the Bauer preset of the catalog.</summary>
+    /// <param name="type">The type, as the catalog names it.</param>
+    /// <param name="catalog">What the server accepts in a document.</param>
+    /// <param name="name">The name of the element.</param>
+    /// <returns>The element.</returns>
+    public static ProfileElement Create(string type, ProfileCatalog catalog, string name)
+    {
+        var id = Guid.NewGuid().ToString();
+        var all = new Channels(null);
+        switch (type)
+        {
+            case "eq":
+                return new EqElement(id, name, false, all, EqShape.Peak, 1000, 1, 0);
+            case "fir":
+                return new FirElement(id, name, false, string.Empty);
+            case "gain":
+                return new GainElement(id, name, false, all, 0);
+            case "delay":
+                return new DelayElement(id, name, false, all, 0);
+            case "firfit":
+                return new FirfitElement(id, name, false, [new FirfitKnot(1000, 0)]);
+            case "biquad":
+                return new BiquadElement(id, name, false, all, 1, 0, 0, 1, 0, 0);
+            default:
+                var bauer = catalog.Elements.First(entry => entry.Type == "crossfeed").Presets!.First(preset => preset.Preset == CrossfeedPreset.Bauer);
+                return new CrossfeedElement(id, name, false, CrossfeedPreset.Bauer, bauer.CutoffHz!.Value, bauer.FeedDb!.Value);
+        }
+    }
+
+    /// <summary>Whether the server accepts the values of the element: the knots of a curve and the coefficients of a biquad.</summary>
+    /// <param name="element">The element.</param>
+    /// <param name="catalog">What the server accepts in a document.</param>
+    /// <returns><see langword="true"/> when every value is accepted.</returns>
+    public static bool IsValid(ProfileElement element, ProfileCatalog catalog)
+    {
+        switch (element)
+        {
+            case FirfitElement firfit:
+                var limits = catalog.Elements.First(entry => entry.Type == "firfit");
+                return Enumerable.Range(0, firfit.Knots.Count).All(index =>
+                    KnotFrequencyIssue(firfit.Knots, index, limits.FrequencyHz!) is null && RangeIssue(firfit.Knots[index].GainDb, limits.GainDb!) is null);
+            case BiquadElement biquad:
+                return BiquadDivisorIssue(biquad) is null && BiquadStabilityIssue(biquad) is null;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>Why a value is out of its range: a text key and its arguments.</summary>
+    private static (string Key, object[] Arguments)? RangeIssue(double value, ValueRange range) =>
+        value < range.Minimum || value > range.Maximum ? ("module.outOfRange", [range.Minimum, range.Maximum]) : null;
+
+    /// <summary>Why the frequency of a knot is refused: out of range, or the same as another knot.</summary>
+    private static (string Key, object[] Arguments)? KnotFrequencyIssue(IReadOnlyList<FirfitKnot> knots, int index, ValueRange range) =>
+        RangeIssue(knots[index].FrequencyHz, range)
+        ?? (knots.Where((_, position) => position != index).Any(knot => knot.FrequencyHz == knots[index].FrequencyHz) ? ("module.knotDuplicate", []) : null);
+
+    /// <summary>Why a0 is refused: the other coefficients are divided by it.</summary>
+    private static (string Key, object[] Arguments)? BiquadDivisorIssue(BiquadElement biquad) =>
+        biquad.A0 == 0 ? ("module.biquadZeroA0", []) : null;
+
+    /// <summary>Why the denominator is refused: its poles lie on or outside the unit circle.</summary>
+    private static (string Key, object[] Arguments)? BiquadStabilityIssue(BiquadElement biquad)
+    {
+        var (a1, a2) = (biquad.A1 / biquad.A0, biquad.A2 / biquad.A0);
+        return Math.Abs(a2) < 1 && Math.Abs(a1) < 1 + a2 ? null : ("module.biquadUnstable", []);
+    }
+
+    private string? Issue((string Key, object[] Arguments)? issue) =>
+        issue is { } found ? L[found.Key, [.. found.Arguments.Select(argument => argument is double number ? Formats.NumberLabel(number, 2) : argument)]].Value : null;
+
+    /// <summary>Changes one knot of the curve shown; a frequency entered puts the knots back in frequency order.</summary>
+    private Task ReplaceKnotAsync(int index, Func<FirfitKnot, FirfitKnot> change) =>
+        Element is FirfitElement firfit && index < firfit.Knots.Count
+            ? Changed.InvokeAsync(firfit with { Knots = [.. firfit.Knots.Select((knot, position) => position == index ? change(knot) : knot).OrderBy(knot => knot.FrequencyHz)] })
+            : Task.CompletedTask;
+
+    /// <summary>The ranges the server accepts for the fields of one element type.</summary>
+    private ElementCatalog Limits(string type) => Catalog.Elements.First(entry => entry.Type == type);
+
+    /// <summary>Whether the element applies to a channel, from 1.</summary>
+    private bool HasChannel(ushort channel) => Element switch
+    {
+        EqElement eq => eq.Channels.List,
+        GainElement gain => gain.Channels.List,
+        DelayElement delay => delay.Channels.List,
+        BiquadElement biquad => biquad.Channels.List,
+        _ => null,
+    } is not { } list || list.Contains(channel);
+
+    /// <summary>Every channel checked is stored as all; the last checked channel stays checked.</summary>
+    private async Task ToggleChannelAsync(ushort channel, bool selected)
+    {
+        var next = ChannelLabels.Select(item => item.Number).Where(number => number == channel ? selected : HasChannel(number)).ToList();
+        if (next.Count == 0)
+        {
+            channelRevision++;
+            return;
+        }
+        var channels = new Channels(next.Count == ChannelLabels.Length ? null : next);
+        await Changed.InvokeAsync(Element switch
+        {
+            EqElement eq => eq with { Channels = channels },
+            GainElement gain => gain with { Channels = channels },
+            DelayElement delay => delay with { Channels = channels },
+            BiquadElement biquad => biquad with { Channels = channels },
+            _ => Element,
+        });
+    }
+
+    /// <summary>A named preset writes its levels; custom keeps the current ones to edit.</summary>
+    private async Task SelectCrossfeedPresetAsync(CrossfeedElement element, CrossfeedPreset preset)
+    {
+        var next = Limits("crossfeed").Presets!.FirstOrDefault(item => item.Preset == preset);
+        if (next is null || next.Preset == element.Preset)
+        {
+            return;
+        }
+        await Changed.InvokeAsync(next.Preset == CrossfeedPreset.Custom
+            ? element with { Preset = next.Preset }
+            : element with { Preset = next.Preset, CutoffHz = next.CutoffHz!.Value, FeedDb = next.FeedDb!.Value });
+    }
+
+    private async Task EqShapeAsync(EqElement element, EqShape shape)
+    {
+        if (shape == element.Shape)
+        {
+            return;
+        }
+        var takesGain = shape is EqShape.Peak or EqShape.LowShelf or EqShape.HighShelf;
+        await Changed.InvokeAsync(element with { Shape = shape, GainDb = takesGain ? element.GainDb ?? 0 : null });
+    }
+}

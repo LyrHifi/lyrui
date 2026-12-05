@@ -1,0 +1,52 @@
+@inject PageScript Script
+
+@* A form field that chooses files with a Fluent button and lists the names chosen. *@
+<div class="file-field">
+    <FluentLabel>@Label@if (!string.IsNullOrEmpty(Hint)) {<InfoHint Text="@Hint" />}</FluentLabel>
+    <div class="choice">
+        <FluentButton Id="@buttonId" Type="ButtonType.Button">@L["impulses.chooseFiles"]</FluentButton>
+        <span class="names">@(Files.Count > 0 ? string.Join(", ", Files.Select(file => file.Name)) : L["impulses.noFileChosen"])</span>
+        <FluentInputFile Id="@inputId"
+                         AnchorId="@buttonId"
+                         Multiple="@Multiple"
+                         Accept="@Accept"
+                         DragDropZoneVisible="false"
+                         OnInputFileChange="@(async change =>
+                                            {
+                                                await Script.ClearFileInputAsync(inputId);
+                                                await FilesChanged.InvokeAsync(change.GetMultipleFiles(change.FileCount));
+                                            })" />
+    </div>
+</div>
+
+@code {
+    private readonly string buttonId = Identifier.NewId();
+    private readonly string inputId = Identifier.NewId();
+
+    /// <summary>The label of the field.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>A short explanation behind an "i" next to the label.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>The file types offered, as the <c>accept</c> attribute of a file input.</summary>
+    [Parameter]
+    public string? Accept { get; set; }
+
+    /// <summary>Several files can be chosen at once.</summary>
+    [Parameter]
+    public bool Multiple { get; set; }
+
+    /// <summary>
+    /// The files chosen. A caller reads each with <see cref="IBrowserFile.OpenReadStream"/> and the size limit of its
+    /// import as <c>maxAllowedSize</c>: the default limit is 500 KB.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<IBrowserFile> Files { get; set; } = [];
+
+    /// <summary>Raised with the files of each choice.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<IBrowserFile>> FilesChanged { get; set; }
+}

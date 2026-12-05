@@ -1,0 +1,10 @@
+@inject NavigationManager Navigation
+
+@code {
+    /// <summary>The address to go to, relative to the base of the interface.</summary>
+    [Parameter, EditorRequired]
+    public string To { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => Navigation.NavigateTo(To, replace: true);
+}

@@ -1,0 +1,329 @@
+@page "/settings"
+@using System.Globalization
+@using LyrHifi.Ui.Models.Json
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+
+@* Source, engine, player addresses and pipeline limit. *@
+<LyrPageTitle Key="titles.settings" />
+<div class="settings">
+    <header class="page-heading"><h1>@L["titles.settings"]</h1></header>
+
+    <section class="panel" aria-labelledby="source-title">
+        <h2 id="source-title">@L["settings.sourceTitle"]</h2>
+        <SourceSettings />
+    </section>
+
+    <section class="panel" aria-labelledby="engine-title">
+        <h2 id="engine-title">@L["settings.engineTitle"]<InfoHint Text="@L["settings.engineHelp"]" /></h2>
+        <EngineStatus />
+        <form class="stack engine-form" @onsubmit="SaveEngineAsync" novalidate>
+            <FluentCheckbox Label="@L["settings.multiThreaded"]"
+                            LabelPosition="LabelPosition.After"
+                            Name="multiThreaded"
+                            @bind-Value="engineMultiThreaded"
+                            @bind-Value:after="EngineEdited" />
+            <div class="form-grid">
+                <FluentSelect TOption="BackendChoice"
+                              TValue="string"
+                              Label="@L["settings.backend"]"
+                              Name="backend"
+                              Items="backendChoices"
+                              OptionValue="@(choice => choice.Value)"
+                              OptionText="@(choice => choice.Label)"
+                              OptionDisabled="@(choice => choice.Disabled)"
+                              @bind-Value="engineBackend"
+                              @bind-Value:after="EngineEdited" />
+                <FluentNumberInput TValue="int?"
+                                   Label="@L["settings.buffer"]"
+                                   Name="buffer"
+                                   Min="BufferMinimum"
+                                   Max="BufferMaximum"
+                                   Step="1"
+                                   Placeholder="@L["settings.bufferDefault"]"
+                                   @bind-Value="engineBuffer"
+                                   @bind-Value:after="EngineEdited" />
+            </div>
+            <div class="actions">
+                <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(savingEngine || !EngineDirty || Live.Stale)">
+                    @(savingEngine ? L["common.saving"] : L["common.save"])
+                </FluentButton>
+            </div>
+            @if (!string.IsNullOrEmpty(engineError))
+            {
+                <p class="field-error" role="alert">@engineError</p>
+            }
+        </form>
+    </section>
+
+    <section class="panel" aria-labelledby="player-title">
+        <h2 id="player-title">@L["settings.playerTitle"]<InfoHint Text="@L["settings.playerHelp"]" /></h2>
+        @if (!string.IsNullOrEmpty(systemError))
+        {
+            <p class="field-error" role="alert">@systemError</p>
+        }
+        @if (system is not null)
+        {
+            <dl class="facts">
+                <div><dt>@L["settings.playerControl"]</dt><dd><code>@system.PlayerControlAddress</code></dd></div>
+                <div><dt>@L["settings.playerAudio"]</dt><dd><code>@system.PlayerAudioAddress</code></dd></div>
+                <div><dt>@L["settings.heartbeat"]</dt><dd>@L["settings.every", Seconds(system.PlayerHeartbeatMs)]</dd></div>
+                <div><dt>@L["settings.timeout"]</dt><dd>@L["settings.silence", Seconds(system.PlayerTimeoutMs)]</dd></div>
+                <div><dt>@L["settings.connected"]</dt><dd>@(connected?.ToString(CultureInfo.CurrentCulture) ?? "—")</dd></div>
+            </dl>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="resources-title">
+        <h2 id="resources-title">@L["settings.resourcesTitle"]</h2>
+        <form class="stack" @onsubmit="SaveResourcesAsync" novalidate>
+            <div class="form-grid">
+                <FluentNumberInput TValue="int?"
+                                   Name="maxPipelines"
+                                   Min="PipelinesMinimum"
+                                   Max="PipelinesMaximum"
+                                   Step="1"
+                                   @bind-Value="maxPipelines"
+                                   @bind-Value:after="@(() => resourcesError = string.Empty)">
+                    <LabelTemplate><span>@L["settings.maxPipelines"]<InfoHint Text="@L["settings.maxPipelinesHelp"]" /></span></LabelTemplate>
+                </FluentNumberInput>
+            </div>
+            <div class="actions">
+                <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@(savingResources || !ResourcesDirty || Live.Stale)">
+                    @(savingResources ? L["common.saving"] : L["common.save"])
+                </FluentButton>
+            </div>
+            @if (!string.IsNullOrEmpty(resourcesError))
+            {
+                <p class="field-error" role="alert">@resourcesError</p>
+            }
+        </form>
+    </section>
+</div>
+
+@code {
+    /// <summary>The fewest samples per processing call the server accepts.</summary>
+    private const int BufferMinimum = 32;
+
+    /// <summary>The most samples per processing call the server accepts.</summary>
+    private const int BufferMaximum = 1 << 30;
+
+    /// <summary>The select value of the CPU computing in double-double.</summary>
+    private const string CpuReferenceValue = "cpu_reference";
+
+    /// <summary>The fewest concurrent processing chains the server accepts.</summary>
+    private const int PipelinesMinimum = 1;
+
+    /// <summary>The most concurrent processing chains the server accepts.</summary>
+    private const int PipelinesMaximum = 64;
+
+    /// <summary>A choice of the engine: <c>cpu</c> or <c>vulkan:&lt;profile&gt;</c>.</summary>
+    private sealed record BackendChoice(string Value, string Label, bool Disabled);
+
+    private SystemInfo? system;
+    private string systemError = string.Empty;
+    private RuntimeSettings? settings;
+    private RuntimeSettings? liveSettings;
+    private int? connected;
+    private bool stale = true;
+    private int? maxPipelines = 4;
+    private string resourcesError = string.Empty;
+    private bool savingResources;
+
+    // The draft of the engine settings: the backend as a value of backendChoices, the buffer null for the SoX default.
+    private string engineBackend = "cpu";
+    private int? engineBuffer;
+    private bool engineMultiThreaded;
+    private IReadOnlyList<BackendChoice> backendChoices = [];
+    private string engineError = string.Empty;
+    private bool savingEngine;
+
+    private bool ResourcesDirty => settings is not null && maxPipelines != (int)settings.MaxPipelines;
+
+    private bool EngineDirty =>
+        settings?.Engine is { } engine
+        && (engineBackend != BackendValue(engine.Backend)
+            || engineBuffer != (int?)engine.BufferSamples
+            || engineMultiThreaded != engine.MultiThreaded);
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= OnLiveChanged;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += OnLiveChanged;
+        ReadLive();
+        var reading = Api.GetSettingsAsync();
+        try
+        {
+            system = await Api.GetSystemAsync();
+            ListBackends();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            systemError = L.ApiErrorMessage(failure, L["settings.systemFailed"]);
+        }
+        try
+        {
+            Accept(await reading, false);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["settings.settingsFailed"], L.ApiErrorMessage(failure, L["settings.settingsFailed"]));
+        }
+    }
+
+    /// <summary>Draws the page again only when the settings, the number of players or the reachability changed.</summary>
+    private void OnLiveChanged() => _ = InvokeAsync(() =>
+    {
+        if (ReadLive())
+        {
+            StateHasChanged();
+        }
+    });
+
+    /// <summary>Takes what the page shows from the live state.</summary>
+    /// <returns>Whether any of it changed.</returns>
+    private bool ReadLive()
+    {
+        var changed = false;
+        var current = Live.Snapshot?.Settings;
+        if (current is not null && !ReferenceEquals(current, liveSettings))
+        {
+            liveSettings = current;
+            Accept(current, false);
+            changed = true;
+        }
+        int? players = Live.Stale ? null : Live.Snapshot?.Players.Count;
+        if (players != connected || Live.Stale != stale)
+        {
+            connected = players;
+            stale = Live.Stale;
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static string BackendValue(EngineBackend backend) => backend switch
+    {
+        EngineBackend.Vulkan vulkan => "vulkan:" + SnakeCaseEnumConverter<VulkanProfile>.Name(vulkan.Profile),
+        EngineBackend.CpuReference => CpuReferenceValue,
+        _ => "cpu",
+    };
+
+    private void EngineEdited() => engineError = string.Empty;
+
+    private string Seconds(ulong milliseconds) => L["settings.seconds", Formats.NumberLabel(milliseconds / 1000d, 1)];
+
+    /// <summary>CPU, the CPU reference and the Vulkan profiles; a backend that failed its check stays listed, disabled unless it is the saved one.</summary>
+    private void ListBackends()
+    {
+        var saved = settings is not null ? BackendValue(settings.Engine.Backend) : "cpu";
+        var choices = new List<BackendChoice> { new("cpu", L["settings.cpu"], false) };
+        var reference = L["settings.cpu_reference"].Value;
+        choices.Add(system?.Engine.CpuReferenceProblem is null
+            ? new(CpuReferenceValue, reference, false)
+            : new(CpuReferenceValue, L["output.unavailable", reference], saved != CpuReferenceValue));
+        foreach (var check in system?.Vulkan.Profiles ?? [])
+        {
+            var name = SnakeCaseEnumConverter<VulkanProfile>.Name(check.Profile);
+            var value = "vulkan:" + name;
+            var profile = L["settings.vulkanProfiles." + name];
+            var label = $"Vulkan · {(profile.ResourceNotFound ? name : profile.Value)}";
+            choices.Add(new(value, check.Available ? label : L["output.unavailable", label], !check.Available && value != saved));
+        }
+        backendChoices = choices;
+    }
+
+    private async Task SaveEngineAsync()
+    {
+        if (settings is null || !EngineDirty || savingEngine)
+        {
+            return;
+        }
+        if (engineBuffer is < BufferMinimum or > BufferMaximum)
+        {
+            engineError = L["settings.bufferInvalid", BufferMinimum, BufferMaximum];
+            return;
+        }
+        var separator = engineBackend.IndexOf(':');
+        EngineBackend backend = engineBackend switch
+        {
+            CpuReferenceValue => new EngineBackend.CpuReference(),
+            _ when separator < 0 => new EngineBackend.Cpu(),
+            _ => new EngineBackend.Vulkan(Enum.Parse<VulkanProfile>(engineBackend[(separator + 1)..], ignoreCase: true)),
+        };
+        var engine = new EngineSettings { MultiThreaded = engineMultiThreaded, BufferSamples = (uint?)engineBuffer, Backend = backend };
+        savingEngine = true;
+        engineError = string.Empty;
+        try
+        {
+            var saved = await Api.UpdateSettingsAsync(Update(settings, settings.MaxPipelines, engine));
+            savingEngine = false;
+            Accept(saved, true);
+            await Toasts.SuccessAsync(L["settings.engineSaved"]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            savingEngine = false;
+            await Toasts.ErrorAsync(L["settings.engineFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+    }
+
+    private async Task SaveResourcesAsync()
+    {
+        if (settings is null || !ResourcesDirty || savingResources)
+        {
+            return;
+        }
+        if (maxPipelines is not (>= PipelinesMinimum and <= PipelinesMaximum))
+        {
+            resourcesError = L["settings.maxPipelinesInvalid", PipelinesMinimum, PipelinesMaximum];
+            return;
+        }
+        savingResources = true;
+        resourcesError = string.Empty;
+        try
+        {
+            var saved = await Api.UpdateSettingsAsync(Update(settings, (ulong)maxPipelines.Value, settings.Engine));
+            savingResources = false;
+            Accept(saved, true);
+            await Toasts.SuccessAsync(L["settings.resourcesSaved"]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            savingResources = false;
+            await Toasts.ErrorAsync(L["settings.resourcesFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+    }
+
+    /// <summary>A save of the saved settings with other resources or engine: the stored LMS password stays.</summary>
+    private static SettingsUpdate Update(RuntimeSettings saved, ulong pipelines, EngineSettings engine) => new(
+        saved.Revision,
+        saved.SourceAddress,
+        new LmsWebUpdate(saved.LmsWeb.Enabled, saved.LmsWeb.Port, saved.LmsWeb.Credentials is { } user ? new CredentialsUpdate(user.Username) : null),
+        pipelines,
+        engine);
+
+    /// <summary>Takes saved settings: each form follows them unless it holds a draft and <paramref name="overwrite"/> is false.</summary>
+    private void Accept(RuntimeSettings saved, bool overwrite)
+    {
+        var keepResources = !overwrite && ResourcesDirty;
+        var keepEngine = !overwrite && EngineDirty;
+        settings = saved;
+        if (!keepResources)
+        {
+            maxPipelines = (int)saved.MaxPipelines;
+        }
+        if (!keepEngine)
+        {
+            engineBackend = BackendValue(saved.Engine.Backend);
+            engineBuffer = (int?)saved.Engine.BufferSamples;
+            engineMultiThreaded = saved.Engine.MultiThreaded;
+        }
+        ListBackends();
+    }
+}

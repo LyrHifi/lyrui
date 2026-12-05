@@ -1,0 +1,543 @@
+@using System.Net
+@using LyrHifi.Ui.Models.Json
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+
+@*
+    Edits a player's output configuration. Each change is checked by the server, which returns the choices the player's
+    formats allow and the issues of the draft; a value the player no longer offers stays, marked with the reason, and
+    blocks the saving until the user chooses another.
+*@
+<FluentDialog @ref="dialog" Modal="false" Style="--lyr-dialog-width: 880px" aria-label="@L["output.label", playerName]" OnStateChange="StateChanged">
+    <FluentDialogBody>
+        <TitleTemplate>@L["output.title", playerName]</TitleTemplate>
+        <ChildContent>
+            @if (loadError is not null)
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Error" Layout="MessageBarLayout.SingleLine" role="alert">@loadError</FluentMessageBar>
+            }
+            @if (draft is not null)
+            {
+                <form class="output-form" @onsubmit:preventDefault>
+                    @if (view is { Connected: false })
+                    {
+                        <FluentMessageBar Intent="MessageBarIntent.Warning" Layout="MessageBarLayout.SingleLine">@L["output.disconnected"]</FluentMessageBar>
+                    }
+                    @if (issues.Count > 0)
+                    {
+                        <FluentMessageBar Intent="MessageBarIntent.Error" Layout="MessageBarLayout.SingleLine" role="alert">@(saved ? L["output.savedInvalid"] : L["output.toFix"])</FluentMessageBar>
+                        <ul class="output-issues">
+                            @foreach (var issue in issues)
+                            {
+                                <li>@L.IssueMessage(Formats, issue)</li>
+                            }
+                        </ul>
+                    }
+                    <div class="output-top">
+                        <div class="bit-perfect">
+                            <FluentSwitch Name="bit-perfect"
+                                          LabelTemplate="@BitPerfectLabel"
+                                          LabelPosition="LabelPosition.After"
+                                          Disabled="@(!Editable)"
+                                          Value="@draft.BitPerfect"
+                                          ValueChanged="@(bitPerfect => ChangeAsync(draft! with { BitPerfect = bitPerfect }))" />
+                        </div>
+                        <FluentSelect TOption="Choice<string>"
+                                      TValue="string"
+                                      Name="mode"
+                                      Label="@L["output.conversion"]"
+                                      Placeholder="@L["output.noConversion"]"
+                                      Items="@([new(L["output.automatic"], "automatic", true, 0), new(L["output.perSource"], "per_source", true, 1)])"
+                                      OptionValue="@(choice => choice.Value)"
+                                      OptionText="@(choice => choice.Label)"
+                                      Disabled="@(!Editable || draft.BitPerfect)"
+                                      Value="@(draft.BitPerfect ? null : draft.Mode is ConversionMode.PerSource ? "per_source" : "automatic")"
+                                      ValueChanged="SetModeAsync" />
+                    </div>
+                    @if (!draft.BitPerfect && draft.Mode is ConversionMode.PerSource perSource)
+                    {
+                        <div class="output-sections">
+                            @foreach (var kind in Kinds)
+                            {
+                                if (!sectionChoices.TryGetValue(kind, out var choice))
+                                {
+                                    continue;
+                                }
+                                var section = kind == SourceKind.Pcm ? perSource.Pcm : perSource.Dsd;
+                                var name = SnakeCaseEnumConverter<SourceKind>.Name(kind);
+                                <section @key="kind" class="output-section" aria-labelledby="@($"output-{name}-title")">
+                                    <h3 id="@($"output-{name}-title")">@L["output.sections." + name]</h3>
+                                    <div class="output-grid">
+                                        @Field($"{name}-format", L["output.outputFormat"], choice.Outputs, section is ConversionSection.Pcm ? "pcm" : "dsd", kind, IssueField.Output,
+                                            output => ReplaceAsync(kind, (output == "pcm" ? Sections(kind).Defaults.Pcm : Sections(kind).Defaults.Dsd)!))
+                                        @if (section is ConversionSection.Pcm pcm)
+                                        {
+                                            @Field($"{name}-rate", L["output.rate"], choice.Rates, pcm.Rate, kind, IssueField.Rate,
+                                                rate => ReplaceAsync(kind, pcm with { Rate = rate, RateLimitHz = rate is PcmRate.Fixed ? null : pcm.RateLimitHz }))
+                                            @if (pcm.Rate is not PcmRate.Fixed)
+                                            {
+                                                @Field($"{name}-limit", L["output.rateLimit"], choice.Limits, pcm.RateLimitHz, kind, IssueField.RateLimit,
+                                                    limit => ReplaceAsync(kind, pcm with { RateLimitHz = limit }))
+                                            }
+                                            @Field($"{name}-depth", L["output.depth"], choice.Depths, pcm.Depth, kind, IssueField.Depth,
+                                                depth => ReplaceAsync(kind, pcm with { Depth = depth }))
+                                            @if (choice.Dithers.Count > 0)
+                                            {
+                                                @* The choice of dither keeps the "only where needed" flag, which no dither but none takes. *@
+                                                @Field($"{name}-dither", L["output.dither"], choice.Dithers, pcm.Dither with { WhenNeeded = false }, kind, IssueField.Dither,
+                                                    dither => ReplaceAsync(kind, pcm with { Dither = dither with { WhenNeeded = dither is not Dither.None && pcm.Dither.WhenNeeded } }))
+                                                <FluentSwitch Name="@($"{name}-dither-when-needed")"
+                                                              Label="@L["output.ditherWhenNeeded"]"
+                                                              LabelPosition="LabelPosition.After"
+                                                              Disabled="@(!Editable || pcm.Dither is Dither.None)"
+                                                              Value="@pcm.Dither.WhenNeeded"
+                                                              ValueChanged="@(whenNeeded => ReplaceAsync(kind, pcm with { Dither = pcm.Dither with { WhenNeeded = whenNeeded } }))" />
+                                            }
+                                        }
+                                        else if (section is ConversionSection.Dsd dsd)
+                                        {
+                                            @Field($"{name}-dsd-rate", L["output.dsdRate"], choice.DsdRates, dsd.Rate, kind, IssueField.Rate,
+                                                rate => ReplaceAsync(kind, dsd with { Rate = rate }))
+                                            @* A change of kind starts from the defaults: the SDM Vulkan modulator takes neither a filter nor a trellis. *@
+                                            @Field($"{name}-modulator", L["output.modulator"], choice.Modulators, dsd.Modulator.Kind, kind, IssueField.Modulator,
+                                                modulator => ReplaceAsync(kind, dsd with { Modulator = new Modulator { Kind = modulator, Filter = SdmFilter.Default } }))
+                                            @if (dsd.Modulator.Kind == ModulatorKind.Sdm)
+                                            {
+                                                @Field($"{name}-filter", L["output.modulatorFilter"], choice.Filters, dsd.Modulator.Filter, kind, IssueField.Modulator,
+                                                    filter => ReplaceAsync(kind, dsd with { Modulator = dsd.Modulator with { Filter = filter } }))
+                                            }
+                                        }
+                                    </div>
+                                    <FluentAccordion>
+                                        <FluentAccordionItem Header="@L["output.advanced"]" Size="AccordionItemSize.Small">
+                                            <div class="output-grid">
+                                                @Field($"{name}-quality", L["output.quality"], choice.Qualities, ResamplerOf(section).Quality, kind, IssueField.Resampler,
+                                                    quality => ReplaceAsync(kind, WithResampler(section, ResamplerOf(section) with { Quality = quality })))
+                                                @Field($"{name}-phase", L["output.phase"], choice.Phases, ResamplerOf(section).Phase, kind, IssueField.Resampler,
+                                                    phase => ReplaceAsync(kind, WithResampler(section, ResamplerOf(section) with { Phase = phase })))
+                                                @if (section is ConversionSection.Dsd { Modulator.Kind: ModulatorKind.Sdm } sdm)
+                                                {
+                                                    <FluentCheckbox Name="@($"{name}-trellis")"
+                                                                    Label="@L["output.trellis"]"
+                                                                    Disabled="@(!Editable)"
+                                                                    Value="@(sdm.Modulator.Trellis is not null)"
+                                                                    ValueChanged="@(enabled => ReplaceAsync(kind, sdm with { Modulator = sdm.Modulator with { Trellis = enabled ? options!.Trellis.Default : null } }))" />
+                                                    @if (sdm.Modulator.Trellis is { } trellis && options?.Trellis is { } range)
+                                                    {
+                                                        @Trellis(kind, "order", L["output.trellisOrder", range.Order[0], range.Order[1]], trellis.Order, byte.MaxValue,
+                                                            order => ReplaceAsync(kind, sdm with { Modulator = sdm.Modulator with { Trellis = trellis with { Order = (byte)order } } }))
+                                                        @Trellis(kind, "paths", L["output.trellisPaths", range.Paths[0], range.Paths[1]], trellis.Paths, byte.MaxValue,
+                                                            paths => ReplaceAsync(kind, sdm with { Modulator = sdm.Modulator with { Trellis = trellis with { Paths = (byte)paths } } }))
+                                                        @Trellis(kind, "latency", L["output.trellisLatency", range.Latency[0], range.Latency[1]], trellis.Latency, ushort.MaxValue,
+                                                            latency => ReplaceAsync(kind, sdm with { Modulator = sdm.Modulator with { Trellis = trellis with { Latency = (ushort)latency } } }))
+                                                    }
+                                                }
+                                            </div>
+                                        </FluentAccordionItem>
+                                    </FluentAccordion>
+                                </section>
+                            }
+                        </div>
+                    }
+                </form>
+            }
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Subtle" OnClick="@(() => dialog!.HideAsync())">@L["common.cancel"]</FluentButton>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@(!Editable || busy || issues.Count > 0 || unsent.Count > 0 || Unoffered)" OnClick="SaveAsync">
+                @(saving ? L["common.saving"] : busy ? L["common.checking"] : L["common.save"])
+            </FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
+
+@code {
+    private static readonly SourceKind[] Kinds = [SourceKind.Pcm, SourceKind.Dsd];
+    private FluentDialog? dialog;
+    private string playerId = string.Empty;
+    private string playerName = string.Empty;
+    private ConversionView? view;
+    private PlayerConversion? draft;
+    private ConversionOptions? options;
+    private IReadOnlyList<ConversionIssue> issues = [];
+    private readonly Dictionary<SourceKind, SectionChoices> sectionChoices = [];
+    private string? loadError;
+    private bool busy;
+    private bool open;
+
+    /// <summary>A save is in flight: the draft cannot change until it ends.</summary>
+    private bool saving;
+
+    /// <summary>True while <see cref="issues"/> describe the saved configuration, false once they describe a draft.</summary>
+    private bool saved = true;
+
+    /// <summary>The request whose answer the dialog takes: an answer to an older one is dropped.</summary>
+    private int request;
+    /// <summary>Changes when an emptied trellis field shows its value again.</summary>
+    private readonly Dictionary<(SourceKind Kind, string Parameter), int> trellisRevisions = [];
+    /// <summary>The trellis fields holding a value the configuration cannot hold, with that value: it is not sent, and the saving waits for another.</summary>
+    private readonly Dictionary<(SourceKind Kind, string Parameter), int> unsent = [];
+
+    private RenderFragment BitPerfectLabel => @<span>@L["output.bitPerfect"]<InfoHint Text="@L["output.bitPerfectHelp"]" /></span>;
+
+    private bool Editable => view?.Connected == true && options is not null && !saving && !Live.Stale;
+
+    /// <summary>A field holds a value the player no longer offers.</summary>
+    private bool Unoffered => sectionChoices.Values.Any(choice => choice.Unoffered);
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <summary>Shows the output configuration of a player, read again from the server.</summary>
+    /// <param name="player">The player.</param>
+    /// <returns>A task that completes when the configuration is read.</returns>
+    public async Task OpenAsync(PlayerStatus player)
+    {
+        playerId = player.Id;
+        playerName = player.Name.Length > 0 ? player.Name : player.Id;
+        view = null;
+        draft = null;
+        options = null;
+        issues = [];
+        sectionChoices.Clear();
+        unsent.Clear();
+        loadError = null;
+        saved = true;
+        busy = false;
+        saving = false;
+        open = true;
+        StateHasChanged();
+        await dialog!.ShowAsync();
+        var current = ++request;
+        try
+        {
+            var read = await Api.GetConversionAsync(player.Id);
+            if (current == request)
+            {
+                Apply(read, read.Conversion);
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            if (current == request)
+            {
+                loadError = L.ApiErrorMessage(failure, L["output.readFailed"]);
+            }
+        }
+        StateHasChanged();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Live.Changed += Refresh;
+
+    /// <summary>The live stream going up or down enables or disables the fields.</summary>
+    private void Refresh()
+    {
+        if (open)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    /// <summary>However the dialog closes, an answer still on its way is dropped.</summary>
+    private void StateChanged(DialogEventArgs change)
+    {
+        open = change.State != DialogState.Closed;
+        if (!open)
+        {
+            request++;
+        }
+    }
+
+    private SectionOptions Sections(SourceKind kind) => kind == SourceKind.Pcm ? options!.Pcm : options!.Dsd;
+
+    private static Resampler ResamplerOf(ConversionSection section) => section switch
+    {
+        ConversionSection.Pcm pcm => pcm.Resampler,
+        ConversionSection.Dsd dsd => dsd.Resampler,
+        _ => throw new ArgumentOutOfRangeException(nameof(section)),
+    };
+
+    private static ConversionSection WithResampler(ConversionSection section, Resampler resampler) => section switch
+    {
+        ConversionSection.Pcm pcm => pcm with { Resampler = resampler },
+        ConversionSection.Dsd dsd => dsd with { Resampler = resampler },
+        _ => section,
+    };
+
+    /// <summary>A choice of a field, with why its current value cannot be saved: the issue of the field, or a value the player no longer offers.</summary>
+    private RenderFragment Field<T>(string name, string label, List<Choice<T>> items, T current, SourceKind kind, IssueField field, Func<T, Task> changed)
+    {
+        var issue = issues.FirstOrDefault(candidate => candidate.Section == kind && candidate.Field == field);
+        var problem = issue is not null ? L.IssueMessage(Formats, issue) : items.Exists(item => !item.Offered) ? L["output.notOffered"].Value : null;
+        var selected = items.FindIndex(item => EqualityComparer<T>.Default.Equals(item.Value, current));
+        return @<FluentSelect TOption="Choice<T>"
+                              TValue="int"
+                              Name="@name"
+                              Class="@(problem is null ? null : "unoffered")"
+                              Label="@label"
+                              LabelPosition="LabelPosition.Before"
+                              Items="items"
+                              OptionValue="@(choice => choice.Index)"
+                              OptionText="@(choice => choice.Label)"
+                              Disabled="@(!Editable)"
+                              Value="selected"
+                              ValueChanged="@(index => changed(items[index].Value))"
+                              Message="@problem"
+                              MessageState="MessageState.Error"
+                              MessageCondition="@(problem is null ? FluentFieldCondition.Never : FluentFieldCondition.Always)" />;
+    }
+
+    /// <summary>
+    /// A parameter of the trellis search. An empty field is not a value and shows the current one again; a value beyond what the
+    /// configuration can hold stays in the field, marked, is not sent, and blocks the saving.
+    /// </summary>
+    private RenderFragment Trellis(SourceKind kind, string parameter, string label, int current, int maximum, Func<int, Task> changed)
+    {
+        var field = (kind, parameter);
+        var unsentValue = unsent.TryGetValue(field, out var typed) ? typed : (int?)null;
+        var problem = unsentValue is not null
+            ? L.IssueMessage(Formats, new ConversionIssue(IssueCode.TrellisOutOfRange, kind, null, [], null, null, null, null, null, null))
+            : null;
+        return @<FluentNumberInput @key="@((kind, parameter, trellisRevisions.GetValueOrDefault(field)))"
+                                   TValue="int?"
+                                   Label="@label"
+                                   Disabled="@(!Editable)"
+                                   Value="@(unsentValue ?? current)"
+                                   Message="@problem"
+                                   MessageState="@(problem is null ? null : MessageState.Error)"
+                                   ValueChanged="@(value =>
+                                                 {
+                                                     if (value is not { } number)
+                                                     {
+                                                         unsent.Remove(field);
+                                                         trellisRevisions[field] = trellisRevisions.GetValueOrDefault(field) + 1;
+                                                         return Task.CompletedTask;
+                                                     }
+                                                     if (number < 0 || number > maximum)
+                                                     {
+                                                         unsent[field] = number;
+                                                         return Task.CompletedTask;
+                                                     }
+                                                     unsent.Remove(field);
+                                                     return changed(number);
+                                                 })" />;
+    }
+
+    private Task SetModeAsync(string? kind)
+    {
+        if (kind == "automatic")
+        {
+            return ChangeAsync(draft! with { Mode = new ConversionMode.Automatic() });
+        }
+        var pcm = options!.Pcm.Defaults.Pcm ?? options.Pcm.Defaults.Dsd;
+        var dsd = options.Dsd.Defaults.Dsd ?? options.Dsd.Defaults.Pcm;
+        return pcm is not null && dsd is not null ? ChangeAsync(draft! with { Mode = new ConversionMode.PerSource(pcm, dsd) }) : Task.CompletedTask;
+    }
+
+    private Task ReplaceAsync(SourceKind kind, ConversionSection section) => draft!.Mode is ConversionMode.PerSource mode
+        ? ChangeAsync(draft with { Mode = kind == SourceKind.Pcm ? mode with { Pcm = section } : mode with { Dsd = section } })
+        : Task.CompletedTask;
+
+    /// <summary>Checks a draft the user changed; a value the new options no longer offer stays, marked, until the user chooses another.</summary>
+    private async Task ChangeAsync(PlayerConversion changed)
+    {
+        draft = changed;
+        // A trellis that leaves the draft takes its unsent values with it.
+        foreach (var field in unsent.Keys.Where(field => !(changed is { BitPerfect: false, Mode: ConversionMode.PerSource mode }
+            && (field.Kind == SourceKind.Pcm ? mode.Pcm : mode.Dsd) is ConversionSection.Dsd { Modulator: { Kind: ModulatorKind.Sdm, Trellis: not null } })).ToList())
+        {
+            unsent.Remove(field);
+        }
+        saved = false;
+        busy = true;
+        var current = ++request;
+        try
+        {
+            var checkedView = await Api.CheckConversionAsync(playerId, changed);
+            if (current != request)
+            {
+                return;
+            }
+            busy = false;
+            Apply(checkedView, changed);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            if (current != request)
+            {
+                return;
+            }
+            busy = false;
+            await Toasts.ErrorAsync(L["output.checkFailed"], L.ApiErrorMessage(failure, L["output.checkFailed"]));
+        }
+    }
+
+    /// <summary>The outcome is shown even when the dialog was closed meanwhile.</summary>
+    private async Task SaveAsync()
+    {
+        if (draft is null || busy)
+        {
+            return;
+        }
+        busy = saving = true;
+        var current = ++request;
+        var name = playerName;
+        try
+        {
+            await Api.SaveConversionAsync(playerId, draft);
+            await Toasts.SuccessAsync(L["output.saved", name]);
+            if (current != request)
+            {
+                return;
+            }
+            busy = saving = false;
+            await dialog!.HideAsync();
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            var reported = (failure as ApiException)?.Issues ?? [];
+            if (current == request)
+            {
+                busy = saving = false;
+            }
+            if (current == request && reported.Count > 0)
+            {
+                issues = reported;
+                saved = false;
+            }
+            else
+            {
+                await Toasts.ErrorAsync(L["output.saveFailed"], failure is ApiException { Status: HttpStatusCode.Conflict } ? L["output.playerLeft"]
+                    : reported.Count > 0 ? L.IssueMessages(Formats, reported)
+                    : L.ApiErrorMessage(failure, L["output.saveFailed"]));
+            }
+        }
+    }
+
+    private void Apply(ConversionView applied, PlayerConversion conversion)
+    {
+        view = applied;
+        draft = conversion;
+        options = applied.Options;
+        issues = applied.Issues;
+        sectionChoices.Clear();
+        if (options is null || conversion.Mode is not ConversionMode.PerSource mode)
+        {
+            return;
+        }
+        foreach (var kind in Kinds)
+        {
+            var section = kind == SourceKind.Pcm ? mode.Pcm : mode.Dsd;
+            var offered = Sections(kind);
+            List<string> outputs = [.. new[] { "pcm", "dsd" }.Where(output => (output == "pcm" ? offered.Defaults.Pcm : offered.Defaults.Dsd) is not null)];
+            var resampler = ResamplerOf(section);
+            var choice = new SectionChoices
+            {
+                Outputs = Choices(outputs, section is ConversionSection.Pcm ? "pcm" : "dsd", output => output == "pcm" ? "PCM" : "DSD"),
+                Qualities = Choices(offered.Qualities, resampler.Quality, quality => Formats.ResamplerQualityLabel(SnakeCaseEnumConverter<Quality>.Name(quality))),
+                Phases = Choices(options.Phases, resampler.Phase, phase => Formats.ResamplerPhaseLabel(SnakeCaseEnumConverter<Phase>.Name(phase))),
+            };
+            if (section is ConversionSection.Dsd dsd)
+            {
+                choice.DsdRates = Choices(offered.DsdRates, dsd.Rate, rate => rate switch
+                {
+                    DsdRate.Source => L["output.sameAsSource"],
+                    DsdRate.DacMaximum => L["output.playerMaximum"],
+                    DsdRate.Fixed fixedRate => Formats.RateLabel(fixedRate.Hz),
+                    _ => string.Empty,
+                });
+                choice.Modulators = Choices(offered.Modulators, dsd.Modulator.Kind, modulator => L["output.modulators." + SnakeCaseEnumConverter<ModulatorKind>.Name(modulator)]);
+                choice.Filters = Choices(options.SdmFilters, dsd.Modulator.Filter, filter => filter == SdmFilter.Default
+                    ? L["output.defaultModulator"]
+                    : L["output.modulatorOrder", [.. SnakeCaseEnumConverter<SdmFilter>.Name(filter).ToUpperInvariant().Split('-')]]);
+            }
+            else if (section is ConversionSection.Pcm pcm)
+            {
+                // With a rate the player no longer takes, the other choices cannot be judged.
+                var rateOffered = offered.Rates.Contains(pcm.Rate);
+                choice.Rates = Choices(offered.Rates, pcm.Rate, rate => rate switch
+                {
+                    PcmRate.Source => L["output.sameAsSource"],
+                    PcmRate.DacMaximum => L["output.playerMaximum"],
+                    PcmRate.FamilyMaximum => kind == SourceKind.Dsd ? L["output.familyMaximum441"] : L["output.familyMaximum"],
+                    PcmRate.Fixed fixedRate => Formats.RateLabel(fixedRate.Hz),
+                    _ => string.Empty,
+                });
+                // A fixed rate takes no limit: its field is hidden and its value does not block the saving.
+                choice.Limits = pcm.Rate is PcmRate.Fixed
+                    ? []
+                    : Choices(rateOffered || offered.RateLimitsHz.Contains(pcm.RateLimitHz) ? offered.RateLimitsHz : [.. offered.RateLimitsHz, pcm.RateLimitHz],
+                        pcm.RateLimitHz, limit => limit is { } hz ? L["output.upTo", Formats.RateLabel(hz)] : L["output.noLimit"]);
+                choice.Depths = Choices(rateOffered || offered.Depths.Contains(pcm.Depth) ? offered.Depths : [.. offered.Depths, pcm.Depth],
+                    pcm.Depth, depth => depth is Depth.Fixed fixedDepth ? L["output.bits", fixedDepth.Bits] : L["output.playerMaximum"]);
+                // The choices compare the dither without its "only where needed" flag, which has a switch of its own.
+                var dither = pcm.Dither with { WhenNeeded = false };
+                // Without dither on offer, none is the choice that replaces another one.
+                IReadOnlyList<Dither> dithers = offered.Dithers.Count > 0 ? [.. offered.Dithers.Select(offeredDither => offeredDither with { WhenNeeded = false })] : [new Dither.None()];
+                choice.Dithers = rateOffered && offered.Dithers.Count == 0 && dither is Dither.None
+                    ? []
+                    : Choices(rateOffered || dithers.Contains(dither) ? dithers : [.. dithers, dither], dither, option => option switch
+                    {
+                        Dither.Tpdf => "TPDF",
+                        Dither.SlopedTpdf => L["output.slopedTpdf"],
+                        Dither.NoiseShaping shaping => L["output.noiseShaping", L.ShapingLabel(shaping.Filter)],
+                        _ => L["output.none"],
+                    });
+            }
+            sectionChoices[kind] = choice;
+        }
+    }
+
+    /// <summary>The options of a field; a current value no longer offered is added as unavailable.</summary>
+    private List<Choice<T>> Choices<T>(IEnumerable<T> values, T current, Func<T, string> label)
+    {
+        var list = values.Select((value, index) => new Choice<T>(label(value), value, true, index)).ToList();
+        if (!list.Exists(choice => EqualityComparer<T>.Default.Equals(choice.Value, current)))
+        {
+            list.Add(new Choice<T>(L["output.unavailable", label(current)], current, false, list.Count));
+        }
+        return list;
+    }
+
+    /// <summary>An option of a field.</summary>
+    /// <param name="Label">The text of the option.</param>
+    /// <param name="Value">The value it chooses.</param>
+    /// <param name="Offered">The player accepts the value.</param>
+    /// <param name="Index">The position of the option in its field.</param>
+    private sealed record Choice<T>(string Label, T Value, bool Offered, int Index);
+
+    /// <summary>The options of the fields of a section.</summary>
+    private sealed class SectionChoices
+    {
+        public required List<Choice<string>> Outputs { get; init; }
+
+        public List<Choice<PcmRate>> Rates { get; set; } = [];
+
+        public List<Choice<uint?>> Limits { get; set; } = [];
+
+        public List<Choice<Depth>> Depths { get; set; } = [];
+
+        public List<Choice<Dither>> Dithers { get; set; } = [];
+
+        public List<Choice<DsdRate>> DsdRates { get; set; } = [];
+
+        public List<Choice<ModulatorKind>> Modulators { get; set; } = [];
+
+        public List<Choice<SdmFilter>> Filters { get; set; } = [];
+
+        public required List<Choice<Quality>> Qualities { get; init; }
+
+        public required List<Choice<Phase>> Phases { get; init; }
+
+        /// <summary>A field holds a value the player no longer offers.</summary>
+        public bool Unoffered =>
+            Outputs.Exists(Unavailable) || Rates.Exists(Unavailable) || Limits.Exists(Unavailable) || Depths.Exists(Unavailable)
+            || Dithers.Exists(Unavailable) || DsdRates.Exists(Unavailable) || Modulators.Exists(Unavailable) || Filters.Exists(Unavailable)
+            || Qualities.Exists(Unavailable) || Phases.Exists(Unavailable);
+
+        private static bool Unavailable<T>(Choice<T> choice) => !choice.Offered;
+    }
+}

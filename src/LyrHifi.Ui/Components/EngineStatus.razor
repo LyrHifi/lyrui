@@ -1,0 +1,166 @@
+@using System.Globalization
+@using System.Text.Json
+@using LyrHifi.Ui.Models.Json
+@inject LyrDspApi Api
+@inject Toasts Toasts
+@implements IDisposable
+@inject LiveState Live
+
+@* The two DSP engines checked at startup, and a new check of both on request. *@
+<div class="engine-status">
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+    @if (shown is not null)
+    {
+        <section aria-labelledby="engine-cpu">
+            <h3 id="engine-cpu">@L["engine.cpu"]</h3>
+            <dl class="facts">
+                <div><dt>@L["engine.state"]</dt><dd><FluentBadge Appearance="BadgeAppearance.Tint" Color="@(shown.Engine.Ready ? BadgeColor.Success : BadgeColor.Danger)">@(shown.Engine.Ready ? L["engine.ready"] : L["engine.unavailable"])</FluentBadge></dd></div>
+                <div><dt>@L["engine.version"]</dt><dd>@(string.IsNullOrEmpty(shown.Engine.Version) ? "—" : shown.Engine.Version)</dd></div>
+                <div class="wide"><dt>@L["engine.effects"]</dt><dd>@(shown.Engine.Effects.Count > 0 ? string.Join(", ", shown.Engine.Effects) : "—")</dd></div>
+                <div class="wide"><dt>@L["engine.formats"]</dt><dd>@(shown.Engine.Formats.Count > 0 ? string.Join(", ", shown.Engine.Formats) : "—")</dd></div>
+                <div class="wide">
+                    <dt>@L["settings.cpu_reference"]</dt>
+                    <dd class="profile">
+                        <FluentBadge Appearance="BadgeAppearance.Tint" Color="@(shown.Engine.CpuReferenceProblem is null ? BadgeColor.Success : BadgeColor.Subtle)">@(shown.Engine.CpuReferenceProblem is null ? L["engine.available"] : L["engine.notAvailable"])</FluentBadge>
+                        @if (shown.Engine.CpuReferenceProblem is { } referenceProblem)
+                        {
+                            <span class="reason">@referenceProblem</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+            @if (shown.Engine.Problems.Count > 0)
+            {
+                <FluentMessageBar Layout="MessageBarLayout.MultiLine" Intent="MessageBarIntent.Error">@L["engine.problems", string.Join(" · ", shown.Engine.Problems)]</FluentMessageBar>
+            }
+        </section>
+        <section aria-labelledby="engine-vulkan">
+            <h3 id="engine-vulkan">@L["engine.vulkan"]</h3>
+            <dl class="facts">
+                <div><dt>@L["engine.state"]</dt><dd><FluentBadge Appearance="BadgeAppearance.Tint" Color="@(shown.Vulkan.Device is not null ? BadgeColor.Success : BadgeColor.Subtle)">@(shown.Vulkan.Device is not null ? L["engine.ready"] : L["engine.unavailable"])</FluentBadge></dd></div>
+                <div><dt>@L["engine.gpu"]</dt><dd>@(shown.Vulkan.Device?.Name ?? "—")</dd></div>
+                @if (shown.Vulkan.Device is { } device)
+                {
+                    <div><dt>@L["engine.vulkanApi"]</dt><dd>@device.ApiVersion</dd></div>
+                    <div><dt>FP64</dt><dd>@(device.ShaderFloat64 ? L["engine.yes"] : L["engine.no"])</dd></div>
+                }
+                @if (shown.Vulkan.Problem is { } problem)
+                {
+                    <div class="wide"><dt>@L["engine.problem"]</dt><dd>@problem</dd></div>
+                }
+                else
+                {
+                    @foreach (var check in shown.Vulkan.Profiles)
+                    {
+                        <div class="wide">
+                            <dt>@L["engine.profile", ProfileLabel(check.Profile)]</dt>
+                            <dd class="profile">
+                                <FluentBadge Appearance="BadgeAppearance.Tint" Color="@(check.Available ? BadgeColor.Success : BadgeColor.Subtle)">@(check.Available ? L["engine.available"] : L["engine.notAvailable"])</FluentBadge>
+                                @if (check.Reason is { } reason)
+                                {
+                                    <span class="reason">@reason</span>
+                                }
+                            </dd>
+                        </div>
+                    }
+                }
+            </dl>
+        </section>
+    }
+    else if (string.IsNullOrEmpty(error))
+    {
+        <FluentSpinner Size="SpinnerSize.Small" aria-label="@L["engine.reading"]" />
+    }
+    <div class="actions">
+        <FluentButton Type="ButtonType.Button" Disabled="@(checking || Live.Stale)" OnClick="VerifyAsync">@(checking ? L["common.checking"] : L["common.check"])</FluentButton>
+    </div>
+</div>
+
+@code {
+    /// <summary>The result of startup, which playback uses.</summary>
+    private EngineCheck? running;
+
+    /// <summary>The last result: startup, then each check.</summary>
+    private EngineCheck? shown;
+    private bool checking;
+    private string error = string.Empty;
+
+    /// <summary>Raised with whether the CPU engine passed its startup verification.</summary>
+    [Parameter]
+    public EventCallback<bool> ReadyChanged { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Live.Changed += Refresh;
+        try
+        {
+            var system = await Api.GetSystemAsync();
+            running = shown = new EngineCheck(system.Engine, system.Vulkan);
+            await ReadyChanged.InvokeAsync(system.Engine.Ready);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            error = L.ApiErrorMessage(failure, L["engine.readFailed"]);
+        }
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private string ProfileLabel(VulkanProfile profile)
+    {
+        var name = SnakeCaseEnumConverter<VulkanProfile>.Name(profile);
+        var label = L["settings.vulkanProfiles." + name];
+        return label.ResourceNotFound ? name : label;
+    }
+
+    private async Task VerifyAsync()
+    {
+        checking = true;
+        try
+        {
+            var check = await Api.VerifyEngineAsync();
+            shown = check;
+            // The differences of the check from startup, one engine per entry.
+            var differences = new List<string>();
+            if (running is not null)
+            {
+                if (JsonSerializer.Serialize(check.Engine, UiJson.Info<EngineReport>()) != JsonSerializer.Serialize(running.Engine, UiJson.Info<EngineReport>()))
+                {
+                    var engine = check.Engine;
+                    differences.Add($"{L["engine.cpu"]}: {(engine.Problems.Count > 0 ? string.Join(" · ", engine.Problems) : $"{engine.Version} · {L["engine.ready"]}")}");
+                }
+                if (JsonSerializer.Serialize(check.Vulkan, UiJson.Info<VulkanReport>()) != JsonSerializer.Serialize(running.Vulkan, UiJson.Info<VulkanReport>()))
+                {
+                    var vulkan = check.Vulkan;
+                    var detail = vulkan.Problem ?? string.Join(" · ", vulkan.Profiles.Select(profile =>
+                        $"{ProfileLabel(profile.Profile)} {(profile.Available ? L["engine.available"].Value.ToLower(CultureInfo.CurrentCulture) : profile.Reason ?? L["engine.notAvailable"].Value.ToLower(CultureInfo.CurrentCulture))}"));
+                    differences.Add($"{L["engine.vulkan"]}: {detail}");
+                }
+            }
+            if (differences.Count == 0)
+            {
+                await Toasts.SuccessAsync(L["engine.sameResult"]);
+            }
+            else if (check.Engine.Ready)
+            {
+                await Toasts.WarningAsync(L["engine.differentResult"], string.Join('\n', differences));
+            }
+            else
+            {
+                await Toasts.ErrorAsync(L["engine.differentResult"], string.Join('\n', differences));
+            }
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["engine.checkFailed"], L.ApiErrorMessage(failure, L["engine.checkFailed"]));
+        }
+        checking = false;
+    }
+}

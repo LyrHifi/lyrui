@@ -1,0 +1,40 @@
+.heading-text { flex: 1 1 30rem; display: grid; gap: var(--spacingVerticalXXS); min-width: 0; }
+/* The page fills the viewport below the top bar: the logs share the height the headings and filters leave. */
+.diagnostics { display: flex; flex-direction: column; height: calc(100dvh - var(--lyr-top-bar-height) - var(--spacingVerticalL) - var(--spacingVerticalXXL)); min-height: 36rem; }
+.panel { display: flex; flex-direction: column; gap: var(--spacingVerticalS); }
+.panel > * { flex: none; }
+.panel:has(.log-viewport) { flex: 1 1 0; min-height: 0; }
+/* Filters and the level of the log on one line. */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--spacingVerticalS) var(--spacingHorizontalM); }
+.filters > ::deep fluent-field { flex: 1 1 10rem; max-width: 16rem; }
+.level-row { display: flex; align-items: flex-end; gap: var(--spacingHorizontalS); margin-inline-start: auto; }
+.level-row ::deep fluent-field { width: 18rem; }
+.panel > .log-viewport { flex: 1 1 0; min-height: 8rem; overflow-y: auto; border: 1px solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusMedium); }
+.log-table { font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase200); }
+/* Each row is a grid of its own, on columns of fixed width. */
+.log-table tr {
+  --lyr-cell-padding: calc(2 * var(--spacingHorizontalS));
+  display: grid;
+  grid-template-columns: calc(18ch + var(--lyr-cell-padding)) calc(7ch + var(--lyr-cell-padding)) minmax(0, calc(28ch + var(--lyr-cell-padding))) minmax(0, 1fr);
+}
+.log-table .no-data td { grid-column: 1 / -1; }
+.log-table th { height: auto; }
+.log-table td { height: auto; padding-block: var(--spacingVerticalXXS); }
+.nowrap { white-space: nowrap; }
+.message { white-space: pre-wrap; }
+.level { font-weight: var(--fontWeightSemibold); }
+tr[data-level='error'] .level { color: var(--colorStatusDangerForeground1); }
+tr[data-level='warn'] .level { color: var(--colorStatusWarningForeground1); }
+tr[data-level='debug'] .level, tr[data-level='trace'] .level { color: var(--colorNeutralForeground3); }
+@media (max-width: 640px) {
+  .filters > ::deep fluent-field { max-width: none; flex-basis: 9rem; }
+  .filters > ::deep fluent-field:has(fluent-text-input) { flex-basis: 100%; }
+  .level-row { flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+  .level-row ::deep fluent-field { flex: 1 1 100%; width: auto; }
+  /* Phones: the page scrolls, each log takes the screen between the bars. */
+  .diagnostics { display: block; height: auto; min-height: 0; }
+  .panel > .log-viewport { flex: none; height: calc(100dvh - var(--lyr-top-bar-height) - var(--lyr-tab-bar-height) - 4rem); padding-inline: var(--spacingHorizontalS); }
+  .log-table tr { display: flex; min-height: 0; }
+  .log-table td.message { flex: 1 0 100%; color: var(--colorNeutralForeground1); }
+  .log-table td:has(+ td.message)::after { content: none; }
+}

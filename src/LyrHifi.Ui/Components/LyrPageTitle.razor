@@ -1,0 +1,8 @@
+@* The title of the browser tab: the title of the page, then the product. *@
+<PageTitle>@L[Key] · LyrDSP</PageTitle>
+
+@code {
+    /// <summary>The key of the title of the page, as <c>titles.players</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Key { get; set; } = string.Empty;
+}

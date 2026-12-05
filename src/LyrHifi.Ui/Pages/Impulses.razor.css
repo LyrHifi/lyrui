@@ -1,0 +1,19 @@
+.page-error { margin-bottom: var(--spacingVerticalM); }
+.data-table ::deep .row-link { justify-self: start; min-width: 0; height: auto; padding: 0; font-weight: var(--fontWeightSemibold); text-align: start; overflow-wrap: anywhere; }
+.detail { display: grid; gap: var(--spacingVerticalM); }
+.detail h3 { margin: 0; }
+/* The name to edit beside the facts of the impulse. */
+.detail-summary { display: grid; grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); align-items: start; gap: var(--spacingVerticalS) var(--spacingHorizontalXL); }
+.detail-summary .facts { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.rename { display: flex; align-items: center; gap: var(--spacingHorizontalS); }
+.rename ::deep fluent-field { flex: 1; }
+.section-tools ::deep fluent-field.rate-field { width: 18rem; }
+::deep .impulse-graph fluent-field.rate-field { width: 13rem; }
+.role { display: inline-block; margin-inline-end: var(--spacingHorizontalM); }
+@media (max-width: 640px) {
+  .detail-summary { grid-template-columns: minmax(0, 1fr); }
+  .section-tools ::deep fluent-field.rate-field, ::deep .impulse-graph fluent-field.rate-field { width: 100%; }
+  .section-tools { flex-basis: 100%; }
+  /* The profiles that use the impulse: links in the text, with a touch target of their own. */
+  .facts ::deep fluent-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+}

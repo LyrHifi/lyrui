@@ -1,0 +1,75 @@
+@using System.Reflection
+@implements IDisposable
+@inject AuthState Auth
+@inject NavigationManager Navigation
+
+@* Restores the session at every navigation, then shows the page or sends the user where its access says. *@
+@if (shown is not null)
+{
+    <RouteView RouteData="shown" DefaultLayout="typeof(MainLayout)" />
+}
+else if (Auth.Initializing)
+{
+    <main class="boot-screen" aria-live="polite">
+        <img class="brand-mark" src="_content/LyrHifi.Ui/logo-56.png" srcset="_content/LyrHifi.Ui/logo-56.png 1x, _content/LyrHifi.Ui/logo-112.png 2x, _content/LyrHifi.Ui/logo-168.png 3x" width="56" height="56" alt="" />
+        <FluentSpinner aria-label="@L["shell.starting"]" />
+    </main>
+}
+
+@code {
+    private RouteData? shown;
+
+    /// <summary>The page the router matched.</summary>
+    [Parameter, EditorRequired]
+    public RouteData RouteData { get; set; } = default!;
+
+    /// <inheritdoc />
+    public void Dispose() => Auth.Changed -= OnAuthChanged;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Auth.Changed += OnAuthChanged;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        await Auth.EnsureAuthenticatedAsync();
+        Admit();
+    }
+
+    /// <summary>A session that ends sends the pages behind the login to it.</summary>
+    private void OnAuthChanged()
+    {
+        if (!Auth.Authenticated)
+        {
+            _ = InvokeAsync(() =>
+            {
+                Admit();
+                StateHasChanged();
+            });
+        }
+    }
+
+    /// <summary>Shows the matched page, or goes where its access sends the user.</summary>
+    private void Admit()
+    {
+        var access = RouteData.PageType.GetCustomAttribute<PageAccessAttribute>()?.Access ?? PageAccess.Session;
+        var destination = access switch
+        {
+            PageAccess.Session when !Auth.Authenticated =>
+                "login?returnUrl=" + Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri)),
+            PageAccess.Session when Auth.WizardRequired => "setup",
+            PageAccess.Setup when !Auth.Authenticated => "login",
+            PageAccess.Setup when !Auth.WizardRequired => "players",
+            PageAccess.SignedOut when Auth.Authenticated => Auth.WizardRequired ? "setup" : "players",
+            _ => null,
+        };
+        if (destination is null)
+        {
+            shown = RouteData;
+        }
+        else
+        {
+            Navigation.NavigateTo(destination, replace: true);
+        }
+    }
+}

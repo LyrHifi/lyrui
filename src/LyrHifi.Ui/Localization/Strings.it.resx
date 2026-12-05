@@ -1,0 +1,2418 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.save" xml:space="preserve">
+    <value>Salva</value>
+  </data>
+  <data name="common.moreInfo" xml:space="preserve">
+    <value>Maggiori informazioni</value>
+  </data>
+  <data name="common.saving" xml:space="preserve">
+    <value>Salvataggio…</value>
+  </data>
+  <data name="common.check" xml:space="preserve">
+    <value>Verifica</value>
+  </data>
+  <data name="common.checking" xml:space="preserve">
+    <value>Verifica…</value>
+  </data>
+  <data name="common.retry" xml:space="preserve">
+    <value>Riprova</value>
+  </data>
+  <data name="common.close" xml:space="preserve">
+    <value>Chiudi</value>
+  </data>
+  <data name="common.cancel" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="common.delete" xml:space="preserve">
+    <value>Elimina</value>
+  </data>
+  <data name="common.password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="common.unsavedChangesTitle" xml:space="preserve">
+    <value>Scartare le modifiche?</value>
+  </data>
+  <data name="titles.setup" xml:space="preserve">
+    <value>Primo avvio</value>
+  </data>
+  <data name="titles.login" xml:space="preserve">
+    <value>Accedi</value>
+  </data>
+  <data name="titles.players" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="titles.profiles" xml:space="preserve">
+    <value>Profili</value>
+  </data>
+  <data name="titles.profile" xml:space="preserve">
+    <value>Profilo</value>
+  </data>
+  <data name="titles.impulses" xml:space="preserve">
+    <value>Impulsi FIR</value>
+  </data>
+  <data name="titles.settings" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="titles.diagnostics" xml:space="preserve">
+    <value>Diagnostica</value>
+  </data>
+  <data name="shell.starting" xml:space="preserve">
+    <value>Preparazione di LyrDSP</value>
+  </data>
+  <data name="shell.home" xml:space="preserve">
+    <value>LyrDSP, vai ai player</value>
+  </data>
+  <data name="shell.navigation" xml:space="preserve">
+    <value>Navigazione principale</value>
+  </data>
+  <data name="shell.language" xml:space="preserve">
+    <value>Lingua</value>
+  </data>
+  <data name="shell.reconnecting" xml:space="preserve">
+    <value>Riconnessione</value>
+  </data>
+  <data name="shell.menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="shell.signOut" xml:space="preserve">
+    <value>Esci</value>
+  </data>
+  <data name="errors.generic" xml:space="preserve">
+    <value>Si è verificato un errore.</value>
+  </data>
+  <data name="errors.sessionExpired" xml:space="preserve">
+    <value>La sessione è scaduta. Accedi di nuovo.</value>
+  </data>
+  <data name="errors.codes.revision_conflict" xml:space="preserve">
+    <value>I dati sono cambiati sul server. Ricarica la versione corrente prima di riprovare.</value>
+  </data>
+  <data name="errors.codes.forbidden" xml:space="preserve">
+    <value>La richiesta è stata rifiutata. Ricarica la pagina e riprova.</value>
+  </data>
+  <data name="errors.codes.internal_error" xml:space="preserve">
+    <value>Il server non ha potuto completare la richiesta.</value>
+  </data>
+  <data name="errors.codes.method_not_allowed" xml:space="preserve">
+    <value>Il server non supporta questa richiesta.</value>
+  </data>
+  <data name="errors.codes.player_busy" xml:space="preserve">
+    <value>Il player ha troppe richieste di log in sospeso.</value>
+  </data>
+  <data name="errors.codes.player_timeout" xml:space="preserve">
+    <value>Il player non ha risposto in tempo.</value>
+  </data>
+  <data name="errors.codes.player_offline" xml:space="preserve">
+    <value>Il player non è connesso: l'uscita si verifica sui formati di un player connesso.</value>
+  </data>
+  <data name="errors.codes.response_timeout" xml:space="preserve">
+    <value>L'analisi della risposta ha superato i 10 secondi.</value>
+  </data>
+  <data name="errors.codes.profile_too_large" xml:space="preserve">
+    <value>Il profilo salvato supera il limite di 2 MiB.</value>
+  </data>
+  <data name="errors.codes.last_uploaded_variant" xml:space="preserve">
+    <value>L'ultima variante caricata si può togliere solo insieme all'impulso.</value>
+  </data>
+  <data name="errors.codes.impulse_busy" xml:space="preserve">
+    <value>L'impulso è in uso da una preparazione, una riproduzione o una generazione.</value>
+  </data>
+  <data name="errors.codes.impulse_in_use" xml:space="preserve">
+    <value>L'impulso è usato da un profilo.</value>
+  </data>
+  <data name="errors.codes.profile_in_use" xml:space="preserve">
+    <value>Il profilo è assegnato a un player registrato.</value>
+  </data>
+  <data name="formats.externalBackend" xml:space="preserve">
+    <value>Esterna · {0}</value>
+  </data>
+  <data name="formats.kilohertz" xml:space="preserve">
+    <value>{0} kHz</value>
+  </data>
+  <data name="formats.megahertz" xml:space="preserve">
+    <value>{0} MHz</value>
+  </data>
+  <data name="formats.mono" xml:space="preserve">
+    <value>mono</value>
+  </data>
+  <data name="formats.stereo" xml:space="preserve">
+    <value>stereo</value>
+  </data>
+  <data name="formats.channels" xml:space="preserve">
+    <value>{0} canali</value>
+  </data>
+  <data name="formats.compact.thousands" xml:space="preserve">
+    <value>{0}K</value>
+  </data>
+  <data name="formats.compact.millions" xml:space="preserve">
+    <value>{0} Mln</value>
+  </data>
+  <data name="formats.compact.billions" xml:space="preserve">
+    <value>{0} Mld</value>
+  </data>
+  <data name="formats.compact.trillions" xml:space="preserve">
+    <value>{0} Bln</value>
+  </data>
+  <data name="formats.integer" xml:space="preserve">
+    <value>intero</value>
+  </data>
+  <data name="formats.float" xml:space="preserve">
+    <value>float {0} bit</value>
+  </data>
+  <data name="formats.bits" xml:space="preserve">
+    <value>{0} bit</value>
+  </data>
+  <data name="formats.bitsInSlot" xml:space="preserve">
+    <value>{0} bit in {1}</value>
+  </data>
+  <data name="formats.resamplerQuality.quick" xml:space="preserve">
+    <value>Rapida (~30 dB @ Fs/4)</value>
+  </data>
+  <data name="formats.resamplerQuality.low" xml:space="preserve">
+    <value>Bassa (100 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.medium" xml:space="preserve">
+    <value>Media (100 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.generic" xml:space="preserve">
+    <value>Generica (100 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.high" xml:space="preserve">
+    <value>Alta (125 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.extreme" xml:space="preserve">
+    <value>Estrema (150 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.very_high" xml:space="preserve">
+    <value>Molto alta (175 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.ultra" xml:space="preserve">
+    <value>Ultra (200 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.float" xml:space="preserve">
+    <value>Float (275 dB)</value>
+  </data>
+  <data name="formats.resamplerQuality.dd" xml:space="preserve">
+    <value>Double-double (578 dB)</value>
+  </data>
+  <data name="formats.resamplerPhase.linear" xml:space="preserve">
+    <value>Lineare</value>
+  </data>
+  <data name="formats.resamplerPhase.intermediate" xml:space="preserve">
+    <value>Intermedia</value>
+  </data>
+  <data name="formats.resamplerPhase.minimum" xml:space="preserve">
+    <value>Minima</value>
+  </data>
+  <data name="login.title" xml:space="preserve">
+    <value>Accedi a LyrDSP</value>
+  </data>
+  <data name="login.passwordRequired" xml:space="preserve">
+    <value>Inserisci la password.</value>
+  </data>
+  <data name="login.submitting" xml:space="preserve">
+    <value>Verifica…</value>
+  </data>
+  <data name="login.submit" xml:space="preserve">
+    <value>Accedi</value>
+  </data>
+  <data name="login.wrongPassword" xml:space="preserve">
+    <value>La password non è corretta.</value>
+  </data>
+  <data name="login.failed" xml:space="preserve">
+    <value>Password non valida o servizio non raggiungibile.</value>
+  </data>
+  <data name="setup.title" xml:space="preserve">
+    <value>Primo avvio di LyrDSP</value>
+  </data>
+  <data name="setup.stepOf" xml:space="preserve">
+    <value>Passo {0} di {1}</value>
+  </data>
+  <data name="setup.steps.source" xml:space="preserve">
+    <value>Sorgente</value>
+  </data>
+  <data name="setup.steps.engine" xml:space="preserve">
+    <value>Motore DSP</value>
+  </data>
+  <data name="setup.steps.player" xml:space="preserve">
+    <value>Primo player</value>
+  </data>
+  <data name="setup.sourceIntro" xml:space="preserve">
+    <value>Il server da cui arriva la musica: indicalo, verificalo e salvalo.</value>
+  </data>
+  <data name="setup.engineIntro" xml:space="preserve">
+    <value>LyrDSP elabora l'audio con il SoX incluso: deve risultare pronto.</value>
+  </data>
+  <data name="setup.playerIntro" xml:space="preserve">
+    <value>Avvia LyrPlayer su un computer collegato al DAC, con l'indirizzo di controllo di LyrDSP. Il player compare qui appena si collega.</value>
+  </data>
+  <data name="setup.controlAddress" xml:space="preserve">
+    <value>Indirizzo di controllo</value>
+  </data>
+  <data name="setup.waiting" xml:space="preserve">
+    <value>In attesa di un player…</value>
+  </data>
+  <data name="setup.back" xml:space="preserve">
+    <value>Indietro</value>
+  </data>
+  <data name="setup.next" xml:space="preserve">
+    <value>Avanti</value>
+  </data>
+  <data name="setup.finishing" xml:space="preserve">
+    <value>Conclusione…</value>
+  </data>
+  <data name="setup.finish" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="setup.finishFailed" xml:space="preserve">
+    <value>Configurazione non conclusa</value>
+  </data>
+  <data name="settings.sourceTitle" xml:space="preserve">
+    <value>Sorgente</value>
+  </data>
+  <data name="settings.engineTitle" xml:space="preserve">
+    <value>Motore DSP</value>
+  </data>
+  <data name="settings.backend" xml:space="preserve">
+    <value>Elaborazione su</value>
+  </data>
+  <data name="settings.cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="settings.cpu_reference" xml:space="preserve">
+    <value>CPU di riferimento (double-double)</value>
+  </data>
+  <data name="settings.vulkanProfiles.fast" xml:space="preserve">
+    <value>fast</value>
+  </data>
+  <data name="settings.vulkanProfiles.precise" xml:space="preserve">
+    <value>precise</value>
+  </data>
+  <data name="settings.vulkanProfiles.reference" xml:space="preserve">
+    <value>reference</value>
+  </data>
+  <data name="settings.buffer" xml:space="preserve">
+    <value>Buffer (campioni)</value>
+  </data>
+  <data name="settings.bufferDefault" xml:space="preserve">
+    <value>Predefinito di SoX</value>
+  </data>
+  <data name="settings.bufferInvalid" xml:space="preserve">
+    <value>Scegli un numero intero da {0} a {1}, o lascia il campo vuoto.</value>
+  </data>
+  <data name="settings.multiThreaded" xml:space="preserve">
+    <value>Multi-thread</value>
+  </data>
+  <data name="settings.engineSaved" xml:space="preserve">
+    <value>Impostazioni del motore salvate</value>
+  </data>
+  <data name="settings.engineFailed" xml:space="preserve">
+    <value>Impostazioni del motore non salvate</value>
+  </data>
+  <data name="settings.engineHelp" xml:space="preserve">
+    <value>Salvare interrompe la riproduzione e ricollega tutti i player alla sorgente.</value>
+  </data>
+  <data name="settings.playerTitle" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="settings.playerControl" xml:space="preserve">
+    <value>Controllo dei player</value>
+  </data>
+  <data name="settings.playerAudio" xml:space="preserve">
+    <value>Audio verso i player</value>
+  </data>
+  <data name="settings.heartbeat" xml:space="preserve">
+    <value>Battito</value>
+  </data>
+  <data name="settings.every" xml:space="preserve">
+    <value>ogni {0}</value>
+  </data>
+  <data name="settings.timeout" xml:space="preserve">
+    <value>Player scollegato dopo</value>
+  </data>
+  <data name="settings.silence" xml:space="preserve">
+    <value>{0} di silenzio</value>
+  </data>
+  <data name="settings.connected" xml:space="preserve">
+    <value>Player collegati</value>
+  </data>
+  <data name="settings.playerHelp" xml:space="preserve">
+    <value>Avvia LyrPlayer indicando l'indirizzo di controllo. Porte e tempi si cambiano con le variabili d'ambiente del server e valgono dal riavvio.</value>
+  </data>
+  <data name="settings.seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="settings.resourcesTitle" xml:space="preserve">
+    <value>Risorse</value>
+  </data>
+  <data name="settings.maxPipelines" xml:space="preserve">
+    <value>Elaborazioni contemporanee</value>
+  </data>
+  <data name="settings.maxPipelinesHelp" xml:space="preserve">
+    <value>Quanti stream possono suonare insieme, sommando tutti i player: ognuno ha il suo decoder e la sua catena SoX. Salvare interrompe la riproduzione.</value>
+  </data>
+  <data name="settings.maxPipelinesInvalid" xml:space="preserve">
+    <value>Scegli un numero intero da {0} a {1}.</value>
+  </data>
+  <data name="settings.resourcesSaved" xml:space="preserve">
+    <value>Risorse salvate</value>
+  </data>
+  <data name="settings.resourcesFailed" xml:space="preserve">
+    <value>Risorse non salvate</value>
+  </data>
+  <data name="settings.settingsFailed" xml:space="preserve">
+    <value>Le impostazioni non sono state lette.</value>
+  </data>
+  <data name="settings.systemFailed" xml:space="preserve">
+    <value>Le informazioni del server non sono state lette.</value>
+  </data>
+  <data name="source.address" xml:space="preserve">
+    <value>Indirizzo della sorgente (IP:porta)</value>
+  </data>
+  <data name="source.help" xml:space="preserve">
+    <value>Il server musicale SlimProto a cui LyrDSP si collega come player, di solito sulla porta 3483.</value>
+  </data>
+  <data name="source.reachable" xml:space="preserve">
+    <value>Sorgente raggiungibile in {0} ms</value>
+  </data>
+  <data name="source.unreachable" xml:space="preserve">
+    <value>Sorgente non raggiungibile</value>
+  </data>
+  <data name="source.saveHelp" xml:space="preserve">
+    <value>Salvare interrompe la riproduzione e ricollega tutti i player alla sorgente.</value>
+  </data>
+  <data name="source.invalidAddress" xml:space="preserve">
+    <value>Indirizzo non valido: scrivilo come IP:porta, per esempio 192.168.1.10:3483.</value>
+  </data>
+  <data name="source.saved" xml:space="preserve">
+    <value>Sorgente salvata, player in ricollegamento</value>
+  </data>
+  <data name="source.saveFailed" xml:space="preserve">
+    <value>Sorgente non salvata</value>
+  </data>
+  <data name="source.conflict" xml:space="preserve">
+    <value>Le impostazioni sono cambiate sul server nel frattempo: controlla l'indirizzo e salva di nuovo.</value>
+  </data>
+  <data name="source.webEnabled" xml:space="preserve">
+    <value>Interfaccia web di LMS</value>
+  </data>
+  <data name="source.webEnabledHelp" xml:space="preserve">
+    <value>Spegnila per un server senza l'interfaccia web di LMS, come Roon: i player ne seguono il volume in un solo verso, e i livelli impostati sui loro dispositivi vengono sostituiti dal suo volume successivo.</value>
+  </data>
+  <data name="source.webPort" xml:space="preserve">
+    <value>Porta web di LMS</value>
+  </data>
+  <data name="source.webPortHelp" xml:space="preserve">
+    <value>La porta dell'interfaccia web di LMS, sull'host della sorgente: riceve il volume impostato sul DAC di un player, e l'app LyrHifi ci legge i brani.</value>
+  </data>
+  <data name="source.webPortInvalid" xml:space="preserve">
+    <value>La porta deve essere fra 1 e 65535.</value>
+  </data>
+  <data name="source.username" xml:space="preserve">
+    <value>Utente di LMS</value>
+  </data>
+  <data name="source.password" xml:space="preserve">
+    <value>Password di LMS</value>
+  </data>
+  <data name="source.passwordSet" xml:space="preserve">
+    <value>Impostata</value>
+  </data>
+  <data name="source.credentialsHelp" xml:space="preserve">
+    <value>Solo se in LMS è attiva la protezione con password.</value>
+  </data>
+  <data name="source.credentialsIncomplete" xml:space="preserve">
+    <value>Scrivi sia l'utente sia la password, oppure nessuno dei due.</value>
+  </data>
+  <data name="engine.cpu" xml:space="preserve">
+    <value>SoX CPU</value>
+  </data>
+  <data name="engine.vulkan" xml:space="preserve">
+    <value>SoX Vulkan</value>
+  </data>
+  <data name="engine.gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="engine.vulkanApi" xml:space="preserve">
+    <value>API Vulkan</value>
+  </data>
+  <data name="engine.yes" xml:space="preserve">
+    <value>sì</value>
+  </data>
+  <data name="engine.no" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="engine.problem" xml:space="preserve">
+    <value>Problema</value>
+  </data>
+  <data name="engine.profile" xml:space="preserve">
+    <value>Profilo {0}</value>
+  </data>
+  <data name="engine.available" xml:space="preserve">
+    <value>Disponibile</value>
+  </data>
+  <data name="engine.notAvailable" xml:space="preserve">
+    <value>Non disponibile</value>
+  </data>
+  <data name="engine.state" xml:space="preserve">
+    <value>Stato</value>
+  </data>
+  <data name="engine.ready" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
+  <data name="engine.unavailable" xml:space="preserve">
+    <value>Non disponibile</value>
+  </data>
+  <data name="engine.version" xml:space="preserve">
+    <value>Versione</value>
+  </data>
+  <data name="engine.effects" xml:space="preserve">
+    <value>Effetti verificati</value>
+  </data>
+  <data name="engine.formats" xml:space="preserve">
+    <value>Formati leggibili</value>
+  </data>
+  <data name="engine.problems" xml:space="preserve">
+    <value>Il motore non può elaborare audio: {0}</value>
+  </data>
+  <data name="engine.reading" xml:space="preserve">
+    <value>Lettura del motore</value>
+  </data>
+  <data name="engine.sameResult" xml:space="preserve">
+    <value>Verifica riuscita, esito uguale all'avvio</value>
+  </data>
+  <data name="engine.differentResult" xml:space="preserve">
+    <value>Esito diverso: riavvia LyrDSP per adottarlo</value>
+  </data>
+  <data name="engine.readFailed" xml:space="preserve">
+    <value>Lo stato del motore non è stato letto.</value>
+  </data>
+  <data name="engine.checkFailed" xml:space="preserve">
+    <value>Verifica non riuscita</value>
+  </data>
+  <data name="players.noneConnected" xml:space="preserve">
+    <value>Nessun player connesso</value>
+  </data>
+  <data name="players.noneConnectedHelp" xml:space="preserve">
+    <value>Avvia LyrPlayer in modalità middleware LyrDSP verso l'indirizzo di controllo indicato in Impostazioni → Player: comparirà qui appena si collega.</value>
+  </data>
+  <data name="players.reading" xml:space="preserve">
+    <value>Lettura dei player</value>
+  </data>
+  <data name="players.signalPath" xml:space="preserve">
+    <value>Percorso</value>
+  </data>
+  <data name="players.signalPathOf" xml:space="preserve">
+    <value>Percorso del segnale di {0}</value>
+  </data>
+  <data name="players.output" xml:space="preserve">
+    <value>Uscita</value>
+  </data>
+  <data name="players.outputOf" xml:space="preserve">
+    <value>Uscita di {0}</value>
+  </data>
+  <data name="players.info" xml:space="preserve">
+    <value>Informazioni</value>
+  </data>
+  <data name="players.infoOf" xml:space="preserve">
+    <value>Informazioni su {0}</value>
+  </data>
+  <data name="players.deleteOf" xml:space="preserve">
+    <value>Elimina {0}</value>
+  </data>
+  <data name="players.openOutput" xml:space="preserve">
+    <value>Apri Uscita</value>
+  </data>
+  <data name="players.link" xml:space="preserve">
+    <value>Collegamento</value>
+  </data>
+  <data name="players.connected" xml:space="preserve">
+    <value>Connesso</value>
+  </data>
+  <data name="players.sourceConnected" xml:space="preserve">
+    <value>sorgente connessa</value>
+  </data>
+  <data name="players.sourceDisconnected" xml:space="preserve">
+    <value>sorgente non connessa</value>
+  </data>
+  <data name="players.playback" xml:space="preserve">
+    <value>Riproduzione</value>
+  </data>
+  <data name="players.capacityWait" xml:space="preserve">
+    <value> · in attesa di uno stream libero</value>
+  </data>
+  <data name="players.format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="players.bitPerfect" xml:space="preserve">
+    <value>Bit perfect</value>
+  </data>
+  <data name="players.converting" xml:space="preserve">
+    <value>Conversione attiva</value>
+  </data>
+  <data name="players.profile" xml:space="preserve">
+    <value>Profilo DSP</value>
+  </data>
+  <data name="players.noProfile" xml:space="preserve">
+    <value>Nessun profilo</value>
+  </data>
+  <data name="players.bitPerfectHelp" xml:space="preserve">
+    <value>Con bit perfect il segnale arriva al player senza profilo: per sceglierne uno disattiva bit perfect in Uscita.</value>
+  </data>
+  <data name="players.profileState.applied" xml:space="preserve">
+    <value>Applicato</value>
+  </data>
+  <data name="players.profileState.applying" xml:space="preserve">
+    <value>In applicazione</value>
+  </data>
+  <data name="players.profileState.next_track" xml:space="preserve">
+    <value>Alla prossima traccia</value>
+  </data>
+  <data name="players.states.idle" xml:space="preserve">
+    <value>Fermo</value>
+  </data>
+  <data name="players.states.buffering" xml:space="preserve">
+    <value>Riempimento del buffer</value>
+  </data>
+  <data name="players.states.playing" xml:space="preserve">
+    <value>In riproduzione</value>
+  </data>
+  <data name="players.states.paused" xml:space="preserve">
+    <value>In pausa</value>
+  </data>
+  <data name="players.states.scheduled" xml:space="preserve">
+    <value>Avvio programmato</value>
+  </data>
+  <data name="players.states.skipping" xml:space="preserve">
+    <value>Avanzamento</value>
+  </data>
+  <data name="players.states.draining" xml:space="preserve">
+    <value>Fine traccia</value>
+  </data>
+  <data name="players.states.ended" xml:space="preserve">
+    <value>Fermo</value>
+  </data>
+  <data name="players.states.failed" xml:space="preserve">
+    <value>Errore</value>
+  </data>
+  <data name="players.profilesFailed" xml:space="preserve">
+    <value>I profili non sono stati letti.</value>
+  </data>
+  <data name="players.assigned" xml:space="preserve">
+    <value>Profilo assegnato</value>
+  </data>
+  <data name="players.unassigned" xml:space="preserve">
+    <value>Profilo tolto</value>
+  </data>
+  <data name="players.assignFailed" xml:space="preserve">
+    <value>Profilo non assegnato</value>
+  </data>
+  <data name="players.outputInvalid" xml:space="preserve">
+    <value>L'uscita configurata non vale per i formati che il player dichiara: il player non suona. {0}</value>
+  </data>
+  <data name="players.playbackErrors.pipeline_failed" xml:space="preserve">
+    <value>La riproduzione si è interrotta per un errore della catena audio.</value>
+  </data>
+  <data name="players.playbackErrors.player_output_failed" xml:space="preserve">
+    <value>La riproduzione si è interrotta per un errore nell’uscita del player.</value>
+  </data>
+  <data name="players.sourceError" xml:space="preserve">
+    <value>Sorgente: {0}</value>
+  </data>
+  <data name="players.volumeError" xml:space="preserve">
+    <value>LMS non ha ricevuto il volume del DAC, quindi non può alzarlo: {0}</value>
+  </data>
+  <data name="players.offline" xml:space="preserve">
+    <value>Player non connessi</value>
+  </data>
+  <data name="players.offlineHelp" xml:space="preserve">
+    <value>I player che si sono collegati almeno una volta. Eliminandone uno si perdono il profilo e l'uscita assegnati: se si ricollega, riparte come nuovo.</value>
+  </data>
+  <data name="players.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="players.actions" xml:space="preserve">
+    <value>Azioni</value>
+  </data>
+  <data name="players.registeredFailed" xml:space="preserve">
+    <value>I player registrati non sono stati letti.</value>
+  </data>
+  <data name="players.forgetTitle" xml:space="preserve">
+    <value>Eliminare «{0}»?</value>
+  </data>
+  <data name="players.forgetHelp" xml:space="preserve">
+    <value>Il player viene tolto con il profilo e l'uscita assegnati. Se si ricollega, riparte come nuovo.</value>
+  </data>
+  <data name="players.forgetting" xml:space="preserve">
+    <value>Eliminazione…</value>
+  </data>
+  <data name="players.forgotten" xml:space="preserve">
+    <value>Player «{0}» eliminato</value>
+  </data>
+  <data name="players.forgetFailed" xml:space="preserve">
+    <value>Player non eliminato</value>
+  </data>
+  <data name="playerInfo.label" xml:space="preserve">
+    <value>Informazioni su {0}</value>
+  </data>
+  <data name="playerInfo.title" xml:space="preserve">
+    <value>Informazioni · {0}</value>
+  </data>
+  <data name="playerInfo.notConnectedName" xml:space="preserve">
+    <value>player non connesso</value>
+  </data>
+  <data name="playerInfo.player" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="playerInfo.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="playerInfo.id" xml:space="preserve">
+    <value>Identificativo</value>
+  </data>
+  <data name="playerInfo.version" xml:space="preserve">
+    <value>Versione</value>
+  </data>
+  <data name="playerInfo.system" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="playerInfo.host" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="playerInfo.addresses" xml:space="preserve">
+    <value>Indirizzo</value>
+  </data>
+  <data name="playerInfo.addressValue" xml:space="preserve">
+    <value>controllo {0} · audio {1}</value>
+  </data>
+  <data name="playerInfo.source" xml:space="preserve">
+    <value>Sorgente</value>
+  </data>
+  <data name="playerInfo.sourceConnected" xml:space="preserve">
+    <value>Connessa</value>
+  </data>
+  <data name="playerInfo.sourceDisconnected" xml:space="preserve">
+    <value>Non connessa</value>
+  </data>
+  <data name="playerInfo.clock" xml:space="preserve">
+    <value>Orologio del player</value>
+  </data>
+  <data name="playerInfo.device" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="playerInfo.backend" xml:space="preserve">
+    <value>Backend</value>
+  </data>
+  <data name="playerInfo.deviceName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="playerInfo.deviceId" xml:space="preserve">
+    <value>ID del dispositivo</value>
+  </data>
+  <data name="playerInfo.readError" xml:space="preserve">
+    <value>Errore di lettura</value>
+  </data>
+  <data name="playerInfo.capabilities" xml:space="preserve">
+    <value>Capacità</value>
+  </data>
+  <data name="playerInfo.transport" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="playerInfo.onDevice" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="playerInfo.accepted" xml:space="preserve">
+    <value>Il player accetta</value>
+  </data>
+  <data name="playerInfo.pcm" xml:space="preserve">
+    <value>PCM</value>
+  </data>
+  <data name="playerInfo.nativeDsd" xml:space="preserve">
+    <value>DSD nativo</value>
+  </data>
+  <data name="playerInfo.dop" xml:space="preserve">
+    <value>DoP</value>
+  </data>
+  <data name="playerInfo.dopCarrier" xml:space="preserve">
+    <value>portante PCM {0}</value>
+  </data>
+  <data name="playerInfo.word" xml:space="preserve">
+    <value>parola {0}</value>
+  </data>
+  <data name="playerInfo.range" xml:space="preserve">
+    <value>intervallo {0}–{1} kHz</value>
+  </data>
+  <data name="playerInfo.none" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="playerInfo.notRead" xml:space="preserve">
+    <value>Dispositivo non letto: solo i limiti del player</value>
+  </data>
+  <data name="playerInfo.dsdCause.device_without_dsd" xml:space="preserve">
+    <value>Niente DSD: il dispositivo non accetta né il DSD nativo né la portante PCM del DoP.</value>
+  </data>
+  <data name="playerInfo.dsdCause.player_without_dsd.native" xml:space="preserve">
+    <value>Niente DSD: player avviato senza -D. Il dispositivo accetta il DSD nativo.</value>
+  </data>
+  <data name="playerInfo.dsdCause.player_without_dsd.dop" xml:space="preserve">
+    <value>Niente DSD: player avviato senza -D. Il dispositivo accetta la portante PCM del DoP; il DSD si sente solo se il DAC decodifica il DoP.</value>
+  </data>
+  <data name="playerInfo.sharedRate" xml:space="preserve">
+    <value>Accesso condiviso: solo la frequenza impostata sul dispositivo. L'accesso esclusivo accetta tutte quelle del dispositivo.</value>
+  </data>
+  <data name="playerInfo.options" xml:space="preserve">
+    <value>Opzioni di avvio</value>
+  </data>
+  <data name="playerInfo.dsdOutput" xml:space="preserve">
+    <value>Uscita DSD</value>
+  </data>
+  <data name="playerInfo.off" xml:space="preserve">
+    <value>spenta</value>
+  </data>
+  <data name="playerInfo.dsdNative" xml:space="preserve">
+    <value>nativa, parola {0}</value>
+  </data>
+  <data name="playerInfo.dsdDop.carrier" xml:space="preserve">
+    <value>DoP su {0}</value>
+  </data>
+  <data name="playerInfo.dsdDop.plain" xml:space="preserve">
+    <value>DoP</value>
+  </data>
+  <data name="playerInfo.rates" xml:space="preserve">
+    <value>Frequenze</value>
+  </data>
+  <data name="playerInfo.allRates" xml:space="preserve">
+    <value>tutte quelle che il dispositivo apre</value>
+  </data>
+  <data name="playerInfo.pcmSample" xml:space="preserve">
+    <value>Campione PCM</value>
+  </data>
+  <data name="playerInfo.firstSample" xml:space="preserve">
+    <value>il primo che il dispositivo apre</value>
+  </data>
+  <data name="playerInfo.access" xml:space="preserve">
+    <value>Accesso</value>
+  </data>
+  <data name="playerInfo.accessMode.shared" xml:space="preserve">
+    <value>condiviso</value>
+  </data>
+  <data name="playerInfo.accessMode.exclusive" xml:space="preserve">
+    <value>esclusivo</value>
+  </data>
+  <data name="playerInfo.volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="playerInfo.volumeControl.software" xml:space="preserve">
+    <value>software</value>
+  </data>
+  <data name="playerInfo.volumeControl.hardware" xml:space="preserve">
+    <value>hardware</value>
+  </data>
+  <data name="playerInfo.volumeControl.fixed" xml:space="preserve">
+    <value>fisso</value>
+  </data>
+  <data name="playerInfo.volumeOn" xml:space="preserve">
+    <value>{0} su {1}</value>
+  </data>
+  <data name="playerInfo.followsLms" xml:space="preserve">
+    <value>Segue il volume di LMS</value>
+  </data>
+  <data name="playerInfo.oneWayWithoutLmsWeb" xml:space="preserve">
+    <value>Sì, in un solo verso: l'interfaccia web di LMS è spenta</value>
+  </data>
+  <data name="playerInfo.yes" xml:space="preserve">
+    <value>sì</value>
+  </data>
+  <data name="playerInfo.io" xml:space="preserve">
+    <value>Trasferimento</value>
+  </data>
+  <data name="playerInfo.ioMode.auto" xml:space="preserve">
+    <value>automatico</value>
+  </data>
+  <data name="playerInfo.ioMode.read_write" xml:space="preserve">
+    <value>lettura/scrittura</value>
+  </data>
+  <data name="playerInfo.ioMode.memory_mapped" xml:space="preserve">
+    <value>memoria mappata</value>
+  </data>
+  <data name="playerInfo.priority" xml:space="preserve">
+    <value>Priorità real-time</value>
+  </data>
+  <data name="playerInfo.rateDelay" xml:space="preserve">
+    <value>Pausa al cambio di frequenza</value>
+  </data>
+  <data name="playerInfo.dsdDelay" xml:space="preserve">
+    <value>Pausa al passaggio PCM/DSD</value>
+  </data>
+  <data name="playerInfo.milliseconds" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="playerInfo.buffers" xml:space="preserve">
+    <value>Buffer</value>
+  </data>
+  <data name="playerInfo.playerBuffer" xml:space="preserve">
+    <value>Buffer del player</value>
+  </data>
+  <data name="playerInfo.deviceBuffer" xml:space="preserve">
+    <value>Buffer del dispositivo</value>
+  </data>
+  <data name="playerInfo.period" xml:space="preserve">
+    <value>Periodo</value>
+  </data>
+  <data name="playerInfo.deviceDefault" xml:space="preserve">
+    <value>predefinito del dispositivo</value>
+  </data>
+  <data name="playerInfo.frames" xml:space="preserve">
+    <value>{0} frame</value>
+  </data>
+  <data name="playerInfo.bufferValue" xml:space="preserve">
+    <value>configurato {0} · applicato {1}</value>
+  </data>
+  <data name="playerInfo.framesAt" xml:space="preserve">
+    <value>{0} frame ({1} ms a {2})</value>
+  </data>
+  <data name="playerInfo.perBuffer" xml:space="preserve">
+    <value>{0} per buffer</value>
+  </data>
+  <data name="playerInfo.maxBlock" xml:space="preserve">
+    <value>Blocco audio massimo</value>
+  </data>
+  <data name="playerInfo.bytes" xml:space="preserve">
+    <value>{0} byte</value>
+  </data>
+  <data name="playerInfo.bufferedUnits" xml:space="preserve">
+    <value>Unità nel buffer</value>
+  </data>
+  <data name="playerInfo.deviceDelay" xml:space="preserve">
+    <value>Ritardo del dispositivo</value>
+  </data>
+  <data name="playerInfo.undeclared" xml:space="preserve">
+    <value>non dichiarato</value>
+  </data>
+  <data name="playerInfo.output" xml:space="preserve">
+    <value>Uscita attuale</value>
+  </data>
+  <data name="playerInfo.format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="playerInfo.pcmOutput" xml:space="preserve">
+    <value>PCM {0} · {1}</value>
+  </data>
+  <data name="playerInfo.dsdOutputFormat" xml:space="preserve">
+    <value>DSD {0} · {1}</value>
+  </data>
+  <data name="playerInfo.dsdTransport.native8" xml:space="preserve">
+    <value>nativo 8 bit</value>
+  </data>
+  <data name="playerInfo.dsdTransport.native16" xml:space="preserve">
+    <value>nativo 16 bit</value>
+  </data>
+  <data name="playerInfo.dsdTransport.native32" xml:space="preserve">
+    <value>nativo 32 bit</value>
+  </data>
+  <data name="playerInfo.dsdTransport.dop" xml:space="preserve">
+    <value>DoP</value>
+  </data>
+  <data name="playerInfo.osResampling" xml:space="preserve">
+    <value>Ricampionamento di sistema</value>
+  </data>
+  <data name="playerInfo.osResamplingValue" xml:space="preserve">
+    <value>a {0}</value>
+  </data>
+  <data name="playerInfo.no" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="playerInfo.samples.s16_le" xml:space="preserve">
+    <value>16 bit</value>
+  </data>
+  <data name="playerInfo.samples.s16_be" xml:space="preserve">
+    <value>16 bit BE</value>
+  </data>
+  <data name="playerInfo.samples.s24_packed_le" xml:space="preserve">
+    <value>24 bit compatti</value>
+  </data>
+  <data name="playerInfo.samples.s24_packed_be" xml:space="preserve">
+    <value>24 bit compatti BE</value>
+  </data>
+  <data name="playerInfo.samples.s24_in32_le" xml:space="preserve">
+    <value>24 bit in 32</value>
+  </data>
+  <data name="playerInfo.samples.s32_le" xml:space="preserve">
+    <value>32 bit</value>
+  </data>
+  <data name="playerInfo.samples.s32_be" xml:space="preserve">
+    <value>32 bit BE</value>
+  </data>
+  <data name="playerInfo.samples.f32_le" xml:space="preserve">
+    <value>float 32 bit</value>
+  </data>
+  <data name="playerInfo.words.u8" xml:space="preserve">
+    <value>8 bit</value>
+  </data>
+  <data name="playerInfo.words.u16_le" xml:space="preserve">
+    <value>16 bit LE</value>
+  </data>
+  <data name="playerInfo.words.u16_be" xml:space="preserve">
+    <value>16 bit BE</value>
+  </data>
+  <data name="playerInfo.words.u32_le" xml:space="preserve">
+    <value>32 bit LE</value>
+  </data>
+  <data name="playerInfo.words.u32_be" xml:space="preserve">
+    <value>32 bit BE</value>
+  </data>
+  <data name="playerInfo.openLog" xml:space="preserve">
+    <value>Apri il log</value>
+  </data>
+  <data name="playerInfo.disconnected" xml:space="preserve">
+    <value>Il player non è più connesso.</value>
+  </data>
+  <data name="signalPath.label" xml:space="preserve">
+    <value>Percorso del segnale di {0}</value>
+  </data>
+  <data name="signalPath.title" xml:space="preserve">
+    <value>Percorso del segnale · {0}</value>
+  </data>
+  <data name="signalPath.stopped" xml:space="preserve">
+    <value>Player fermo</value>
+  </data>
+  <data name="signalPath.details" xml:space="preserve">
+    <value>Dettagli</value>
+  </data>
+  <data name="signalPath.sox" xml:space="preserve">
+    <value>SoX</value>
+  </data>
+  <data name="signalPath.cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="signalPath.vulkan" xml:space="preserve">
+    <value>Vulkan</value>
+  </data>
+  <data name="signalPath.command" xml:space="preserve">
+    <value>Comando SoX</value>
+  </data>
+  <data name="signalPath.latency" xml:space="preserve">
+    <value>Latenza dei FIR</value>
+  </data>
+  <data name="signalPath.latencyValue" xml:space="preserve">
+    <value>{0} ms ({1} campioni a {2})</value>
+  </data>
+  <data name="signalPath.volume.software" xml:space="preserve">
+    <value>Software</value>
+  </data>
+  <data name="signalPath.volume.hardware" xml:space="preserve">
+    <value>Hardware</value>
+  </data>
+  <data name="signalPath.volume.fixed" xml:space="preserve">
+    <value>Fisso</value>
+  </data>
+  <data name="signalPath.allChannels" xml:space="preserve">
+    <value>tutti</value>
+  </data>
+  <data name="signalPath.channelCount" xml:space="preserve">
+    <value>{0} can.</value>
+  </data>
+  <data name="signalPath.source" xml:space="preserve">
+    <value>Sorgente</value>
+  </data>
+  <data name="signalPath.decode" xml:space="preserve">
+    <value>Decodifica</value>
+  </data>
+  <data name="signalPath.resample" xml:space="preserve">
+    <value>Frequenza</value>
+  </data>
+  <data name="signalPath.headroom" xml:space="preserve">
+    <value>Headroom</value>
+  </data>
+  <data name="signalPath.align" xml:space="preserve">
+    <value>Allineamento dei canali</value>
+  </data>
+  <data name="signalPath.pad" xml:space="preserve">
+    <value>Coda di silenzio</value>
+  </data>
+  <data name="signalPath.dither" xml:space="preserve">
+    <value>Dither</value>
+  </data>
+  <data name="signalPath.write" xml:space="preserve">
+    <value>Scrittura dell'uscita</value>
+  </data>
+  <data name="signalPath.modulate" xml:space="preserve">
+    <value>Modulatore DSD</value>
+  </data>
+  <data name="signalPath.transport" xml:space="preserve">
+    <value>Bridge → player</value>
+  </data>
+  <data name="signalPath.device" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="signalPath.volumeStep" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="signalPath.container" xml:space="preserve">
+    <value>Contenitore</value>
+  </data>
+  <data name="signalPath.auto" xml:space="preserve">
+    <value>automatico</value>
+  </data>
+  <data name="signalPath.muted" xml:space="preserve">
+    <value>muto</value>
+  </data>
+  <data name="signalPath.fullScale" xml:space="preserve">
+    <value>piena scala</value>
+  </data>
+  <data name="signalPath.dsdSilence" xml:space="preserve">
+    <value>silenzio DSD</value>
+  </data>
+  <data name="signalPath.playerSilence" xml:space="preserve">
+    <value>silenzio dal player</value>
+  </data>
+  <data name="signalPath.volumeSteps" xml:space="preserve">
+    <value>passo {0} di {1}–{2}</value>
+  </data>
+  <data name="signalPath.gain" xml:space="preserve">
+    <value>Guadagno</value>
+  </data>
+  <data name="signalPath.channels" xml:space="preserve">
+    <value>Canali</value>
+  </data>
+  <data name="signalPath.quality" xml:space="preserve">
+    <value>Qualità</value>
+  </data>
+  <data name="signalPath.phase" xml:space="preserve">
+    <value>Fase</value>
+  </data>
+  <data name="signalPath.shape" xml:space="preserve">
+    <value>Forma</value>
+  </data>
+  <data name="signalPath.frequency" xml:space="preserve">
+    <value>Frequenza</value>
+  </data>
+  <data name="signalPath.variant" xml:space="preserve">
+    <value>Variante</value>
+  </data>
+  <data name="signalPath.length" xml:space="preserve">
+    <value>Lunghezza</value>
+  </data>
+  <data name="signalPath.taps" xml:space="preserve">
+    <value>{0} tap</value>
+  </data>
+  <data name="signalPath.peakOffset" xml:space="preserve">
+    <value>Scarto del picco</value>
+  </data>
+  <data name="signalPath.samples" xml:space="preserve">
+    <value>{0} campioni</value>
+  </data>
+  <data name="signalPath.routes" xml:space="preserve">
+    <value>Percorsi</value>
+  </data>
+  <data name="signalPath.preset" xml:space="preserve">
+    <value>Profilo</value>
+  </data>
+  <data name="signalPath.cutoff" xml:space="preserve">
+    <value>Taglio</value>
+  </data>
+  <data name="signalPath.level" xml:space="preserve">
+    <value>Livello</value>
+  </data>
+  <data name="signalPath.noiseShaping" xml:space="preserve">
+    <value>noise shaping {0}</value>
+  </data>
+  <data name="signalPath.slopedTpdf" xml:space="preserve">
+    <value>TPDF inclinato</value>
+  </data>
+  <data name="signalPath.none" xml:space="preserve">
+    <value>nessuno</value>
+  </data>
+  <data name="signalPath.defaultModulator" xml:space="preserve">
+    <value>SDM</value>
+  </data>
+  <data name="signalPath.trellis" xml:space="preserve">
+    <value>Trellis</value>
+  </data>
+  <data name="signalPath.trellisValue" xml:space="preserve">
+    <value>ordine {0}, {1} percorsi, latenza {2}</value>
+  </data>
+  <data name="signalPath.access" xml:space="preserve">
+    <value>Accesso</value>
+  </data>
+  <data name="signalPath.exclusive" xml:space="preserve">
+    <value>esclusivo</value>
+  </data>
+  <data name="signalPath.shared" xml:space="preserve">
+    <value>condiviso</value>
+  </data>
+  <data name="signalPath.sampleFormat" xml:space="preserve">
+    <value>Campioni</value>
+  </data>
+  <data name="signalPath.hardwareRate" xml:space="preserve">
+    <value>Frequenza dell'hardware</value>
+  </data>
+  <data name="signalPath.deviceDelay" xml:space="preserve">
+    <value>Ritardo</value>
+  </data>
+  <data name="signalPath.undeclared" xml:space="preserve">
+    <value>non dichiarato</value>
+  </data>
+  <data name="signalPath.buffer" xml:space="preserve">
+    <value>Buffer</value>
+  </data>
+  <data name="signalPath.ahead" xml:space="preserve">
+    <value>In anticipo</value>
+  </data>
+  <data name="signalPath.held" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="signalPath.aheadChip" xml:space="preserve">
+    <value>Anticipo {0}</value>
+  </data>
+  <data name="signalPath.queueChip" xml:space="preserve">
+    <value>Coda {0}</value>
+  </data>
+  <data name="signalPath.bufferChip" xml:space="preserve">
+    <value>Buffer {0}</value>
+  </data>
+  <data name="signalPath.running" xml:space="preserve">
+    <value>in corso</value>
+  </data>
+  <data name="signalPath.finished" xml:space="preserve">
+    <value>terminato</value>
+  </data>
+  <data name="signalPath.speed" xml:space="preserve">
+    <value>{0}×</value>
+  </data>
+  <data name="signalPath.clip" xml:space="preserve">
+    <value>Clip {0}</value>
+  </data>
+  <data name="signalPath.clipAbout" xml:space="preserve">
+    <value>Clip ≈ {0}</value>
+  </data>
+  <data name="signalPath.clipUnknown" xml:space="preserve">
+    <value>Clip —</value>
+  </data>
+  <data name="signalPath.clipping" xml:space="preserve">
+    <value>Clipping</value>
+  </data>
+  <data name="signalPath.underruns" xml:space="preserve">
+    <value>Underrun {0}</value>
+  </data>
+  <data name="elements.names.eq" xml:space="preserve">
+    <value>Equalizzatore</value>
+  </data>
+  <data name="elements.names.fir" xml:space="preserve">
+    <value>Convoluzione FIR</value>
+  </data>
+  <data name="elements.names.gain" xml:space="preserve">
+    <value>Gain</value>
+  </data>
+  <data name="elements.names.delay" xml:space="preserve">
+    <value>Ritardo</value>
+  </data>
+  <data name="elements.names.crossfeed" xml:space="preserve">
+    <value>Crossfeed</value>
+  </data>
+  <data name="elements.names.firfit" xml:space="preserve">
+    <value>Curva di equalizzazione</value>
+  </data>
+  <data name="elements.names.biquad" xml:space="preserve">
+    <value>Biquad</value>
+  </data>
+  <data name="elements.shapes.peak" xml:space="preserve">
+    <value>Campana</value>
+  </data>
+  <data name="elements.shapes.low_shelf" xml:space="preserve">
+    <value>Shelf basso</value>
+  </data>
+  <data name="elements.shapes.high_shelf" xml:space="preserve">
+    <value>Shelf alto</value>
+  </data>
+  <data name="elements.shapes.low_pass" xml:space="preserve">
+    <value>Passa basso</value>
+  </data>
+  <data name="elements.shapes.high_pass" xml:space="preserve">
+    <value>Passa alto</value>
+  </data>
+  <data name="elements.shapes.notch" xml:space="preserve">
+    <value>Notch</value>
+  </data>
+  <data name="elements.shapes.all_pass" xml:space="preserve">
+    <value>Passa tutto</value>
+  </data>
+  <data name="elements.presets.bauer" xml:space="preserve">
+    <value>Bauer</value>
+  </data>
+  <data name="elements.presets.chu_moy" xml:space="preserve">
+    <value>Chu Moy</value>
+  </data>
+  <data name="elements.presets.meier" xml:space="preserve">
+    <value>Meier</value>
+  </data>
+  <data name="elements.presets.custom" xml:space="preserve">
+    <value>Personalizzato</value>
+  </data>
+  <data name="output.label" xml:space="preserve">
+    <value>Uscita di {0}</value>
+  </data>
+  <data name="output.title" xml:space="preserve">
+    <value>Uscita · {0}</value>
+  </data>
+  <data name="output.disconnected" xml:space="preserve">
+    <value>Il player non è connesso: le scelte dipendono dai formati che dichiara quando si collega.</value>
+  </data>
+  <data name="output.savedInvalid" xml:space="preserve">
+    <value>La configurazione salvata non vale più per i formati che il player dichiara: il player non suona finché non la cambi.</value>
+  </data>
+  <data name="output.toFix" xml:space="preserve">
+    <value>Da correggere prima di salvare:</value>
+  </data>
+  <data name="output.bitPerfect" xml:space="preserve">
+    <value>Bit perfect</value>
+  </data>
+  <data name="output.bitPerfectHelp" xml:space="preserve">
+    <value>Nessuna conversione e nessun profilo DSP: i campioni arrivano intatti, al più in un contenitore più largo. Un brano che il player non accetta così com'è, o un DSD che nessuno può attenuare, non viene riprodotto.</value>
+  </data>
+  <data name="output.conversion" xml:space="preserve">
+    <value>Conversione</value>
+  </data>
+  <data name="output.noConversion" xml:space="preserve">
+    <value>Nessuna</value>
+  </data>
+  <data name="output.automatic" xml:space="preserve">
+    <value>Automatica</value>
+  </data>
+  <data name="output.perSource" xml:space="preserve">
+    <value>Per tipo di sorgente</value>
+  </data>
+  <data name="output.sections.pcm" xml:space="preserve">
+    <value>Sorgenti PCM</value>
+  </data>
+  <data name="output.sections.dsd" xml:space="preserve">
+    <value>Sorgenti DSD</value>
+  </data>
+  <data name="output.outputFormat" xml:space="preserve">
+    <value>Formato d'uscita</value>
+  </data>
+  <data name="output.rate" xml:space="preserve">
+    <value>Frequenza</value>
+  </data>
+  <data name="output.rateLimit" xml:space="preserve">
+    <value>Frequenza massima</value>
+  </data>
+  <data name="output.depth" xml:space="preserve">
+    <value>Profondità</value>
+  </data>
+  <data name="output.dither" xml:space="preserve">
+    <value>Dither</value>
+  </data>
+  <data name="output.ditherWhenNeeded" xml:space="preserve">
+    <value>Dither solo dove serve</value>
+  </data>
+  <data name="output.dsdRate" xml:space="preserve">
+    <value>Frequenza DSD</value>
+  </data>
+  <data name="output.modulator" xml:space="preserve">
+    <value>Modulatore</value>
+  </data>
+  <data name="output.modulators.sdm" xml:space="preserve">
+    <value>SDM (CPU)</value>
+  </data>
+  <data name="output.modulators.sdm_vulkan" xml:space="preserve">
+    <value>SDM Vulkan, MASH-2 (GPU)</value>
+  </data>
+  <data name="output.modulatorFilter" xml:space="preserve">
+    <value>Filtro del modulatore</value>
+  </data>
+  <data name="output.advanced" xml:space="preserve">
+    <value>Opzioni avanzate</value>
+  </data>
+  <data name="output.quality" xml:space="preserve">
+    <value>Qualità della conversione di frequenza</value>
+  </data>
+  <data name="output.phase" xml:space="preserve">
+    <value>Fase del filtro</value>
+  </data>
+  <data name="output.trellis" xml:space="preserve">
+    <value>Ricerca trellis</value>
+  </data>
+  <data name="output.trellisOrder" xml:space="preserve">
+    <value>Ordine trellis ({0}–{1})</value>
+  </data>
+  <data name="output.trellisPaths" xml:space="preserve">
+    <value>Percorsi ({0}–{1})</value>
+  </data>
+  <data name="output.trellisLatency" xml:space="preserve">
+    <value>Latenza in campioni ({0}–{1})</value>
+  </data>
+  <data name="output.unavailable" xml:space="preserve">
+    <value>{0} (non disponibile)</value>
+  </data>
+  <data name="output.notOffered" xml:space="preserve">
+    <value>Il player non accetta più questo valore: scegline un altro.</value>
+  </data>
+  <data name="output.sameAsSource" xml:space="preserve">
+    <value>Uguale alla sorgente</value>
+  </data>
+  <data name="output.playerMaximum" xml:space="preserve">
+    <value>Massima del player</value>
+  </data>
+  <data name="output.familyMaximum441" xml:space="preserve">
+    <value>Massima della famiglia 44,1 kHz</value>
+  </data>
+  <data name="output.familyMaximum" xml:space="preserve">
+    <value>Massima della famiglia della sorgente</value>
+  </data>
+  <data name="output.noLimit" xml:space="preserve">
+    <value>Nessun limite</value>
+  </data>
+  <data name="output.upTo" xml:space="preserve">
+    <value>Fino a {0}</value>
+  </data>
+  <data name="output.bits" xml:space="preserve">
+    <value>{0} bit</value>
+  </data>
+  <data name="output.none" xml:space="preserve">
+    <value>Nessuno</value>
+  </data>
+  <data name="output.slopedTpdf" xml:space="preserve">
+    <value>TPDF inclinato</value>
+  </data>
+  <data name="output.noiseShaping" xml:space="preserve">
+    <value>Noise shaping {0}</value>
+  </data>
+  <data name="output.defaultModulator" xml:space="preserve">
+    <value>Predefinito per la frequenza</value>
+  </data>
+  <data name="output.modulatorOrder" xml:space="preserve">
+    <value>{0} ordine {1}</value>
+  </data>
+  <data name="output.shaping.lipshitz" xml:space="preserve">
+    <value>Lipshitz</value>
+  </data>
+  <data name="output.shaping.f-weighted" xml:space="preserve">
+    <value>F-weighted</value>
+  </data>
+  <data name="output.shaping.modified-e-weighted" xml:space="preserve">
+    <value>E-weighted modificato</value>
+  </data>
+  <data name="output.shaping.improved-e-weighted" xml:space="preserve">
+    <value>E-weighted migliorato</value>
+  </data>
+  <data name="output.shaping.gesemann" xml:space="preserve">
+    <value>Gesemann</value>
+  </data>
+  <data name="output.shaping.shibata" xml:space="preserve">
+    <value>Shibata</value>
+  </data>
+  <data name="output.shaping.low-shibata" xml:space="preserve">
+    <value>Shibata attenuato</value>
+  </data>
+  <data name="output.shaping.high-shibata" xml:space="preserve">
+    <value>Shibata accentuato</value>
+  </data>
+  <data name="output.shaping.shibata-A0" xml:space="preserve">
+    <value>Shibata A0</value>
+  </data>
+  <data name="output.shaping.shibata-A1" xml:space="preserve">
+    <value>Shibata A1</value>
+  </data>
+  <data name="output.shaping.shibata-A2" xml:space="preserve">
+    <value>Shibata A2</value>
+  </data>
+  <data name="output.shaping.shibata-A3" xml:space="preserve">
+    <value>Shibata A3</value>
+  </data>
+  <data name="output.shaping.shibata-A4" xml:space="preserve">
+    <value>Shibata A4</value>
+  </data>
+  <data name="output.shaping.shibata-A5" xml:space="preserve">
+    <value>Shibata A5</value>
+  </data>
+  <data name="output.shaping.shibata-A6" xml:space="preserve">
+    <value>Shibata A6</value>
+  </data>
+  <data name="output.shaping.shibata-B0" xml:space="preserve">
+    <value>Shibata B0</value>
+  </data>
+  <data name="output.shaping.shibata-B1" xml:space="preserve">
+    <value>Shibata B1</value>
+  </data>
+  <data name="output.shaping.shibata-B2" xml:space="preserve">
+    <value>Shibata B2</value>
+  </data>
+  <data name="output.shaping.shibata-B3" xml:space="preserve">
+    <value>Shibata B3</value>
+  </data>
+  <data name="output.shaping.shibata-B4" xml:space="preserve">
+    <value>Shibata B4</value>
+  </data>
+  <data name="output.shaping.shibata-B5" xml:space="preserve">
+    <value>Shibata B5</value>
+  </data>
+  <data name="output.shaping.shibata-B6" xml:space="preserve">
+    <value>Shibata B6</value>
+  </data>
+  <data name="output.readFailed" xml:space="preserve">
+    <value>La configurazione d'uscita non è stata letta.</value>
+  </data>
+  <data name="output.playerLeft" xml:space="preserve">
+    <value>Il player si è scollegato</value>
+  </data>
+  <data name="output.saved" xml:space="preserve">
+    <value>Uscita di {0} salvata</value>
+  </data>
+  <data name="output.saveFailed" xml:space="preserve">
+    <value>Uscita non salvata</value>
+  </data>
+  <data name="output.checkFailed" xml:space="preserve">
+    <value>Uscita non verificata</value>
+  </data>
+  <data name="issues.noPcmOutput" xml:space="preserve">
+    <value>{0}il player non accetta un'uscita PCM. Scegli l'uscita DSD.</value>
+  </data>
+  <data name="issues.noDsdOutput.device_without_dsd" xml:space="preserve">
+    <value>{0}il dispositivo non accetta né il DSD nativo né la portante PCM del DoP. Scegli l'uscita PCM.</value>
+  </data>
+  <data name="issues.noDsdOutput.player_without_dsd" xml:space="preserve">
+    <value>{0}il player è stato avviato senza -D; col DoP il DSD si sente solo se il DAC decodifica il DoP. Riavvialo con -D o scegli l'uscita PCM.</value>
+  </data>
+  <data name="issues.noDsdOutput.other" xml:space="preserve">
+    <value>{0}il player non accetta il DSD. Scegli l'uscita PCM.</value>
+  </data>
+  <data name="issues.rateNotAccepted" xml:space="preserve">
+    <value>{0}il player non accetta {1}. Scegli un'altra frequenza.</value>
+  </data>
+  <data name="issues.sourcesRateNotAccepted" xml:space="preserve">
+    <value>{0}con questa scelta le sorgenti a {1} escono a una frequenza che il player non accetta. Scegli un'altra frequenza o un tetto.</value>
+  </data>
+  <data name="issues.depthNotAccepted.bitsRate" xml:space="preserve">
+    <value>{0}il player non accetta {1} bit a {2}. Scegli un'altra profondità.</value>
+  </data>
+  <data name="issues.depthNotAccepted.bits" xml:space="preserve">
+    <value>{0}il player non accetta {1} bit. Scegli un'altra profondità.</value>
+  </data>
+  <data name="issues.depthNotAccepted.rate" xml:space="preserve">
+    <value>{0}il player non accetta questa profondità a {2}. Scegli un'altra profondità.</value>
+  </data>
+  <data name="issues.depthNotAccepted.plain" xml:space="preserve">
+    <value>{0}il player non accetta questa profondità. Scegli un'altra profondità.</value>
+  </data>
+  <data name="issues.noiseShapingUnavailable" xml:space="preserve">
+    <value>{0}il noise shaping {1} non esiste a {2}: SoX lo definisce solo per alcune frequenze, tutte fino a 48 kHz. Scegli un altro dither o un'altra frequenza.</value>
+  </data>
+  <data name="issues.ditherNotApplicable" xml:space="preserve">
+    <value>{0}l'uscita ha 24 bit o più e il dither non si applica. Scegli «Nessuno».</value>
+  </data>
+  <data name="issues.rateLimitNotAllowed" xml:space="preserve">
+    <value>{0}il tetto si usa solo senza una frequenza fissa.</value>
+  </data>
+  <data name="issues.trellisOutOfRange" xml:space="preserve">
+    <value>{0}i parametri del trellis sono fuori intervallo.</value>
+  </data>
+  <data name="issues.deviceModulatorOptions" xml:space="preserve">
+    <value>{0}il modulatore SDM Vulkan non accetta opzioni di filtro né di trellis.</value>
+  </data>
+  <data name="issues.sameAsSourceNotAllowed" xml:space="preserve">
+    <value>{0}«Uguale alla sorgente» vale solo per una sorgente dello stesso formato.</value>
+  </data>
+  <data name="issues.ditherWhenNeededWithoutDither" xml:space="preserve">
+    <value>{0}il dither solo dove serve richiede un dither: scegline uno.</value>
+  </data>
+  <data name="issues.resamplerNotAllowed" xml:space="preserve">
+    <value>{0}il motore non offre questa qualità di conversione con questa fase del filtro. Scegli un'altra qualità o fase.</value>
+  </data>
+  <data name="issues.profileWithBitPerfect" xml:space="preserve">
+    <value>Bit perfect esclude il profilo DSP: togli il profilo dal player oppure disattiva bit perfect.</value>
+  </data>
+  <data name="issues.firVariantMissing" xml:space="preserve">
+    <value>L'impulso «{0}» del profilo non ha la variante a {1}: aggiungila nella libreria FIR oppure scegli un'altra uscita.</value>
+  </data>
+  <data name="issues.engineEffectMissing" xml:space="preserve">
+    <value>Il motore DSP non ha l'effetto «{0}» che il profilo usa: aggiorna il motore oppure metti il filtro in bypass.</value>
+  </data>
+  <data name="issues.sourceNotAccepted.bits" xml:space="preserve">
+    <value>Bit perfect: il player non accetta la sorgente ({0}, {1} bit).</value>
+  </data>
+  <data name="issues.sourceNotAccepted.plain" xml:space="preserve">
+    <value>Bit perfect: il player non accetta la sorgente ({0}).</value>
+  </data>
+  <data name="issues.sourceRateBelowMinimum" xml:space="preserve">
+    <value>La sorgente a {0} è sotto i 44,1 kHz.</value>
+  </data>
+  <data name="issues.vulkanRequired" xml:space="preserve">
+    <value>{0}il modulatore SDM Vulkan funziona solo con il motore Vulkan. Scegli SDM o seleziona il motore Vulkan nelle Impostazioni.</value>
+  </data>
+  <data name="issues.deviceModulatorMissing" xml:space="preserve">
+    <value>{0}questo motore Vulkan non ha il modulatore SDM Vulkan. Scegli SDM.</value>
+  </data>
+  <data name="issues.dsdWithoutLevelControl" xml:space="preserve">
+    <value>Bit perfect: il player ha solo volume software e il DSD non si può attenuare. Usa il volume fisso in LMS oppure disattiva il bit perfect.</value>
+  </data>
+  <data name="diagnostics.packaging" xml:space="preserve">
+    <value>Preparazione…</value>
+  </data>
+  <data name="diagnostics.download" xml:space="preserve">
+    <value>Scarica il pacchetto diagnostico</value>
+  </data>
+  <data name="diagnostics.intro" xml:space="preserve">
+    <value>Il pacchetto raccoglie stato, impostazioni, profili, impulsi e log del server e dei player collegati, con nomi e indirizzi dei dispositivi, senza password, token o cookie: allegalo quando segnali un problema.</value>
+  </data>
+  <data name="diagnostics.bridgeLog" xml:space="preserve">
+    <value>Log del server</value>
+  </data>
+  <data name="diagnostics.resume" xml:space="preserve">
+    <value>Riprendi</value>
+  </data>
+  <data name="diagnostics.pause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
+  <data name="diagnostics.minimumLevel" xml:space="preserve">
+    <value>Livello minimo mostrato</value>
+  </data>
+  <data name="diagnostics.player" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="diagnostics.allPlayers" xml:space="preserve">
+    <value>Tutti</value>
+  </data>
+  <data name="diagnostics.text" xml:space="preserve">
+    <value>Testo</value>
+  </data>
+  <data name="diagnostics.search" xml:space="preserve">
+    <value>Cerca nel messaggio</value>
+  </data>
+  <data name="diagnostics.bridgeLevel" xml:space="preserve">
+    <value>Livello registrato dal server</value>
+  </data>
+  <data name="diagnostics.customLevel" xml:space="preserve">
+    <value>Impostato all'avvio del server</value>
+  </data>
+  <data name="diagnostics.apply" xml:space="preserve">
+    <value>Applica</value>
+  </data>
+  <data name="diagnostics.bridgeLines" xml:space="preserve">
+    <value>Righe del log del server</value>
+  </data>
+  <data name="diagnostics.time" xml:space="preserve">
+    <value>Ora</value>
+  </data>
+  <data name="diagnostics.level" xml:space="preserve">
+    <value>Livello</value>
+  </data>
+  <data name="diagnostics.origin" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="diagnostics.message" xml:space="preserve">
+    <value>Messaggio</value>
+  </data>
+  <data name="diagnostics.noLines" xml:space="preserve">
+    <value>Nessuna riga con questi filtri.</value>
+  </data>
+  <data name="diagnostics.showing" xml:space="preserve">
+    <value>Ultime {0} righe · il server ne conserva {1}</value>
+  </data>
+  <data name="diagnostics.playerLog" xml:space="preserve">
+    <value>Log del player</value>
+  </data>
+  <data name="diagnostics.noPlayers" xml:space="preserve">
+    <value>Nessun player collegato.</value>
+  </data>
+  <data name="diagnostics.choosePlayer" xml:space="preserve">
+    <value>Scegli un player</value>
+  </data>
+  <data name="diagnostics.playerLevel" xml:space="preserve">
+    <value>Livello registrato dal player</value>
+  </data>
+  <data name="diagnostics.choose" xml:space="preserve">
+    <value>Scegli</value>
+  </data>
+  <data name="diagnostics.playerLines" xml:space="preserve">
+    <value>Righe del log del player</value>
+  </data>
+  <data name="diagnostics.component" xml:space="preserve">
+    <value>Componente</value>
+  </data>
+  <data name="diagnostics.noPlayerLines" xml:space="preserve">
+    <value>Nessuna riga dal player.</value>
+  </data>
+  <data name="diagnostics.playerLevelHelp" xml:space="preserve">
+    <value>Il player non comunica il livello in uso: quello scelto vale fino al suo riavvio.</value>
+  </data>
+  <data name="diagnostics.levels.error" xml:space="preserve">
+    <value>Errore</value>
+  </data>
+  <data name="diagnostics.levels.warn" xml:space="preserve">
+    <value>Avviso</value>
+  </data>
+  <data name="diagnostics.levels.info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="diagnostics.levels.debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="diagnostics.levels.trace" xml:space="preserve">
+    <value>Trace</value>
+  </data>
+  <data name="diagnostics.bridgeLevelSet" xml:space="preserve">
+    <value>Livello di log del server: {0}</value>
+  </data>
+  <data name="diagnostics.playerLevelSet" xml:space="preserve">
+    <value>Livello di log del player: {0}</value>
+  </data>
+  <data name="diagnostics.levelReadFailed" xml:space="preserve">
+    <value>Il livello di log non è stato letto.</value>
+  </data>
+  <data name="diagnostics.levelFailed" xml:space="preserve">
+    <value>Livello di log non cambiato</value>
+  </data>
+  <data name="diagnostics.playerLevelFailed" xml:space="preserve">
+    <value>Livello di log del player non cambiato</value>
+  </data>
+  <data name="diagnostics.bridgeFailed" xml:space="preserve">
+    <value>I log del server non sono stati letti.</value>
+  </data>
+  <data name="diagnostics.playerFailed" xml:space="preserve">
+    <value>I log del player non sono stati letti.</value>
+  </data>
+  <data name="diagnostics.packageFailed" xml:space="preserve">
+    <value>Pacchetto diagnostico non creato</value>
+  </data>
+  <data name="impulses.import" xml:space="preserve">
+    <value>Importa</value>
+  </data>
+  <data name="impulses.library" xml:space="preserve">
+    <value>Libreria degli impulsi</value>
+  </data>
+  <data name="impulses.loading" xml:space="preserve">
+    <value>Caricamento della libreria</value>
+  </data>
+  <data name="impulses.empty" xml:space="preserve">
+    <value>Libreria vuota</value>
+  </data>
+  <data name="impulses.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="impulses.rates" xml:space="preserve">
+    <value>Frequenze</value>
+  </data>
+  <data name="impulses.channels" xml:space="preserve">
+    <value>Canali</value>
+  </data>
+  <data name="impulses.length" xml:space="preserve">
+    <value>Lunghezza</value>
+  </data>
+  <data name="impulses.usedBy" xml:space="preserve">
+    <value>Usato da</value>
+  </data>
+  <data name="impulses.impulseLabel" xml:space="preserve">
+    <value>Impulso {0}</value>
+  </data>
+  <data name="impulses.deleteImpulse" xml:space="preserve">
+    <value>Elimina l'impulso</value>
+  </data>
+  <data name="impulses.inUse" xml:space="preserve">
+    <value>L’impulso è usato da un profilo: toglilo prima di eliminarlo.</value>
+  </data>
+  <data name="impulses.rename" xml:space="preserve">
+    <value>Rinomina</value>
+  </data>
+  <data name="impulses.imported" xml:space="preserve">
+    <value>Importato</value>
+  </data>
+  <data name="impulses.fileChannels" xml:space="preserve">
+    <value>Canali del file</value>
+  </data>
+  <data name="impulses.channelMap" xml:space="preserve">
+    <value>Collegamento dei canali</value>
+  </data>
+  <data name="impulses.usedByProfiles" xml:space="preserve">
+    <value>Profili che lo usano</value>
+  </data>
+  <data name="impulses.none" xml:space="preserve">
+    <value>nessuno</value>
+  </data>
+  <data name="impulses.variants" xml:space="preserve">
+    <value>Varianti</value>
+  </data>
+  <data name="impulses.rate" xml:space="preserve">
+    <value>Frequenza</value>
+  </data>
+  <data name="impulses.origin" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="impulses.peak" xml:space="preserve">
+    <value>Picco</value>
+  </data>
+  <data name="impulses.actions" xml:space="preserve">
+    <value>Azioni</value>
+  </data>
+  <data name="impulses.taps" xml:space="preserve">
+    <value>{0} tap</value>
+  </data>
+  <data name="impulses.uploaded" xml:space="preserve">
+    <value>Caricata ({0})</value>
+  </data>
+  <data name="impulses.generatedFrom" xml:space="preserve">
+    <value>Generata da {0}</value>
+  </data>
+  <data name="impulses.peakValue" xml:space="preserve">
+    <value>{0} campioni ({1} ms)</value>
+  </data>
+  <data name="impulses.lastVariant" xml:space="preserve">
+    <value>L’ultima variante caricata si toglie eliminando l’impulso.</value>
+  </data>
+  <data name="impulses.addVariant" xml:space="preserve">
+    <value>Aggiungi una variante da file</value>
+  </data>
+  <data name="impulses.textRate" xml:space="preserve">
+    <value>Frequenza di un file di testo (Hz)</value>
+  </data>
+  <data name="impulses.graph" xml:space="preserve">
+    <value>Ampiezza e fase</value>
+  </data>
+  <data name="impulses.variant" xml:space="preserve">
+    <value>Variante</value>
+  </data>
+  <data name="impulses.computing" xml:space="preserve">
+    <value>Calcolo della risposta</value>
+  </data>
+  <data name="impulses.importTitle" xml:space="preserve">
+    <value>Importa un impulso</value>
+  </data>
+  <data name="impulses.file" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="impulses.chooseFiles" xml:space="preserve">
+    <value>Scegli i file</value>
+  </data>
+  <data name="impulses.noFileChosen" xml:space="preserve">
+    <value>Nessun file scelto</value>
+  </data>
+  <data name="impulses.coefficientRate" xml:space="preserve">
+    <value>Frequenza dei coefficienti (Hz)</value>
+  </data>
+  <data name="impulses.importHelp" xml:space="preserve">
+    <value>Più file WAV diventano varianti dello stesso impulso. Un file di testo ha una riga per tap e un coefficiente per canale. Massimo 32 MiB per file.</value>
+  </data>
+  <data name="impulses.importing" xml:space="preserve">
+    <value>Importazione…</value>
+  </data>
+  <data name="impulses.generatedCanReturn" xml:space="preserve">
+    <value>Una variante generata si può rigenerare in seguito. Finché manca, un profilo che la usa non suona a quella frequenza.</value>
+  </data>
+  <data name="impulses.deleteIsFinal" xml:space="preserve">
+    <value>L’eliminazione è definitiva.</value>
+  </data>
+  <data name="impulses.deleting" xml:space="preserve">
+    <value>Eliminazione…</value>
+  </data>
+  <data name="impulses.fileChannel" xml:space="preserve">
+    <value>Canale {0} del file ({1})</value>
+  </data>
+  <data name="impulses.tapsRange" xml:space="preserve">
+    <value>{0}–{1} tap</value>
+  </data>
+  <data name="impulses.nameMissing" xml:space="preserve">
+    <value>Inserisci un nome per l’impulso.</value>
+  </data>
+  <data name="impulses.filesMissing" xml:space="preserve">
+    <value>Scegli almeno un file.</value>
+  </data>
+  <data name="impulses.importedNotice" xml:space="preserve">
+    <value>Impulso «{0}» importato</value>
+  </data>
+  <data name="impulses.importFailed" xml:space="preserve">
+    <value>File non importato</value>
+  </data>
+  <data name="impulses.renamed" xml:space="preserve">
+    <value>Nome aggiornato</value>
+  </data>
+  <data name="impulses.renameFailed" xml:space="preserve">
+    <value>Nome non aggiornato</value>
+  </data>
+  <data name="impulses.variantAdded" xml:space="preserve">
+    <value>Variante aggiunta</value>
+  </data>
+  <data name="impulses.variantsGenerated" xml:space="preserve">
+    <value>Varianti generate</value>
+  </data>
+  <data name="impulses.deleteVariantTitle" xml:space="preserve">
+    <value>Eliminare la variante a {0} di «{1}»?</value>
+  </data>
+  <data name="impulses.deleteImpulseTitle" xml:space="preserve">
+    <value>Eliminare «{0}»?</value>
+  </data>
+  <data name="impulses.variantDeleted" xml:space="preserve">
+    <value>Variante eliminata</value>
+  </data>
+  <data name="impulses.impulseDeleted" xml:space="preserve">
+    <value>Impulso «{0}» eliminato</value>
+  </data>
+  <data name="impulses.deleteFailed" xml:space="preserve">
+    <value>Non eliminato</value>
+  </data>
+  <data name="impulses.libraryFailed" xml:space="preserve">
+    <value>La libreria FIR non è stata letta.</value>
+  </data>
+  <data name="impulses.responseFailed" xml:space="preserve">
+    <value>La risposta della variante non è stata calcolata.</value>
+  </data>
+  <data name="impulses.fileInvalid" xml:space="preserve">
+    <value>{0}: il file deve contenere dati e non superare 32 MiB.</value>
+  </data>
+  <data name="impulses.fileType" xml:space="preserve">
+    <value>{0}: scegli un file WAV, TXT o CSV.</value>
+  </data>
+  <data name="impulses.oneTextFile" xml:space="preserve">
+    <value>Importa un file di testo per volta, oppure solo file WAV.</value>
+  </data>
+  <data name="impulses.everyChannel" xml:space="preserve">
+    <value>ogni canale</value>
+  </data>
+  <data name="impulses.route" xml:space="preserve">
+    <value>ingresso {0} → uscita {1}</value>
+  </data>
+  <data name="impulses.checkingMissing" xml:space="preserve">
+    <value>Controllo delle frequenze mancanti…</value>
+  </data>
+  <data name="impulses.missing" xml:space="preserve">
+    <value>Frequenze mancanti</value>
+  </data>
+  <data name="impulses.missingHelp" xml:space="preserve">
+    <value>Durante la riproduzione serve la variante alla frequenza esatta dello stadio: genera quelle che i tuoi player usano.</value>
+  </data>
+  <data name="impulses.generating" xml:space="preserve">
+    <value>Generazione…</value>
+  </data>
+  <data name="impulses.generate.one" xml:space="preserve">
+    <value>Genera {0} variante</value>
+  </data>
+  <data name="impulses.generate.other" xml:space="preserve">
+    <value>Genera {0} varianti</value>
+  </data>
+  <data name="impulses.complete" xml:space="preserve">
+    <value>Tutte le frequenze di riferimento coperte</value>
+  </data>
+  <data name="impulses.missingFailed" xml:space="preserve">
+    <value>Le frequenze mancanti non sono state lette.</value>
+  </data>
+  <data name="impulses.generateFailed" xml:space="preserve">
+    <value>Varianti non generate</value>
+  </data>
+  <data name="impulses.convolution" xml:space="preserve">
+    <value>Convoluzione FIR</value>
+  </data>
+  <data name="impulses.impulse" xml:space="preserve">
+    <value>Impulso</value>
+  </data>
+  <data name="impulses.chooseImpulse" xml:space="preserve">
+    <value>Scegli un impulso</value>
+  </data>
+  <data name="impulses.impulseUnavailable" xml:space="preserve">
+    <value>Impulso non disponibile</value>
+  </data>
+  <data name="impulses.importIntoLibrary" xml:space="preserve">
+    <value>Importa nella libreria</value>
+  </data>
+  <data name="impulses.openLibrary" xml:space="preserve">
+    <value>Apri la libreria FIR</value>
+  </data>
+  <data name="impulses.importHelpShort" xml:space="preserve">
+    <value>Più file WAV diventano varianti dello stesso impulso; un file di testo ha una riga per tap e un coefficiente per canale.</value>
+  </data>
+  <data name="impulses.importAndUse" xml:space="preserve">
+    <value>Importa e usa</value>
+  </data>
+  <data name="impulses.fileChannelRole" xml:space="preserve">
+    <value>Canale {0} del file: {1}</value>
+  </data>
+  <data name="impulses.impulseVariants" xml:space="preserve">
+    <value>Varianti dell'impulso</value>
+  </data>
+  <data name="impulses.generated" xml:space="preserve">
+    <value>Generata</value>
+  </data>
+  <data name="impulses.uploadedShort" xml:space="preserve">
+    <value>Caricata</value>
+  </data>
+  <data name="profiles.create" xml:space="preserve">
+    <value>Nuovo profilo</value>
+  </data>
+  <data name="profiles.import" xml:space="preserve">
+    <value>Importa</value>
+  </data>
+  <data name="profiles.list" xml:space="preserve">
+    <value>Elenco dei profili</value>
+  </data>
+  <data name="profiles.loading" xml:space="preserve">
+    <value>Caricamento dei profili</value>
+  </data>
+  <data name="profiles.empty" xml:space="preserve">
+    <value>Nessun profilo</value>
+  </data>
+  <data name="profiles.name" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="profiles.filters" xml:space="preserve">
+    <value>Filtri</value>
+  </data>
+  <data name="profiles.usedBy" xml:space="preserve">
+    <value>Usato da</value>
+  </data>
+  <data name="profiles.modified" xml:space="preserve">
+    <value>Modificato</value>
+  </data>
+  <data name="profiles.actions" xml:space="preserve">
+    <value>Azioni</value>
+  </data>
+  <data name="profiles.duplicate" xml:space="preserve">
+    <value>Duplica</value>
+  </data>
+  <data name="profiles.duplicateOf" xml:space="preserve">
+    <value>Duplica {0}</value>
+  </data>
+  <data name="profiles.export" xml:space="preserve">
+    <value>Esporta</value>
+  </data>
+  <data name="profiles.exportOf" xml:space="preserve">
+    <value>Esporta {0}</value>
+  </data>
+  <data name="profiles.deleteOf" xml:space="preserve">
+    <value>Elimina {0}</value>
+  </data>
+  <data name="profiles.assigned" xml:space="preserve">
+    <value>Il profilo è assegnato a un player: toglilo prima di eliminarlo.</value>
+  </data>
+  <data name="profiles.assignedHelp" xml:space="preserve">
+    <value>Un profilo assegnato a un player non si può eliminare.</value>
+  </data>
+  <data name="profiles.importTitle" xml:space="preserve">
+    <value>Importa un profilo</value>
+  </data>
+  <data name="profiles.reading" xml:space="preserve">
+    <value>Lettura del file</value>
+  </data>
+  <data name="profiles.invalid" xml:space="preserve">
+    <value>Il profilo va corretto prima di salvarlo: {0}</value>
+  </data>
+  <data name="profiles.importHelp" xml:space="preserve">
+    <value>Il profilo si apre nell'editor e viene creato solo quando lo salvi.</value>
+  </data>
+  <data name="profiles.openInEditor" xml:space="preserve">
+    <value>Apri nell'editor</value>
+  </data>
+  <data name="profiles.deleteTitle" xml:space="preserve">
+    <value>Eliminare «{0}»?</value>
+  </data>
+  <data name="profiles.deleteHelp" xml:space="preserve">
+    <value>Il profilo viene eliminato definitivamente. Se ti serve ancora, esportalo prima.</value>
+  </data>
+  <data name="profiles.deleting" xml:space="preserve">
+    <value>Eliminazione…</value>
+  </data>
+  <data name="profiles.copyOf" xml:space="preserve">
+    <value>Copia di {0}</value>
+  </data>
+  <data name="profiles.readFailed" xml:space="preserve">
+    <value>I profili non sono stati letti.</value>
+  </data>
+  <data name="profiles.duplicateFailed" xml:space="preserve">
+    <value>Profilo non duplicato</value>
+  </data>
+  <data name="profiles.exportFailed" xml:space="preserve">
+    <value>Profilo non esportato</value>
+  </data>
+  <data name="profiles.fileInvalid" xml:space="preserve">
+    <value>{0}: il file deve contenere dati e non superare 4 MiB.</value>
+  </data>
+  <data name="profiles.notAProfile" xml:space="preserve">
+    <value>{0}: il file non è un profilo LyrHifi.</value>
+  </data>
+  <data name="profiles.deleted" xml:space="preserve">
+    <value>Profilo «{0}» eliminato</value>
+  </data>
+  <data name="profiles.deleteFailed" xml:space="preserve">
+    <value>Profilo non eliminato</value>
+  </data>
+  <data name="editor.workspace" xml:space="preserve">
+    <value>Editor del profilo</value>
+  </data>
+  <data name="editor.back" xml:space="preserve">
+    <value>Torna ai profili</value>
+  </data>
+  <data name="editor.namePlaceholder" xml:space="preserve">
+    <value>Nuovo profilo</value>
+  </data>
+  <data name="editor.draftName" xml:space="preserve">
+    <value>Bozza</value>
+  </data>
+  <data name="editor.name" xml:space="preserve">
+    <value>Nome del profilo</value>
+  </data>
+  <data name="editor.unsaved" xml:space="preserve">
+    <value>Modifiche da salvare</value>
+  </data>
+  <data name="editor.newUnsaved" xml:space="preserve">
+    <value>Nuovo, non salvato</value>
+  </data>
+  <data name="editor.saved" xml:space="preserve">
+    <value>Salvato</value>
+  </data>
+  <data name="editor.sections" xml:space="preserve">
+    <value>Sezioni del profilo</value>
+  </data>
+  <data name="editor.chain" xml:space="preserve">
+    <value>Catena</value>
+  </data>
+  <data name="editor.response" xml:space="preserve">
+    <value>Risposta complessiva</value>
+  </data>
+  <data name="editor.reloadSaved" xml:space="preserve">
+    <value>Ricarica</value>
+  </data>
+  <data name="editor.chainElements" xml:space="preserve">
+    <value>Elementi della catena</value>
+  </data>
+  <data name="editor.headroom" xml:space="preserve">
+    <value>Headroom</value>
+  </data>
+  <data name="editor.filtersCount" xml:space="preserve">
+    <value>Filtri ({0})</value>
+  </data>
+  <data name="editor.backToFilters" xml:space="preserve">
+    <value>Torna ai filtri</value>
+  </data>
+  <data name="editor.bypass" xml:space="preserve">
+    <value>Bypass</value>
+  </data>
+  <data name="editor.bypassed" xml:space="preserve">
+    <value>bypass</value>
+  </data>
+  <data name="editor.filterActive" xml:space="preserve">
+    <value>Filtro {0}: {1}, attivo</value>
+  </data>
+  <data name="editor.enableFilter" xml:space="preserve">
+    <value>Attiva il filtro</value>
+  </data>
+  <data name="editor.bypassFilter" xml:space="preserve">
+    <value>Metti il filtro in bypass</value>
+  </data>
+  <data name="editor.reorder" xml:space="preserve">
+    <value>Riordina il filtro {0}: {1}</value>
+  </data>
+  <data name="editor.moveUpLabel" xml:space="preserve">
+    <value>Sposta il filtro su</value>
+  </data>
+  <data name="editor.moveUp" xml:space="preserve">
+    <value>Sposta su</value>
+  </data>
+  <data name="editor.moveDownLabel" xml:space="preserve">
+    <value>Sposta il filtro giù</value>
+  </data>
+  <data name="editor.moveDown" xml:space="preserve">
+    <value>Sposta giù</value>
+  </data>
+  <data name="editor.addFilter" xml:space="preserve">
+    <value>Aggiungi filtro</value>
+  </data>
+  <data name="editor.undoRemoveLabel" xml:space="preserve">
+    <value>Annulla la rimozione di {0}</value>
+  </data>
+  <data name="editor.undoRemove" xml:space="preserve">
+    <value>Annulla rimozione</value>
+  </data>
+  <data name="editor.preGain" xml:space="preserve">
+    <value>Guadagno prima dei filtri (dB)</value>
+  </data>
+  <data name="editor.headroomHelp" xml:space="preserve">
+    <value>Lascia margine ai filtri che alzano il livello: un valore negativo evita il clipping.</value>
+  </data>
+  <data name="editor.autoHeadroom" xml:space="preserve">
+    <value>Headroom automatico</value>
+  </data>
+  <data name="editor.autoHeadroomHelp" xml:space="preserve">
+    <value>Il guadagno di picco della catena alla frequenza di analisi; con una conversione di frequenza, la riproduzione aggiunge 3 dB.</value>
+  </data>
+  <data name="editor.autoHeadroomShort" xml:space="preserve">
+    <value>Automatico</value>
+  </data>
+  <data name="editor.computedHeadroom" xml:space="preserve">
+    <value>Headroom calcolato (dB)</value>
+  </data>
+  <data name="editor.filterSettings" xml:space="preserve">
+    <value>Impostazioni del filtro</value>
+  </data>
+  <data name="editor.addBand" xml:space="preserve">
+    <value>Aggiungi banda</value>
+  </data>
+  <data name="editor.removeFilter" xml:space="preserve">
+    <value>Rimuovi il filtro</value>
+  </data>
+  <data name="editor.removeFilterOf" xml:space="preserve">
+    <value>Rimuovi il filtro {0}: {1}</value>
+  </data>
+  <data name="editor.filterName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="editor.active" xml:space="preserve">
+    <value>Attivo</value>
+  </data>
+  <data name="editor.noFilters" xml:space="preserve">
+    <value>Nessun filtro</value>
+  </data>
+  <data name="editor.analysisRate" xml:space="preserve">
+    <value>Frequenza di analisi</value>
+  </data>
+  <data name="editor.bandsResponse" xml:space="preserve">
+    <value>Risposta delle bande EQ</value>
+  </data>
+  <data name="editor.filterResponse" xml:space="preserve">
+    <value>Risposta del filtro</value>
+  </data>
+  <data name="editor.variantAt" xml:space="preserve">
+    <value>Variante a {0}</value>
+  </data>
+  <data name="editor.pickImpulse" xml:space="preserve">
+    <value>Scegli un impulso per vederne la risposta.</value>
+  </data>
+  <data name="editor.computing" xml:space="preserve">
+    <value>Calcolo della risposta…</value>
+  </data>
+  <data name="editor.discardHelp" xml:space="preserve">
+    <value>Le modifiche non salvate andranno perse.</value>
+  </data>
+  <data name="editor.keep" xml:space="preserve">
+    <value>Mantieni</value>
+  </data>
+  <data name="editor.discard" xml:space="preserve">
+    <value>Scarta</value>
+  </data>
+  <data name="editor.dataFailed" xml:space="preserve">
+    <value>I dati dell’editor non sono stati letti.</value>
+  </data>
+  <data name="editor.notFound" xml:space="preserve">
+    <value>Il profilo non esiste più.</value>
+  </data>
+  <data name="editor.readFailed" xml:space="preserve">
+    <value>Il profilo non è stato letto.</value>
+  </data>
+  <data name="editor.nameRequired" xml:space="preserve">
+    <value>Inserisci un nome per il profilo.</value>
+  </data>
+  <data name="editor.savedApplied" xml:space="preserve">
+    <value>Profilo salvato e applicato</value>
+  </data>
+  <data name="editor.savedPending" xml:space="preserve">
+    <value>Profilo salvato, modifiche più recenti da salvare</value>
+  </data>
+  <data name="editor.saveFailed" xml:space="preserve">
+    <value>Profilo non salvato</value>
+  </data>
+  <data name="editor.waitSave" xml:space="preserve">
+    <value>Salvataggio in corso</value>
+  </data>
+  <data name="editor.responseFailed" xml:space="preserve">
+    <value>Impossibile calcolare la risposta audio.</value>
+  </data>
+  <data name="editor.invalidValues" xml:space="preserve">
+    <value>«{0}» ha valori che il server non accetta.</value>
+  </data>
+  <data name="module.channels" xml:space="preserve">
+    <value>Canali</value>
+  </data>
+  <data name="module.gain" xml:space="preserve">
+    <value>Gain (dB)</value>
+  </data>
+  <data name="module.shape" xml:space="preserve">
+    <value>Forma</value>
+  </data>
+  <data name="module.frequency" xml:space="preserve">
+    <value>Frequenza (Hz)</value>
+  </data>
+  <data name="module.q" xml:space="preserve">
+    <value>Q</value>
+  </data>
+  <data name="module.delay" xml:space="preserve">
+    <value>Ritardo (ms)</value>
+  </data>
+  <data name="module.delayDistance" xml:space="preserve">
+    <value>Equivale a {0} cm di distanza in aria.</value>
+  </data>
+  <data name="module.preset" xml:space="preserve">
+    <value>Profilo</value>
+  </data>
+  <data name="module.cutoff" xml:space="preserve">
+    <value>Frequenza di taglio (Hz)</value>
+  </data>
+  <data name="module.level" xml:space="preserve">
+    <value>Livello (dB)</value>
+  </data>
+  <data name="module.levelHelp" xml:space="preserve">
+    <value>Un livello più alto dà un crossfeed più debole.</value>
+  </data>
+  <data name="module.knotFrequency" xml:space="preserve">
+    <value>Frequenza del punto {0}</value>
+  </data>
+  <data name="module.knotGain" xml:space="preserve">
+    <value>Guadagno del punto {0}</value>
+  </data>
+  <data name="module.removeKnot" xml:space="preserve">
+    <value>Rimuovi il punto {0}</value>
+  </data>
+  <data name="module.addKnot" xml:space="preserve">
+    <value>Aggiungi punto</value>
+  </data>
+  <data name="module.outOfRange" xml:space="preserve">
+    <value>Tra {0} e {1}</value>
+  </data>
+  <data name="module.knotDuplicate" xml:space="preserve">
+    <value>Un altro punto ha questa frequenza</value>
+  </data>
+  <data name="module.numerator" xml:space="preserve">
+    <value>Numeratore</value>
+  </data>
+  <data name="module.denominator" xml:space="preserve">
+    <value>Denominatore</value>
+  </data>
+  <data name="module.biquadZeroA0" xml:space="preserve">
+    <value>a0 non può essere 0</value>
+  </data>
+  <data name="module.biquadUnstable" xml:space="preserve">
+    <value>Filtro instabile: i poli sono fuori dal cerchio unitario</value>
+  </data>
+  <data name="graph.legend" xml:space="preserve">
+    <value>Legenda del grafico</value>
+  </data>
+  <data name="graph.magnitudeDb" xml:space="preserve">
+    <value>Ampiezza (dB)</value>
+  </data>
+  <data name="graph.phaseDegrees" xml:space="preserve">
+    <value>Fase (°)</value>
+  </data>
+  <data name="graph.scale" xml:space="preserve">
+    <value>Scala del grafico</value>
+  </data>
+  <data name="graph.magnitudeZoom" xml:space="preserve">
+    <value>Zoom ampiezza</value>
+  </data>
+  <data name="graph.magnitude" xml:space="preserve">
+    <value>Ampiezza</value>
+  </data>
+  <data name="graph.magnitudeOut" xml:space="preserve">
+    <value>Riduci zoom ampiezza</value>
+  </data>
+  <data name="graph.magnitudeIn" xml:space="preserve">
+    <value>Aumenta zoom ampiezza</value>
+  </data>
+  <data name="graph.frequencyZoom" xml:space="preserve">
+    <value>Zoom e spostamento in frequenza</value>
+  </data>
+  <data name="graph.frequency" xml:space="preserve">
+    <value>Frequenza</value>
+  </data>
+  <data name="graph.frequencyOut" xml:space="preserve">
+    <value>Riduci zoom frequenza</value>
+  </data>
+  <data name="graph.frequencyIn" xml:space="preserve">
+    <value>Aumenta zoom frequenza</value>
+  </data>
+  <data name="graph.panLower" xml:space="preserve">
+    <value>Sposta verso le frequenze più basse</value>
+  </data>
+  <data name="graph.panHigher" xml:space="preserve">
+    <value>Sposta verso le frequenze più alte</value>
+  </data>
+  <data name="graph.resetLabel" xml:space="preserve">
+    <value>Ripristina le scale di ampiezza e frequenza</value>
+  </data>
+  <data name="graph.reset" xml:space="preserve">
+    <value>Ripristina</value>
+  </data>
+  <data name="graph.updating" xml:space="preserve">
+    <value>Aggiornamento della risposta…</value>
+  </data>
+  <data name="graph.keys" xml:space="preserve">
+    <value>Usa le frecce sinistra e destra per leggere la risposta alle diverse frequenze. Inizio e Fine spostano il cursore agli estremi visibili.</value>
+  </data>
+  <data name="graph.graph" xml:space="preserve">
+    <value>Risposta del DSP</value>
+  </data>
+  <data name="graph.title" xml:space="preserve">
+    <value>Risposta in ampiezza e fase</value>
+  </data>
+  <data name="graph.description" xml:space="preserve">
+    <value>Ampiezza in decibel sull’asse sinistro, linea continua. Fase da meno 180 a più 180 gradi sull’asse destro, linea tratteggiata. Scala delle frequenze logaritmica.</value>
+  </data>
+  <data name="graph.probe" xml:space="preserve">
+    <value>Frequenza di lettura del grafico</value>
+  </data>
+  <data name="graph.bandKeys" xml:space="preserve">
+    <value>Freccia sinistra e destra: frequenza.</value>
+  </data>
+  <data name="graph.bandKeysGain" xml:space="preserve">
+    <value>Freccia sinistra e destra: frequenza. Freccia su e giù: gain.</value>
+  </data>
+  <data name="graph.bandFrequency" xml:space="preserve">
+    <value>{0}, frequenza</value>
+  </data>
+  <data name="graph.readings" xml:space="preserve">
+    <value>Valori del cursore</value>
+  </data>
+  <data name="graph.noPaths" xml:space="preserve">
+    <value>Nessun percorso visualizzato</value>
+  </data>
+  <data name="graph.paths" xml:space="preserve">
+    <value>Percorsi visualizzati</value>
+  </data>
+  <data name="graph.views" xml:space="preserve">
+    <value>Risposta mostrata</value>
+  </data>
+  <data name="graph.outputs" xml:space="preserve">
+    <value>L + R</value>
+  </data>
+  <data name="graph.overall" xml:space="preserve">
+    <value>Complessiva</value>
+  </data>
+  <data name="graph.noSignalLabel" xml:space="preserve">
+    <value>{0}, nessun segnale</value>
+  </data>
+  <data name="graph.noSignal" xml:space="preserve">
+    <value>Nessun segnale</value>
+  </data>
+  <data name="graph.noSignalValue" xml:space="preserve">
+    <value>nessun segnale</value>
+  </data>
+  <data name="graph.degrees" xml:space="preserve">
+    <value>gradi</value>
+  </data>
+  <data name="graph.readHint" xml:space="preserve">
+    <value>Usa le frecce per leggere i valori</value>
+  </data>
+  <data name="graph.left" xml:space="preserve">
+    <value>Sinistro</value>
+  </data>
+  <data name="graph.right" xml:space="preserve">
+    <value>Destro</value>
+  </data>
+  <data name="graph.channel" xml:space="preserve">
+    <value>Canale {0}</value>
+  </data>
+  <data name="graph.knotFrequency" xml:space="preserve">
+    <value>Punto {0}, frequenza</value>
+  </data>
+  <data name="fluentui.FluentInputBase_Required" xml:space="preserve">
+    <value>Obbligatorio</value>
+  </data>
+  <data name="fluentui.Toast_Dismiss" xml:space="preserve">
+    <value>Chiudi</value>
+  </data>
+</root>

@@ -1,0 +1,616 @@
+@page "/diagnostics"
+@using System.Globalization
+@using System.Text
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@using System.Text.Json.Serialization.Metadata
+@using LyrHifi.Ui.Models.Json
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject LyrDspApi Api
+@inject LiveState Live
+@inject Toasts Toasts
+@inject IFileSaver FileSaver
+@inject IJSRuntime JS
+
+@* The server and player logs, read by polling, their log levels, and the diagnostic package. *@
+<LyrPageTitle Key="titles.diagnostics" />
+<div class="diagnostics">
+    <header class="page-heading">
+        <div class="heading-text">
+            <h1>@L["titles.diagnostics"]<InfoHint Text="@L["diagnostics.intro"]" /></h1>
+        </div>
+        <div class="page-actions">
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" Disabled="@packaging" OnClick="DownloadPackageAsync">
+                @(packaging ? L["diagnostics.packaging"] : L["diagnostics.download"])
+            </FluentButton>
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="bridge-log-title">
+        <header class="section-header">
+            <h2 id="bridge-log-title">@L["diagnostics.bridgeLog"]</h2>
+            <FluentToggleButton Size="ButtonSize.Small" Pressed="@paused" OnClick="TogglePause">
+                @(paused ? L["diagnostics.resume"] : L["diagnostics.pause"])
+            </FluentToggleButton>
+        </header>
+        <div class="filters">
+            <FluentSelect TOption="BridgeLogLevel"
+                          TValue="BridgeLogLevel"
+                          Class="filter"
+                          Label="@L["diagnostics.minimumLevel"]"
+                          Items="BridgeLevels"
+                          OptionText="@LevelLabel"
+                          @bind-Value="levelFilter"
+                          @bind-Value:after="FiltersChanged" />
+            <FluentSelect TOption="PlayerName"
+                          TValue="string"
+                          Class="filter"
+                          Label="@L["diagnostics.player"]"
+                          Items="@([new PlayerName(string.Empty, L["diagnostics.allPlayers"]), .. players])"
+                          OptionValue="@(player => player.Id)"
+                          OptionText="@(player => player.Name)"
+                          @bind-Value="playerFilter"
+                          @bind-Value:after="FiltersChanged" />
+            <FluentTextInput Class="filter text-filter"
+                             Label="@L["diagnostics.text"]"
+                             TextInputType="TextInputType.Search"
+                             Placeholder="@L["diagnostics.search"]"
+                             Immediate
+                             @bind-Value="textFilter"
+                             @bind-Value:after="FilterLines" />
+            <form class="level-row" @onsubmit="SetBridgeLevelAsync">
+                <FluentSelect TOption="string"
+                              TValue="string"
+                              Label="@L["diagnostics.bridgeLevel"]"
+                              Name="bridgeLevel"
+                              Items="BridgeLevelNames"
+                              OptionValue="@(level => level)"
+                              OptionText="@(level => L["diagnostics.levels." + level])"
+                              Placeholder="@(bridgeLevelRead && bridgeLevel is null ? L["diagnostics.customLevel"].Value : null)"
+                              @bind-Value="bridgeLevelChoice" />
+                <FluentButton Type="ButtonType.Submit" Disabled="@(bridgeLevelChoice is null || bridgeLevelChoice == (bridgeLevel is { } level ? Level(level) : null) || Live.Stale)">@L["diagnostics.apply"]</FluentButton>
+            </form>
+        </div>
+        @if (!string.IsNullOrEmpty(levelError))
+        {
+            <p class="field-error" role="alert">@levelError</p>
+        }
+        @if (!string.IsNullOrEmpty(bridgeError))
+        {
+            <p class="field-error" role="alert">@bridgeError</p>
+        }
+        <div class="log-viewport" tabindex="0" aria-label="@L["diagnostics.bridgeLines"]">
+            <table class="data-table log-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["diagnostics.time"]</th>
+                        <th scope="col">@L["diagnostics.level"]</th>
+                        <th scope="col">@L["diagnostics.origin"]</th>
+                        <th scope="col">@L["diagnostics.message"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <Virtualize Items="visibleLines" Context="line" ItemSize="RowHeight" SpacerElement="tr">
+                        <ItemContent>
+                            <tr @key="line.Sequence" data-level="@Level(line.Level)">
+                                <td class="nowrap">@Formats.LogTimeLabel(line.UnixMs)</td>
+                                <td><span class="level">@LevelLabel(line.Level)</span></td>
+                                <td>@line.Target@if (line.PlayerId is { } player) {<text> · @(players.FirstOrDefault(known => known.Id == player)?.Name ?? player)</text>}</td>
+                                <td class="message">@line.Message</td>
+                            </tr>
+                        </ItemContent>
+                        <EmptyContent>
+                            <tr class="no-data"><td colspan="4">@L["diagnostics.noLines"]</td></tr>
+                        </EmptyContent>
+                    </Virtualize>
+                </tbody>
+            </table>
+        </div>
+        <p class="field-help">@L["diagnostics.showing", visibleLines.Count, BridgeRing]</p>
+    </section>
+
+    <section class="panel" aria-labelledby="player-log-title">
+        <header class="section-header"><h2 id="player-log-title">@L["diagnostics.playerLog"]</h2></header>
+        @if (players.Count == 0)
+        {
+            <p>@L["diagnostics.noPlayers"]</p>
+        }
+        else
+        {
+            <div class="filters">
+                <FluentSelect TOption="PlayerName"
+                              TValue="string"
+                              Class="filter"
+                              Label="@L["diagnostics.player"]"
+                              Items="@([new PlayerName(string.Empty, L["diagnostics.choosePlayer"]), .. players])"
+                              OptionValue="@(player => player.Id)"
+                              OptionText="@(player => player.Name)"
+                              @bind-Value="logPlayer"
+                              @bind-Value:after="PlayerChanged" />
+                @if (logPlayer.Length > 0)
+                {
+                    <form class="level-row" @onsubmit="SetPlayerLevelAsync">
+                        <FluentSelect TOption="string"
+                                      TValue="string"
+                                      Name="playerLevel"
+                                      Items="PlayerLevelNames"
+                                      OptionValue="@(level => level)"
+                                      OptionText="@(level => L["diagnostics.levels." + level])"
+                                      Placeholder="@L["diagnostics.choose"]"
+                                      @bind-Value="playerLevelChoice">
+                            <LabelTemplate><span>@L["diagnostics.playerLevel"]<InfoHint Text="@L["diagnostics.playerLevelHelp"]" /></span></LabelTemplate>
+                        </FluentSelect>
+                        <FluentButton Type="ButtonType.Submit" Disabled="@(playerLevelChoice is null || Live.Stale)">@L["diagnostics.apply"]</FluentButton>
+                    </form>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(playerError))
+            {
+                <p class="field-error" role="alert">@playerError</p>
+            }
+            @if (logPlayer.Length > 0)
+            {
+                <div class="log-viewport" tabindex="0" aria-label="@L["diagnostics.playerLines"]">
+                    <table class="data-table log-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["diagnostics.time"]</th>
+                                <th scope="col">@L["diagnostics.level"]</th>
+                                <th scope="col">@L["diagnostics.component"]</th>
+                                <th scope="col">@L["diagnostics.message"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <Virtualize Items="playerLines" Context="line" ItemSize="RowHeight" SpacerElement="tr">
+                                <ItemContent>
+                                    <tr @key="line.Sequence" data-level="@Level(line.Level)">
+                                        <td class="nowrap">@Formats.LogTimeLabel((long)line.UnixMs)</td>
+                                        <td><span class="level">@L["diagnostics.levels." + Level(line.Level)]</span></td>
+                                        <td>@line.Component</td>
+                                        <td class="message">@line.Message</td>
+                                    </tr>
+                                </ItemContent>
+                                <EmptyContent>
+                                    <tr class="no-data"><td colspan="4">@L["diagnostics.noPlayerLines"]</td></tr>
+                                </EmptyContent>
+                            </Virtualize>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    /// <summary>The page size of the server log API.</summary>
+    private const int BridgePage = 200;
+
+    /// <summary>The page size of the player log API.</summary>
+    private const int PlayerPage = 32;
+
+    /// <summary>The lines each log keeps on the page.</summary>
+    private const int KeptLines = 1000;
+
+    /// <summary>The bridge keeps this many lines; the package takes all of them.</summary>
+    private const int BridgeRing = 2000;
+
+    /// <summary>The height of a log row on one line, in pixels, from which the rows to draw are estimated.</summary>
+    private const float RowHeight = 26;
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1500);
+    private static readonly BridgeLogLevel[] BridgeLevels = Enum.GetValues<BridgeLogLevel>();
+
+    // The level choices by name: a select of value types always shows its first option as chosen.
+    private static readonly string[] BridgeLevelNames = [.. BridgeLevels.Select(level => SnakeCaseEnumConverter<BridgeLogLevel>.Name(level))];
+    private static readonly string[] PlayerLevelNames = [.. Enum.GetValues<PlayerLogLevel>().Select(level => SnakeCaseEnumConverter<PlayerLogLevel>.Name(level))];
+
+    /// <summary>A player by id and name.</summary>
+    private sealed record PlayerName(string Id, string Name);
+
+    private readonly CancellationTokenSource disposed = new();
+    private IReadOnlyList<PlayerName> players = [];
+    private bool stale = true;
+
+    private List<BridgeLogLine> bridgeLines = [];
+    private List<BridgeLogLine> visibleLines = [];
+    private BridgeLogLevel levelFilter = BridgeLogLevel.Trace;
+    private string playerFilter = string.Empty;
+    private string textFilter = string.Empty;
+    private bool paused;
+    private string bridgeError = string.Empty;
+    private bool bridgeLevelRead;
+    private BridgeLogLevel? bridgeLevel;
+    private string? bridgeLevelChoice;
+    private string levelError = string.Empty;
+
+    private string logPlayer = string.Empty;
+    private List<PlayerLogLine> playerLines = [];
+    private string playerError = string.Empty;
+    private string? playerLevelChoice;
+
+    private bool packaging;
+
+    private ulong bridgeCursor;
+    private ulong playerCursor;
+    private int bridgeGeneration;
+    private int playerGeneration;
+    private CancellationTokenSource? waiting;
+    private bool polling;
+    private bool repoll;
+
+    /// <summary>The player whose logs the page opens on, from the address.</summary>
+    [SupplyParameterFromQuery(Name = "player")]
+    public string? Player { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Live.Changed -= OnLiveChanged;
+        disposed.Cancel();
+        disposed.Dispose();
+        waiting?.Cancel();
+        waiting?.Dispose();
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        // Opened on a player, both logs show that player.
+        if (!string.IsNullOrEmpty(Player))
+        {
+            playerFilter = logPlayer = Player;
+        }
+        Live.Changed += OnLiveChanged;
+        ReadLive();
+        _ = PollAsync();
+        try
+        {
+            bridgeLevel = (await Api.GetBridgeLogLevelAsync(disposed.Token)).Level;
+            bridgeLevelChoice = bridgeLevel is { } level ? Level(level) : null;
+            bridgeLevelRead = true;
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            levelError = L.ApiErrorMessage(failure, L["diagnostics.levelReadFailed"]);
+        }
+    }
+
+    /// <summary>A snapshot that changes neither the players nor the reachability draws nothing.</summary>
+    private void OnLiveChanged() => _ = InvokeAsync(() =>
+    {
+        if (ReadLive())
+        {
+            StateHasChanged();
+        }
+    });
+
+    /// <summary>Takes the players by id and name and the reachability from the live state.</summary>
+    /// <returns>Whether either changed.</returns>
+    private bool ReadLive()
+    {
+        var live = Live.Snapshot?.Players ?? [];
+        var same = live.Count == players.Count && Live.Stale == stale;
+        for (var index = 0; same && index < live.Count; index++)
+        {
+            same = live[index].Id == players[index].Id && live[index].Name == players[index].Name;
+        }
+        if (same)
+        {
+            return false;
+        }
+        players = live.Select(player => new PlayerName(player.Id, player.Name)).ToList();
+        stale = Live.Stale;
+        return true;
+    }
+
+    private static string Level(BridgeLogLevel level) => SnakeCaseEnumConverter<BridgeLogLevel>.Name(level);
+
+    private static string Level(PlayerLogLevel level) => SnakeCaseEnumConverter<PlayerLogLevel>.Name(level);
+
+    private string LevelLabel(BridgeLogLevel level) => L["diagnostics.levels." + Level(level)];
+
+    private void FilterLines()
+    {
+        var text = textFilter.Trim();
+        visibleLines = text.Length == 0
+            ? bridgeLines
+            : bridgeLines.FindAll(line => $"{line.Target} {line.Message}".Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A filter change reads the newest lines of the server ring again.</summary>
+    private void FiltersChanged()
+    {
+        bridgeGeneration++;
+        bridgeLines = [];
+        bridgeCursor = 0;
+        FilterLines();
+        _ = PollAsync();
+    }
+
+    private void PlayerChanged()
+    {
+        playerGeneration++;
+        playerLines = [];
+        playerCursor = 0;
+        playerError = string.Empty;
+        playerLevelChoice = null;
+        _ = PollAsync();
+    }
+
+    private void TogglePause()
+    {
+        paused = !paused;
+        if (paused)
+        {
+            waiting?.Cancel();
+        }
+        else
+        {
+            _ = PollAsync();
+        }
+    }
+
+    private async Task SetBridgeLevelAsync()
+    {
+        if (bridgeLevelChoice is null)
+        {
+            return;
+        }
+        var level = Enum.Parse<BridgeLogLevel>(bridgeLevelChoice, ignoreCase: true);
+        levelError = string.Empty;
+        try
+        {
+            await Api.SetBridgeLogLevelAsync(level);
+            bridgeLevel = level;
+            await Toasts.SuccessAsync(L["diagnostics.bridgeLevelSet", LevelLabel(level).ToLower(CultureInfo.CurrentCulture)]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["diagnostics.levelFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+    }
+
+    private async Task SetPlayerLevelAsync()
+    {
+        if (playerLevelChoice is null || logPlayer.Length == 0)
+        {
+            return;
+        }
+        try
+        {
+            await Api.SetPlayerLogLevelAsync(logPlayer, Enum.Parse<PlayerLogLevel>(playerLevelChoice, ignoreCase: true));
+            await Toasts.SuccessAsync(L["diagnostics.playerLevelSet", L["diagnostics.levels." + playerLevelChoice].Value.ToLower(CultureInfo.CurrentCulture)]);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            await Toasts.ErrorAsync(L["diagnostics.playerLevelFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+    }
+
+    /// <summary>One read at a time; a read asked meanwhile follows the current one; then the next read waits its turn.</summary>
+    private async Task PollAsync()
+    {
+        waiting?.Cancel();
+        if (polling)
+        {
+            repoll = true;
+            return;
+        }
+        polling = true;
+        do
+        {
+            repoll = false;
+            var changed = false;
+            // The bridge lines are read while the player's are: the newest page the first time, then every new line, page after page.
+            var bridge = InvokeAsync(async () =>
+            {
+                var bridgeRead = bridgeGeneration;
+                var first = bridgeCursor == 0;
+                var player = playerFilter.Length > 0 ? playerFilter : null;
+                try
+                {
+                    var result = await Api.GetBridgeLogsAsync(bridgeCursor.ToString(CultureInfo.InvariantCulture), levelFilter, player, BridgePage, first, disposed.Token);
+                    while (bridgeRead == bridgeGeneration)
+                    {
+                        // The newest page holds every matching line up to the latest one.
+                        bridgeCursor = first ? result.LatestSequence.Value : result.Lines.Count > 0 ? result.Lines[^1].Sequence.Value : bridgeCursor;
+                        // A read without new lines leaves the page as it is.
+                        if (result.Lines.Count > 0 || bridgeError.Length > 0)
+                        {
+                            bridgeError = string.Empty;
+                            bridgeLines = [.. bridgeLines.Concat(result.Lines).TakeLast(KeptLines)];
+                            FilterLines();
+                            changed = true;
+                        }
+                        if (first || result.Lines.Count != BridgePage)
+                        {
+                            break;
+                        }
+                        result = await Api.GetBridgeLogsAsync(bridgeCursor.ToString(CultureInfo.InvariantCulture), levelFilter, player, BridgePage, false, disposed.Token);
+                    }
+                }
+                catch (Exception failure) when (failure is ApiException or HttpRequestException)
+                {
+                    if (bridgeRead == bridgeGeneration)
+                    {
+                        bridgeError = L.ApiErrorMessage(failure, L["diagnostics.bridgeFailed"]);
+                        changed = true;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // The page closed.
+                }
+            });
+            if (logPlayer.Length > 0)
+            {
+                var playerRead = playerGeneration;
+                var id = logPlayer;
+                try
+                {
+                    var after = playerCursor;
+                    if (after == 0)
+                    {
+                        // The player numbers its lines one by one: the newest page starts a page before the latest.
+                        var latest = (await Api.GetPlayerLogsAsync(id, "0", 1, disposed.Token)).LatestSequence.Value;
+                        after = latest > PlayerPage ? latest - PlayerPage : 0;
+                    }
+                    while (playerRead == playerGeneration)
+                    {
+                        var result = await Api.GetPlayerLogsAsync(id, after.ToString(CultureInfo.InvariantCulture), PlayerPage, disposed.Token);
+                        if (playerRead != playerGeneration || result.Lines.Count == 0)
+                        {
+                            break;
+                        }
+                        after = playerCursor = result.Lines[^1].Sequence.Value;
+                        playerLines = [.. playerLines.Concat(result.Lines).TakeLast(KeptLines)];
+                        changed = true;
+                        if (result.Lines.Count != PlayerPage)
+                        {
+                            break;
+                        }
+                    }
+                }
+                catch (Exception failure) when (failure is ApiException or HttpRequestException)
+                {
+                    if (playerRead == playerGeneration)
+                    {
+                        playerError = L.ApiErrorMessage(failure, L["diagnostics.playerFailed"]);
+                        changed = true;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // The page closed.
+                }
+            }
+            await bridge;
+            if (disposed.IsCancellationRequested)
+            {
+                return;
+            }
+            if (changed)
+            {
+                StateHasChanged();
+            }
+        }
+        while (repoll);
+        polling = false;
+        if (paused)
+        {
+            return;
+        }
+        waiting?.Dispose();
+        waiting = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(PollInterval, waiting.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        _ = PollAsync();
+    }
+
+    /// <summary>Everything needed to understand a problem, without passwords, tokens or cookies.</summary>
+    private async Task DownloadPackageAsync()
+    {
+        if (packaging)
+        {
+            return;
+        }
+        packaging = true;
+        try
+        {
+            var health = Optional(Api.GetHealthAsync(), UiJson.Info<HealthResponse>());
+            var system = Optional(Api.GetSystemAsync(), UiJson.Info<SystemInfo>());
+            var settings = Optional(Api.GetSettingsAsync(), UiJson.Info<RuntimeSettings>());
+            var playersRead = Api.GetPlayersAsync();
+            var playerList = Optional(playersRead, UiJson.Info<List<PlayerStatus>>());
+            var profiles = Optional(Api.GetProfilesAsync(), UiJson.Info<List<ProfileListing>>());
+            var impulses = Optional(Api.GetImpulsesAsync(), UiJson.Info<List<FirImpulse>>());
+            var logLevel = Optional(Api.GetBridgeLogLevelAsync(), UiJson.Info<LogLevelView>());
+            var bridgeLogs = Optional(
+                AllPagesAsync(async after => (await Api.GetBridgeLogsAsync(after, limit: BridgePage)).Lines, line => line.Sequence, BridgePage, BridgeRing),
+                UiJson.Info<IReadOnlyList<BridgeLogLine>>());
+            var playersNode = await playerList;
+            var playerLogs = new JsonObject();
+            if (playersRead.IsCompletedSuccessfully)
+            {
+                foreach (var player in playersRead.Result)
+                {
+                    playerLogs[player.Id] = await Optional(
+                        AllPagesAsync(async after => (await Api.GetPlayerLogsAsync(player.Id, after, PlayerPage)).Lines, line => line.Sequence, PlayerPage, KeptLines),
+                        UiJson.Info<IReadOnlyList<PlayerLogLine>>());
+                }
+            }
+            var created = DateTime.UtcNow;
+            var package = new JsonObject
+            {
+                ["format"] = "lyrdsp-diagnostics",
+                ["created_at"] = created.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                ["user_agent"] = await JS.GetValueAsync<string>("navigator.userAgent"),
+                ["health"] = await health,
+                ["system"] = await system,
+                ["settings"] = await settings,
+                ["players"] = playersNode,
+                ["profiles"] = await profiles,
+                ["fir_impulses"] = await impulses,
+                ["log_level"] = await logLevel,
+                ["bridge_logs"] = await bridgeLogs,
+                ["player_logs"] = playerLogs,
+            };
+            using var buffer = new MemoryStream();
+            await using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
+            {
+                package.WriteTo(writer);
+            }
+            await FileSaver.SaveJsonAsync(
+                $"lyrdsp-diagnostics-{created.ToString("yyyy-MM-dd-HH-mm-ss", CultureInfo.InvariantCulture)}.json",
+                Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length));
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException or JSException)
+        {
+            await Toasts.ErrorAsync(L["diagnostics.packageFailed"], L.ApiErrorMessage(failure, string.Empty));
+        }
+        finally
+        {
+            packaging = false;
+        }
+    }
+
+    /// <summary>The answer of a request as JSON, or the reason it failed.</summary>
+    private async Task<JsonNode?> Optional<T>(Task<T> request, JsonTypeInfo<T> info)
+    {
+        try
+        {
+            return JsonSerializer.SerializeToNode(await request, info);
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            return new JsonObject { ["error"] = L.ApiErrorMessage(failure) };
+        }
+    }
+
+    /// <summary>Every line a log keeps, from the oldest, up to a limit.</summary>
+    /// <param name="page">Reads the page after a sequence.</param>
+    /// <param name="sequence">The sequence of a line.</param>
+    /// <param name="size">The lines of a full page.</param>
+    /// <param name="limit">The lines to stop at.</param>
+    private static async Task<IReadOnlyList<TLine>> AllPagesAsync<TLine>(Func<string, Task<IReadOnlyList<TLine>>> page, Func<TLine, WireU64> sequence, int size, int limit)
+    {
+        var lines = new List<TLine>();
+        var read = await page("0");
+        lines.AddRange(read);
+        while (read.Count == size && lines.Count < limit)
+        {
+            read = await page(sequence(read[^1]).Value.ToString(CultureInfo.InvariantCulture));
+            lines.AddRange(read);
+        }
+        return lines;
+    }
+}

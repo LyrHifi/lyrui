@@ -1,0 +1,14 @@
+.empty h2 { margin-bottom: var(--spacingVerticalXS); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--spacingVerticalM) var(--spacingHorizontalM); }
+.panel + .panel { margin-top: 0; }
+.card { display: grid; align-content: start; gap: var(--spacingVerticalS); }
+.card-header { display: flex; align-items: start; justify-content: space-between; gap: var(--spacingHorizontalS); }
+.card-title { min-width: 0; }
+.card-title h2 { margin: 0; overflow-wrap: anywhere; }
+.card-title .muted { overflow-wrap: anywhere; }
+.card-tools { display: flex; align-items: center; gap: var(--spacingHorizontalXXS); margin-inline-start: auto; }
+.card .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.link { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXXS) var(--spacingHorizontalS); }
+.profile-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXS) var(--spacingHorizontalS); }
+.profile-row ::deep fluent-field { flex: 1 1 16rem; }
+p { margin: 0; }

@@ -1,0 +1,53 @@
+/* A toolbar with the heading and the zoom, the views, the plot, the reading and the paths with the legend;
+   on phones the zoom is a menu at the end of the heading row. */
+.response-graph { display: grid; gap: var(--spacingVerticalXS); min-width: 0; }
+.graph-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXS) var(--spacingHorizontalM); min-width: 0; }
+.zoom-menu { display: none; margin-inline-start: auto; }
+.graph-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXS) var(--spacingHorizontalM); min-width: 0; }
+.graph-controls, .graph-control-group { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacingHorizontalXXS); }
+.graph-controls { gap: var(--spacingVerticalXS) var(--spacingHorizontalM); margin-inline-start: auto; }
+.graph-control-group > span { margin-inline-end: var(--spacingHorizontalXXS); color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); }
+::deep .graph-views { border-block-end: 1px solid var(--colorNeutralStroke2); }
+/* The tabs only choose the view: the plot below is the same for both, so their panels stay empty. */
+::deep .graph-views .fluent-tab-panel { display: none; }
+.audio-graph { display: block; width: 100%; height: var(--lyr-graph-height, 300px); min-height: 0; }
+.audio-graph * { pointer-events: none; }
+.audio-graph.graph-probing { cursor: crosshair; }
+.graph-reading { min-height: var(--lineHeightBase200); display: flex; flex-wrap: wrap; gap: var(--spacingVerticalXXS) var(--spacingHorizontalM); align-items: baseline; font-size: var(--fontSizeBase200); line-height: var(--lineHeightBase200); color: var(--colorNeutralForeground3); font-variant-numeric: tabular-nums; }
+.graph-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacingVerticalXS) var(--spacingHorizontalL); }
+.graph-paths { min-width: 0; margin: 0; padding: 0; border: 0; }
+.graph-paths legend { float: left; margin-inline-end: var(--spacingHorizontalS); padding: 0; color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); line-height: 32px; }
+.graph-path-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--spacingHorizontalM); }
+.graph-path-choice { display: inline-flex; align-items: center; gap: var(--spacingHorizontalXS); min-height: 32px; cursor: pointer; font-size: var(--fontSizeBase200); }
+.graph-key { display: flex; flex-wrap: wrap; gap: var(--spacingVerticalXXS) var(--spacingHorizontalM); font-size: var(--fontSizeBase200); color: var(--colorNeutralForeground3); }
+.graph-key span { display: inline-flex; align-items: center; gap: var(--spacingHorizontalXS); }
+.graph-key i { width: 1.2rem; border-top: 2px solid currentColor; }
+.graph-key .phase-key { border-top-style: dashed; }
+@media (max-width: 640px) {
+  .graph-controls { display: none; }
+  .zoom-menu { display: block; }
+  .zoom-menu ::deep fluent-menu-item { min-height: 44px; }
+  .graph-path-choice { min-height: 44px; }
+  ::deep .graph-views fluent-tab { flex: 1; justify-content: center; min-height: 44px; }
+}
+.graph-probe-target { fill: transparent; outline: none; }
+.graph-probe-target:focus-visible { stroke: var(--colorStrokeFocus2); stroke-width: 2; }
+.graph-probe-line { stroke: var(--colorNeutralForeground3); stroke-dasharray: 3 3; }
+.graph-probe-phase { fill: var(--colorNeutralBackground1); stroke-width: 1.5; }
+.graph-reading strong, .graph-reading b { color: var(--colorNeutralForeground1); }
+.graph-reading > span { white-space: nowrap; }
+.graph-path-choice.graph-no-signal { cursor: default; color: var(--colorNeutralForeground3); }
+.path-swatch { display: inline-block; width: .9rem; border-top: 2px solid currentColor; vertical-align: middle; margin-inline-end: .3rem; }
+.graph-no-signal { font-size: var(--fontSizeBase200); }
+.graph-announcement { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.audio-graph text { font: var(--fontSizeBase200) var(--fontFamilyBase); fill: var(--colorNeutralForeground2); }
+.graph-grid { fill: none; stroke: var(--colorNeutralStroke2); stroke-width: 1; }
+.graph-zero { stroke: var(--colorNeutralForeground3); }
+.graph-axis { fill: none; stroke: var(--colorNeutralForeground3); }
+.graph-curve { fill: none; }
+.graph-phase { stroke-dasharray: 5 4; }
+.eq-point { fill: var(--colorNeutralBackground1); stroke: var(--colorBrandStroke1); stroke-width: 2; }
+.selected-band .eq-point { stroke-width: 3; }
+.audio-graph .eq-hit { fill: transparent; stroke: transparent; cursor: grab; touch-action: none; pointer-events: visiblePainted; }
+.audio-graph .eq-hit:active { cursor: grabbing; }
+.eq-hit:focus { outline: none; stroke: var(--colorStrokeFocus2); stroke-width: 2; stroke-dasharray: 3 3; }

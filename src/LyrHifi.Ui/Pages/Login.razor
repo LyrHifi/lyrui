@@ -1,0 +1,77 @@
+@page "/login"
+@attribute [PageAccess(PageAccess.SignedOut)]
+@inject AuthState Auth
+@inject NavigationManager Navigation
+
+<LyrPageTitle Key="titles.login" />
+<section class="auth-page" aria-labelledby="login-title">
+    <div class="language">
+        <LanguageSelector />
+    </div>
+    <div class="auth-card">
+        <h1 id="login-title">@L["login.title"]</h1>
+        <form method="post" @onsubmit="SubmitAsync" novalidate>
+            <FluentTextInput Label="@L["common.password"]"
+                             Name="password"
+                             TextInputType="TextInputType.Password"
+                             AutoComplete="current-password"
+                             Required="true"
+                             MessageState="MessageState.Error"
+                             MessageCondition="@(_ => Invalid)"
+                             Autofocus
+                             Immediate
+                             @bind-Value="password"
+                             OnFocusOut="@(() => touched = true)"
+                             aria-invalid="@(Invalid ? "true" : null)"
+                             aria-describedby="@(errorMessage is not null ? "login-error" : Invalid ? "password-error" : null)">
+                <MessageTemplate><span id="password-error" role="alert">@L["login.passwordRequired"]</span></MessageTemplate>
+            </FluentTextInput>
+            @if (errorMessage is not null)
+            {
+                <FluentMessageBar Id="login-error" Intent="MessageBarIntent.Error" role="alert">@errorMessage</FluentMessageBar>
+            }
+            <FluentButton Appearance="ButtonAppearance.Primary" Type="ButtonType.Submit" Disabled="@submitting">
+                @(submitting ? L["login.submitting"] : L["login.submit"])
+            </FluentButton>
+        </form>
+    </div>
+</section>
+
+@code {
+    private string? password = string.Empty;
+    private bool touched;
+    private bool submitting;
+    private string? errorMessage;
+
+    /// <summary>The page to open after the login: an address of this interface, starting with one slash.</summary>
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    private bool Invalid => touched && string.IsNullOrEmpty(password);
+
+    private async Task SubmitAsync()
+    {
+        touched = true;
+        if (string.IsNullOrEmpty(password) || submitting)
+        {
+            return;
+        }
+        submitting = true;
+        errorMessage = null;
+        try
+        {
+            await Auth.LoginAsync(password);
+            password = string.Empty;
+            // An address with a second slash or a backslash after the first leaves the interface.
+            var inside = ReturnUrl is { Length: > 1 } url && url[0] == '/' && url[1] is not ('/' or '\\');
+            Navigation.NavigateTo(Auth.WizardRequired ? "setup" : inside ? ReturnUrl![1..] : "players");
+        }
+        catch (Exception failure) when (failure is ApiException or HttpRequestException)
+        {
+            errorMessage = failure.ApiErrorCode() == "wrong_password" ? L["login.wrongPassword"] : L.ApiErrorMessage(failure, L["login.failed"]);
+            password = string.Empty;
+            touched = true;
+            submitting = false;
+        }
+    }
+}

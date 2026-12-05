@@ -1,0 +1,23 @@
+.wizard { display: grid; gap: var(--spacingVerticalL); max-width: 44rem; margin: 0 auto; padding-block: var(--spacingVerticalL); }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacingVerticalS) var(--spacingHorizontalM); margin-bottom: var(--spacingVerticalM); }
+.title-row h1 { margin: 0; }
+.steps { display: flex; flex-wrap: wrap; gap: var(--spacingVerticalXS) var(--spacingHorizontalL); margin: 0; padding: 0; list-style: none; color: var(--colorNeutralForeground3); }
+.steps li { display: inline-flex; align-items: center; gap: var(--spacingHorizontalXS); }
+.steps .current { color: var(--colorNeutralForeground1); font-weight: var(--fontWeightSemibold); }
+.steps .done { color: var(--colorNeutralForeground2); }
+.number { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid currentColor; border-radius: var(--borderRadiusCircular); font-size: var(--fontSizeBase200); }
+.current .number { color: var(--colorNeutralForegroundOnBrand); background: var(--colorBrandBackground); border-color: var(--colorBrandBackground); }
+.step-of { display: none; }
+.done .number { color: var(--colorBrandForeground1); border-color: var(--colorBrandStroke1); }
+.panel { display: grid; gap: var(--spacingVerticalM); }
+.panel > h2 { margin: 0; }
+.panel > p { margin: 0; }
+.players { margin: 0; padding-inline-start: var(--spacingHorizontalXL); }
+.waiting { display: flex; align-items: center; gap: var(--spacingHorizontalS); }
+.wizard-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--spacingHorizontalS); padding-top: var(--spacingVerticalM); border-top: 1px solid var(--colorNeutralStroke2); }
+/* Phones: the current step alone, with its place among the steps. */
+@media (max-width: 640px) {
+  .steps li:not(.current), .steps .number { display: none; }
+  .step-of { display: inline; font-weight: var(--fontWeightRegular); color: var(--colorNeutralForeground3); }
+  .step-of::after { content: '·'; margin-inline: var(--spacingHorizontalXS); }
+}

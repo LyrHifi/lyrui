@@ -1,0 +1,21 @@
+.output-form { display: grid; gap: var(--spacingVerticalM); min-width: 0; }
+.output-form p { margin: 0; }
+/* Bit perfect on its own row above the conversion; the two kinds of source side by side, as tall as each other. */
+.output-top { align-items: start; }
+.output-top > .bit-perfect { grid-column: 1 / -1; }
+.output-top, .output-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacingVerticalM) var(--spacingHorizontalL); }
+.output-section { display: grid; align-content: start; gap: var(--spacingVerticalS); min-width: 0; padding: var(--spacingVerticalS) var(--spacingHorizontalM); border: 1px solid var(--colorNeutralStroke2); border-radius: var(--borderRadiusLarge); }
+.output-section h3 { margin: 0; }
+.output-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--spacingVerticalS) var(--spacingHorizontalM); }
+/* One choice per row, every label in one column: the rows of the two kinds line up and long choices fit. */
+.output-grid > ::deep * { grid-column: 1 / -1; }
+.output-grid > ::deep fluent-field[label-position='before'] { display: grid; grid-template-columns: subgrid; }
+.output-issues { margin: 0; padding-inline-start: var(--spacingHorizontalL); color: var(--colorStatusDangerForeground1); font-size: var(--fontSizeBase200); }
+.output-section ::deep fluent-accordion-item .output-grid { padding-block-end: var(--spacingVerticalS); }
+@media (max-width: 640px) {
+  .output-top, .output-sections { grid-template-columns: minmax(0, 1fr); }
+  .output-grid { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); }
+  .output-grid ::deep [slot='label'] { white-space: normal; }
+}
+/* A value that cannot be saved: the field stays as chosen, marked, until the user picks another. */
+.output-grid ::deep .unoffered [slot='input'], .output-grid ::deep .unoffered[slot='input'] { outline: var(--strokeWidthThin) solid var(--colorStatusDangerBorder1); outline-offset: 1px; border-radius: var(--borderRadiusMedium); }

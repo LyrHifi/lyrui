@@ -1,0 +1,187 @@
+@implements IDisposable
+@inject LiveState Live
+
+@* The steps the current track of a player goes through, with the live values of the stream. *@
+<FluentDialog @ref="dialog" Modal="false" Style="--lyr-dialog-width: 640px" aria-label="@L["signalPath.label", Player?.Name ?? string.Empty]" OnStateChange="StateChanged">
+    <FluentDialogBody>
+        <TitleTemplate>@L["signalPath.title", Player is null ? L["playerInfo.notConnectedName"] : Player.Name.Length > 0 ? Player.Name : Player.Id]</TitleTemplate>
+        <ChildContent>
+            @* While the live stream is down the path is unknown; when the player stops the path disappears. *@
+            @if (Live.Stale)
+            {
+                <p class="empty">—</p>
+            }
+            else if (Player is not { } player)
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Warning" Layout="MessageBarLayout.SingleLine">@L["playerInfo.disconnected"]</FluentMessageBar>
+            }
+            else if (player.SignalPath is { } signalPath)
+            {
+                var path = SignalPathView.Of(L, Formats, signalPath, player.Playback);
+                <div class="overall">
+                    @if (path.Clipping)
+                    {
+                        <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Danger" Size="BadgeSize.Large">@Drawing(null)@L["signalPath.clipping"]</FluentBadge>
+                    }
+                    @if (path.Underruns > 0)
+                    {
+                        <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Danger" Size="BadgeSize.Large">@Drawing(null)@L["signalPath.underruns", Formats.NumberLabel(path.Underruns)]</FluentBadge>
+                    }
+                    <span class="route">@path.Route</span>
+                </div>
+                <ol class="flow">
+                    @foreach (var item in path.Items)
+                    {
+                        if (item.Band)
+                        {
+                            <li @key="item.Key" class="band @(expanded.Contains(item.Key) ? "open" : null)">
+                                @Row(item)
+                                <ol class="flow">
+                                    @foreach (var step in item.Steps)
+                                    {
+                                        <li @key="step.Key" class="step @(expanded.Contains(step.Key) ? "open" : null)">@Row(step)</li>
+                                    }
+                                </ol>
+                            </li>
+                        }
+                        else
+                        {
+                            <li @key="item.Key" class="step @(expanded.Contains(item.Key) ? "open" : null)">@Row(item)</li>
+                        }
+                    }
+                </ol>
+            }
+            else
+            {
+                <p class="empty">@L["signalPath.stopped"]</p>
+            }
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@(() => dialog!.HideAsync())">@L["common.close"]</FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
+
+@code {
+    private static readonly Icon ToggleIcon = new Icons.Regular.Size16.ChevronDown();
+    private FluentDialog? dialog;
+    private string? playerId;
+    private bool open;
+
+    /// <summary>The steps whose details are open.</summary>
+    private readonly HashSet<string> expanded = [];
+
+    private PlayerStatus? Player => Live.Snapshot?.Players.Find(candidate => candidate.Id == playerId);
+
+    /// <inheritdoc />
+    public void Dispose() => Live.Changed -= Refresh;
+
+    /// <summary>Shows the signal path of a player, which follows the live state while the dialog is open.</summary>
+    /// <param name="id">The identifier of the player.</param>
+    /// <returns>A task that completes when the dialog is shown.</returns>
+    public async Task OpenAsync(string id)
+    {
+        playerId = id;
+        expanded.Clear();
+        open = true;
+        StateHasChanged();
+        await dialog!.ShowAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Live.Changed += Refresh;
+
+    private void Refresh()
+    {
+        if (open)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void StateChanged(DialogEventArgs change) => open = change.State != DialogState.Closed;
+
+    /// <summary>A step or the heading of the chain: an icon on a rail, the step and its fact, the live values, the details on demand.</summary>
+    private RenderFragment Row(SignalPathRow item) =>
+        @<text>
+            <div class="row">
+                <span class="node @(item.Problem ? "problem" : null) @(item.Band ? "engine" : null)">@Drawing(item.Icon)</span>
+                @if (item.Band)
+                {
+                    <span class="main"><span class="engine-title">@item.Title</span></span>
+                }
+                else
+                {
+                    <span class="main"><span class="title">@item.Title</span><span class="fact">@item.Fact</span></span>
+                }
+                <span class="chips">
+                    @foreach (var chip in item.Chips)
+                    {
+                        <FluentBadge Appearance="BadgeAppearance.Tint" Color="@(chip.Danger ? BadgeColor.Danger : BadgeColor.Subtle)">
+                            @if (chip.Danger)
+                            {
+                                @Drawing(null)
+                            }
+                            @if (chip.Pulse)
+                            {
+                                <span class="pulse" aria-hidden="true"></span>
+                            }
+                            @chip.Text
+                        </FluentBadge>
+                    }
+                </span>
+                @if (item.Details.Count > 0 || item.Code.Length > 0)
+                {
+                    <FluentButton Class="toggle"
+                                  Appearance="ButtonAppearance.Transparent"
+                                  Size="ButtonSize.Small"
+                                  Type="ButtonType.Button"
+                                  IconOnly
+                                  IconStart="@ToggleIcon"
+                                  Tooltip="@L["signalPath.details"]"
+                                  aria-label="@L["signalPath.details"]"
+                                  aria-expanded="@(expanded.Contains(item.Key) ? "true" : "false")"
+                                  OnClick="@(() => { if (!expanded.Remove(item.Key)) expanded.Add(item.Key); })" />
+                }
+            </div>
+            @if (expanded.Contains(item.Key))
+            {
+                <div class="details">
+                    @if (item.Details.Count > 0)
+                    {
+                        <dl class="facts aligned">
+                            @foreach (var fact in item.Details)
+                            {
+                                <div><dt>@fact.Label</dt><dd>@fact.Value</dd></div>
+                            }
+                        </dl>
+                    }
+                    @if (item.Code.Length > 0)
+                    {
+                        <code aria-label="@L["signalPath.command"]">@item.Code</code>
+                    }
+                </div>
+            }
+        </text>;
+
+    /// <summary>The drawing of a step, or the alert of a problem for none.</summary>
+    private static RenderFragment Drawing(SignalPathIcon? icon) =>
+        @<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            @switch (icon)
+            {
+                case SignalPathIcon.Source: <path d="M6 2.5h5.5L15 6v11.5H6z" /><path d="M11.5 2.5V6H15" /><path d="M8.5 11.5v2M10.5 10v5M12.5 11v3" /> break;
+                case SignalPathIcon.Decode: <path d="M3 10c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4.5 0" /> break;
+                case SignalPathIcon.Resample: <path d="M3 13l3-6 3 6 3-6 3 6" /><path d="M14 4h3v3" /><path d="M17 4l-3 3" /> break;
+                case SignalPathIcon.Headroom: <path d="M4 16h12" /><path d="M4 7h12" stroke-dasharray="2 2" /><path d="M10 15V9" /><path d="M8 11l2-2 2 2" /> break;
+                case SignalPathIcon.Filter: <path d="M5 3v14M10 3v14M15 3v14" /><circle cx="5" cy="12" r="1.8" /><circle cx="10" cy="6" r="1.8" /><circle cx="15" cy="10" r="1.8" /> break;
+                case SignalPathIcon.Quantize: <path d="M3 15h3v-3h3V9h3V6h3V4h2" /> break;
+                case SignalPathIcon.Modulate: <path d="M3 14h2V6h2v8h1V6h1v8h2V6h3v8h1V6h2" /> break;
+                case SignalPathIcon.Transport: <path d="M3 10h11" /><path d="M11 6l4 4-4 4" /><path d="M17 5v10" /> break;
+                case SignalPathIcon.Volume: <path d="M4 8h3l4-3v10l-4-3H4z" /><path d="M14 8c1 1 1 3 0 4" /> break;
+                case SignalPathIcon.Device: <rect x="5" y="2.5" width="10" height="15" rx="2" /><circle cx="10" cy="12" r="3" /><circle cx="10" cy="6" r="1" /> break;
+                case SignalPathIcon.Cpu: <rect x="3" y="5" width="14" height="10" rx="2" /><path d="M7 9h6M7 12h3" /> break;
+                case SignalPathIcon.Gpu: <rect x="3" y="6" width="14" height="8" rx="1.5" /><path d="M6 6V4M10 6V4M14 6V4M6 16v-2M10 16v-2M14 16v-2" /> break;
+                default: <path d="M10 3l7.5 13h-15z" /><path d="M10 8v4M10 14.2v.1" /> break;
+            }
+        </svg>;
+}

@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+.idea/
+.vs/
+Directory.Build.local.props
