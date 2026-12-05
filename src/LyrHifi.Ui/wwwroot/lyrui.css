@@ -131,6 +131,16 @@ fluent-dialog-body::part(title) { z-index: 2; }
 /* The language selector takes the width of the longest language. */
 .language-selector fluent-dropdown { width: auto; min-width: 8rem; }
 
+/*
+    Phones and short screens: the navigation names the page, so the heading of a page keeps only its actions, and its
+    title when that carries an explanation.
+*/
+@media (max-width: 640px), (max-height: 500px) {
+  .page-heading { min-height: 0; margin-bottom: var(--spacingVerticalS); }
+  .page-heading > h1:not(:has(.info-hint)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .page-heading:not(:has(> :not(h1), .info-hint)) { margin-bottom: 0; }
+}
+
 /* Phones. */
 @media (max-width: 640px) {
   h1 { font-size: var(--fontSizeBase500); line-height: var(--lineHeightBase500); }

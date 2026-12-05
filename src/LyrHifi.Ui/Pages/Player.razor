@@ -12,13 +12,13 @@
 
 @*
     The players of the server through its control: the selector, then the current track, the queue and browsing, as
-    three columns or, on a narrow screen, three tabs. The connection of the page follows the player chosen, at first
-    the first one that plays, otherwise the first one; it follows it again and reads the players again each time the
-    live channel opens. While the control is not connected the page shows its state; without a control it leads to the
-    players of LyrDSP.
+    three columns or, on a narrow screen, three tabs under the selector, the current track within the height of the
+    screen. The connection of the page follows the player chosen, at first the first one that plays, otherwise the
+    first one; it follows it again and reads the players again each time the live channel opens. While the control is
+    not connected the page shows its state; without a control it leads to the players of LyrDSP.
 *@
 <LyrPageTitle Key="titles.player" />
-<div class="player-page">
+<div class="player-page @(tab == NowPlayingTab ? "fit" : null)">
     <header class="page-heading player-heading">
         <h1>@L["titles.player"]</h1>
         @if (Connected && players.Count > 0)
@@ -43,6 +43,14 @@
                 </OptionTemplate>
             </FluentSelect>
         }
+        @if (Connected && control is not null && selectedId is not null)
+        {
+            <FluentTabs Class="player-tabs" Size="TabsSize.Small" aria-label="@L["player.sections"]" ActiveTabId="@tab" ActiveTabIdChanged="@(id => tab = id ?? NowPlayingTab)">
+                <FluentTab Id="@NowPlayingTab" Header="@L["player.nowPlaying"]" />
+                <FluentTab Id="@QueueTab" Header="@L["player.queue"]" />
+                <FluentTab Id="@BrowseTab" Header="@L["player.browse"]" />
+            </FluentTabs>
+        }
     </header>
 
     @if (State is not (ControlState.Connected or ControlState.None))
@@ -53,11 +61,6 @@
     }
     else if (Connected && control is not null && selectedId is not null)
     {
-        <FluentTabs Class="player-tabs" aria-label="@L["player.sections"]" ActiveTabId="@tab" ActiveTabIdChanged="@(id => tab = id ?? NowPlayingTab)">
-            <FluentTab Id="@NowPlayingTab" Header="@L["player.nowPlaying"]" />
-            <FluentTab Id="@QueueTab" Header="@L["player.queue"]" />
-            <FluentTab Id="@BrowseTab" Header="@L["player.browse"]" />
-        </FluentTabs>
         <div class="player-columns">
             <div class="column @(tab == NowPlayingTab ? "active" : null)">
                 <NowPlayingPanel Snapshot="@snapshot" ReceivedAt="@receivedAt" Volume="@volume" Disabled="@Live.Stale" />

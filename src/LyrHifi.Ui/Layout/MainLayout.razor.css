@@ -19,6 +19,11 @@
 
 .page-content { width: min(1440px, calc(100% - 2 * var(--spacingHorizontalXL))); margin: 0 auto; flex: 1; padding: var(--spacingVerticalL) 0 var(--spacingVerticalXXL); }
 
+/* A short screen keeps little space around the page. */
+@media (max-height: 500px) {
+  .page-content { padding-block: var(--spacingVerticalS); }
+}
+
 /* Phones: a compact app bar on top; the destinations go to a tab bar at the bottom. */
 @media (max-width: 640px) {
   .topbar { position: sticky; top: 0; z-index: 3; height: var(--lyr-top-bar-height); gap: var(--spacingHorizontalS); padding-inline: var(--spacingHorizontalM) var(--spacingHorizontalXS); }
@@ -27,6 +32,6 @@
   .wide-only { display: none; }
   .phone-menu { display: block; }
   .phone-menu ::deep fluent-menu-item { min-height: 44px; }
-  .page-content { width: calc(100% - 2 * var(--spacingHorizontalM)); padding-top: var(--spacingVerticalM); }
-  .topbar ~ .page-content { padding-bottom: calc(var(--lyr-tab-bar-height) + env(safe-area-inset-bottom) + var(--spacingVerticalL)); }
+  .page-content { width: calc(100% - 2 * var(--spacingHorizontalM)); padding-top: var(--spacingVerticalS); }
+  .topbar ~ .page-content { padding-bottom: calc(var(--lyr-tab-bar-height) + env(safe-area-inset-bottom) + var(--spacingVerticalM)); }
 }
