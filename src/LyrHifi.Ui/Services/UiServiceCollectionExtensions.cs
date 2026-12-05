@@ -33,6 +33,7 @@ public static class UiServiceCollectionExtensions
         services.AddScoped<LiveState>();
         services.AddScoped<ProfileDraft>();
         services.AddScoped<PageScript>();
+        services.AddScoped<LanguageChoice>();
         services.AddScoped<Toasts>();
         services.AddScoped<Formats>();
         return services;
