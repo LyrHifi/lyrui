@@ -415,7 +415,7 @@
     <value>Porta web di LMS</value>
   </data>
   <data name="source.webPortHelp" xml:space="preserve">
-    <value>La porta dell'interfaccia web di LMS, sull'host della sorgente: riceve il volume impostato sul DAC di un player, e l'app LyrHifi ci legge i brani.</value>
+    <value>La porta dell'interfaccia web di LMS, sull'host della sorgente: LyrDSP ci controlla LMS e le manda il volume impostato sul DAC di un player.</value>
   </data>
   <data name="source.webPortInvalid" xml:space="preserve">
     <value>La porta deve essere fra 1 e 65535.</value>

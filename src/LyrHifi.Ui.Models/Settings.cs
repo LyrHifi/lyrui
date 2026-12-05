@@ -1,26 +1,62 @@
 using System.Net;
 using System.Text.Json.Serialization;
+using LyrHifi.Ui.Models.Json;
 
 namespace LyrHifi.Ui.Models;
 
 /// <summary>The runtime settings as the API shows them: the LMS password stays in the server.</summary>
 /// <param name="Revision">Revision for optimistic concurrency: an update must carry the current one.</param>
-/// <param name="SourceAddress">The SlimProto address of LMS.</param>
-/// <param name="LmsWeb">The web interface of LMS, on the host of <paramref name="SourceAddress"/>.</param>
+/// <param name="Connector">How LyrDSP takes the music from the server, and its control of the server.</param>
 /// <param name="MaxPipelines">Maximum number of concurrent audio pipelines.</param>
 /// <param name="Engine">How SoX runs the playback chains.</param>
 public sealed record RuntimeSettings(
     long Revision,
-    IPEndPoint SourceAddress,
-    LmsWebSettings LmsWeb,
+    ConnectorSettings Connector,
     ulong MaxPipelines,
     EngineSettings Engine);
 
-/// <summary>The web interface of LMS, with the user whose password is stored.</summary>
-/// <param name="Enabled">Off for a server without it: the players follow its volume one way.</param>
-/// <param name="Port">Its port.</param>
-/// <param name="Credentials">The user, when the password protection of LMS is on.</param>
-public sealed record LmsWebSettings(bool Enabled, ushort Port, LmsUser? Credentials);
+/// <summary>The connector to the music server, with the control of the server it carries.</summary>
+/// <param name="Kind">The kind of connector.</param>
+/// <param name="ServerAddress">The address of the server the connector plays from, the SlimProto one of LMS.</param>
+/// <param name="Control">The control of the server; <see langword="null"/> plays without one.</param>
+public sealed record ConnectorSettings(ConnectorKind Kind, IPEndPoint ServerAddress, ControlSettings? Control);
+
+/// <summary>A kind of connector to a music server.</summary>
+[JsonConverter(typeof(SnakeCaseEnumConverter<ConnectorKind>))]
+public enum ConnectorKind
+{
+    /// <summary>SlimProto: LyrDSP connects to the server as a player.</summary>
+    [JsonStringEnumMemberName("slimproto")]
+    SlimProto,
+}
+
+/// <summary>A kind of control of a music server.</summary>
+[JsonConverter(typeof(SnakeCaseEnumConverter<ControlKind>))]
+public enum ControlKind
+{
+    /// <summary>LMS, through its web interface.</summary>
+    Lms,
+
+    /// <summary>Roon, through the extension API of its Core.</summary>
+    Roon,
+}
+
+/// <summary>The control of the server a connector carries, as the API shows it.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(Lms), "lms")]
+[JsonDerivedType(typeof(Roon), "roon")]
+public abstract record ControlSettings
+{
+    /// <summary>LMS through its web interface, on the host of the server address.</summary>
+    /// <param name="Port">The port of the web interface.</param>
+    /// <param name="Credentials">The user whose password is stored, when the password protection of LMS is on.</param>
+    public sealed record Lms(ushort Port, LmsUser? Credentials) : ControlSettings;
+
+    /// <summary>Roon through the extension API of its Core.</summary>
+    /// <param name="Host">The host of the Core; the host of the server address when absent.</param>
+    /// <param name="Port">The port of the extension API.</param>
+    public sealed record Roon(string? Host, ushort Port) : ControlSettings;
+}
 
 /// <summary>The LMS user whose password is stored.</summary>
 /// <param name="Username">The user name.</param>
@@ -28,22 +64,37 @@ public sealed record LmsUser(string Username);
 
 /// <summary>A save of the settings: credentials without a password keep the stored password of the same user.</summary>
 /// <param name="Revision">The revision the settings were edited from.</param>
-/// <param name="SourceAddress">The SlimProto address of LMS.</param>
-/// <param name="LmsWeb">The web interface of LMS.</param>
+/// <param name="Connector">The connector and its control.</param>
 /// <param name="MaxPipelines">Maximum number of concurrent audio pipelines.</param>
 /// <param name="Engine">How SoX runs the playback chains.</param>
 public sealed record SettingsUpdate(
     long Revision,
-    IPEndPoint SourceAddress,
-    LmsWebUpdate LmsWeb,
+    ConnectorUpdate Connector,
     ulong MaxPipelines,
     EngineSettings Engine);
 
-/// <summary>The web interface of LMS in a save of the settings.</summary>
-/// <param name="Enabled">Off for a server without it.</param>
-/// <param name="Port">Its port.</param>
-/// <param name="Credentials">The user and, to change it, the password.</param>
-public sealed record LmsWebUpdate(bool Enabled, ushort Port, CredentialsUpdate? Credentials = null);
+/// <summary>The connector in a save of the settings.</summary>
+/// <param name="Kind">The kind of connector.</param>
+/// <param name="ServerAddress">The address of the server.</param>
+/// <param name="Control">The control of the server; <see langword="null"/> plays without one.</param>
+public sealed record ConnectorUpdate(ConnectorKind Kind, IPEndPoint ServerAddress, ControlUpdate? Control);
+
+/// <summary>The control of the server in a save of the settings.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(Lms), "lms")]
+[JsonDerivedType(typeof(Roon), "roon")]
+public abstract record ControlUpdate
+{
+    /// <summary>LMS through its web interface.</summary>
+    /// <param name="Port">The port of the web interface.</param>
+    /// <param name="Credentials">The user and, to change it, the password.</param>
+    public sealed record Lms(ushort Port, CredentialsUpdate? Credentials = null) : ControlUpdate;
+
+    /// <summary>Roon through the extension API of its Core.</summary>
+    /// <param name="Host">The host of the Core; the host of the server address when absent.</param>
+    /// <param name="Port">The port of the extension API.</param>
+    public sealed record Roon(string? Host, ushort Port) : ControlUpdate;
+}
 
 /// <summary>The LMS user in a save of the settings.</summary>
 /// <param name="Username">The user name.</param>

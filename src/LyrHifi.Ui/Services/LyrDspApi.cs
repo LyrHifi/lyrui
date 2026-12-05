@@ -15,7 +15,7 @@ namespace LyrHifi.Ui.Services;
 /// </summary>
 /// <param name="http">The client of the server API, with its cookies.</param>
 /// <param name="auth">The session.</param>
-public sealed class LyrDspApi(HttpClient http, AuthState auth)
+public sealed class LyrDspApi(HttpClient http, AuthState auth) : IPlayerControlApi
 {
     private Task<ProfileCatalog>? catalog;
 
@@ -320,6 +320,52 @@ public sealed class LyrDspApi(HttpClient http, AuthState auth)
     /// <returns>The response.</returns>
     public Task<ProfileResponse> GetProfileResponseAsync(ResponseRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<ProfileResponse>(HttpMethod.Post, "api/profiles/response", Json(request), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ControlInfo> GetControlAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<ControlInfo>(HttpMethod.Get, "api/player", null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<List<PlayerEntry>> GetControlPlayersAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<List<PlayerEntry>>(HttpMethod.Get, "api/player/players", null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PlayerSnapshot> GetPlayerAsync(string playerId, CancellationToken cancellationToken = default) =>
+        SendAsync<PlayerSnapshot>(HttpMethod.Get, $"api/player/{Uri.EscapeDataString(playerId)}", null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<QueuePage> GetQueueAsync(string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<QueuePage>(
+            HttpMethod.Get,
+            FormattableString.Invariant($"api/player/{Uri.EscapeDataString(playerId)}/queue?offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task SendCommandAsync(string playerId, PlayerCommand command, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"api/player/{Uri.EscapeDataString(playerId)}/command", Json<PlayerCommand>(command), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<BrowseOutcome> BrowseAsync(BrowseStep step, CancellationToken cancellationToken = default) =>
+        SendAsync<BrowseOutcome>(HttpMethod.Post, "api/browse", Json(step), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<BrowsePage> GetBrowsePageAsync(
+        string session, string playerId, int offset, int count, CancellationToken cancellationToken = default) =>
+        SendAsync<BrowsePage>(
+            HttpMethod.Get,
+            FormattableString.Invariant(
+                $"api/browse/{Uri.EscapeDataString(session)}?player={Uri.EscapeDataString(playerId)}&offset={offset}&count={count}"),
+            null,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task EditPlaylistAsync(string playlistId, PlaylistEdit edit, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, $"api/playlists/{Uri.EscapeDataString(playlistId)}/edit", Json<PlaylistEdit>(edit), cancellationToken);
+
+    /// <inheritdoc />
+    public string ImageUrl(string key, ImageSize size) =>
+        $"api/images/{Uri.EscapeDataString(key)}?size={SnakeCaseEnumConverter<ImageSize>.Name(size)}";
 
     /// <summary>The body <c>{}</c> of the requests that change state without data.</summary>
     private static StringContent EmptyObject => new("{}", new MediaTypeHeaderValue("application/json"));

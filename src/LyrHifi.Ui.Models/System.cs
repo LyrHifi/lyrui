@@ -12,6 +12,7 @@ namespace LyrHifi.Ui.Models;
 /// <param name="LoginRequired">A session needs the administrator password.</param>
 /// <param name="Engine">The startup verification of sox_ng2.</param>
 /// <param name="Vulkan">The startup probe of the Vulkan device of sox_ng2.</param>
+/// <param name="Connectors">The connectors to a music server, each with the controls of the server it takes.</param>
 public sealed record SystemInfo(
     string Version,
     IPEndPoint HttpAddress,
@@ -21,7 +22,13 @@ public sealed record SystemInfo(
     ulong PlayerTimeoutMs,
     bool LoginRequired,
     EngineReport Engine,
-    VulkanReport Vulkan);
+    VulkanReport Vulkan,
+    IReadOnlyList<ConnectorInfo> Connectors);
+
+/// <summary>A connector the server offers.</summary>
+/// <param name="Kind">The kind of connector.</param>
+/// <param name="Controls">The controls of the server the connector takes.</param>
+public sealed record ConnectorInfo(ConnectorKind Kind, IReadOnlyList<ControlKind> Controls);
 
 /// <summary>The check of the bundled SoX.</summary>
 /// <param name="Ready">No problem keeps it from processing audio.</param>

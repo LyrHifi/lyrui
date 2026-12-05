@@ -171,14 +171,15 @@ public sealed class LiveState : IDisposable
         {
             players[id] = entry;
         }
-        var unchanged = sameSettings && samePlayers && Snapshot!.ProfilesVersion == snapshot.ProfilesVersion;
+        var unchanged = sameSettings && samePlayers && Snapshot!.ProfilesVersion == snapshot.ProfilesVersion
+            && Snapshot.Control == snapshot.Control;
         if (unchanged && !Stale)
         {
             return;
         }
         if (!unchanged)
         {
-            Snapshot = new ControlSnapshot(shown, settings, snapshot.ProfilesVersion);
+            Snapshot = new ControlSnapshot(shown, settings, snapshot.ProfilesVersion, snapshot.Control);
         }
         Stale = false;
         Changed?.Invoke();

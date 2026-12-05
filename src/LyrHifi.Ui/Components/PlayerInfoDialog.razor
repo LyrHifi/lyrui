@@ -63,8 +63,8 @@
                             @Fact(L["playerInfo.pcmSample"], options.PcmSample is { } pcmSample ? Named("playerInfo.samples.", pcmSample) : L["playerInfo.firstSample"])
                             @Fact(L["playerInfo.access"], Named("playerInfo.accessMode.", options.Access))
                             @Fact(L["playerInfo.volume"], options.Mixer is { } mixer ? L["playerInfo.volumeOn", Named("playerInfo.volumeControl.", options.Volume), mixer] : Named("playerInfo.volumeControl.", options.Volume))
-                            @* Without the web interface of LMS no volume of the player goes back to LMS. *@
-                            @Fact(L["playerInfo.followsLms"], !options.FollowsLms ? L["playerInfo.no"] : Live.Snapshot?.Settings.LmsWeb.Enabled == false ? L["playerInfo.oneWayWithoutLmsWeb"] : L["playerInfo.yes"])
+                            @* Without a control of the server no volume of the player goes back to it. *@
+                            @Fact(L["playerInfo.followsLms"], !options.FollowsLms ? L["playerInfo.no"] : Live.Snapshot?.Settings.Connector.Control is null ? L["playerInfo.oneWayWithoutLmsWeb"] : L["playerInfo.yes"])
                             @if (options.Io is { } io)
                             {
                                 @Fact(L["playerInfo.io"], Named("playerInfo.ioMode.", io))

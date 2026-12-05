@@ -303,8 +303,7 @@
     /// <summary>A save of the saved settings with other resources or engine: the stored LMS password stays.</summary>
     private static SettingsUpdate Update(RuntimeSettings saved, ulong pipelines, EngineSettings engine) => new(
         saved.Revision,
-        saved.SourceAddress,
-        new LmsWebUpdate(saved.LmsWeb.Enabled, saved.LmsWeb.Port, saved.LmsWeb.Credentials is { } user ? new CredentialsUpdate(user.Username) : null),
+        saved.Connector.Unchanged(),
         pipelines,
         engine);
 

@@ -87,14 +87,17 @@
     /// <summary>The fields differ from the saved settings.</summary>
     private bool Dirty =>
         settings is not null
-        && (address.Trim() != settings.SourceAddress.ToString()
-            || webEnabled != settings.LmsWeb.Enabled
-            || webPort != settings.LmsWeb.Port
-            || username != (settings.LmsWeb.Credentials?.Username ?? string.Empty)
+        && (address.Trim() != settings.Connector.ServerAddress.ToString()
+            || webEnabled != (settings.Connector.Control is ControlSettings.Lms)
+            || webPort != StoredLms.Port
+            || username != (StoredLms.Credentials?.Username ?? string.Empty)
             || password.Length > 0);
 
+    /// <summary>The stored LMS control, or the defaults of one when the stored connector has none.</summary>
+    private ControlSettings.Lms StoredLms => settings?.Connector.Control as ControlSettings.Lms ?? new ControlSettings.Lms(9000, null);
+
     /// <summary>The server keeps the stored password: it belongs to the user written.</summary>
-    private bool KeepsPassword => username.Length > 0 && username == settings?.LmsWeb.Credentials?.Username;
+    private bool KeepsPassword => username.Length > 0 && username == StoredLms.Credentials?.Username;
 
     /// <inheritdoc />
     public void Dispose() => Live.Changed -= OnLiveChanged;
@@ -172,7 +175,7 @@
             return;
         }
         // With the web interface off its hidden fields keep the stored values.
-        var stored = settings.LmsWeb;
+        var stored = StoredLms;
         if (!webEnabled)
         {
             webPort = stored.Port;
@@ -199,10 +202,15 @@
         var credentials = username.Length > 0 ? new CredentialsUpdate(username, password.Length > 0 ? password : null) : null;
         try
         {
+            // The switch maps to the LMS control or none; a control of another kind stays while the switch is off.
             var saved = await Api.UpdateSettingsAsync(new SettingsUpdate(
                 settings.Revision,
-                endpoint,
-                new LmsWebUpdate(webEnabled, (ushort)webPort.Value, credentials),
+                new ConnectorUpdate(
+                    settings.Connector.Kind,
+                    endpoint,
+                    webEnabled
+                        ? new ControlUpdate.Lms((ushort)webPort.Value, credentials)
+                        : settings.Connector.Control is ControlSettings.Lms ? null : settings.Connector.Unchanged().Control),
                 settings.MaxPipelines,
                 settings.Engine));
             saving = false;
@@ -240,10 +248,10 @@
         settings = saved;
         if (!keepDraft)
         {
-            address = saved.SourceAddress.ToString();
-            webEnabled = saved.LmsWeb.Enabled;
-            webPort = saved.LmsWeb.Port;
-            username = saved.LmsWeb.Credentials?.Username ?? string.Empty;
+            address = saved.Connector.ServerAddress.ToString();
+            webEnabled = saved.Connector.Control is ControlSettings.Lms;
+            webPort = StoredLms.Port;
+            username = StoredLms.Credentials?.Username ?? string.Empty;
             password = string.Empty;
         }
         await EmitReadyAsync();

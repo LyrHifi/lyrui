@@ -309,14 +309,22 @@ public sealed record AssignmentRequest(string? ProfileId = null);
 /// <param name="Status"><c>pending_apply</c> for a connected player, <c>offline</c> otherwise.</param>
 public sealed record ProfileAssignmentResponse(string PlayerId, string? ProfileId, long? DesiredRevision, string Status);
 
-/// <summary>The state of the control plane: the connected players, the settings and the profile revision.</summary>
+/// <summary>
+/// The state of the control plane: the connected players, the settings, the profile revision and the state of the
+/// control of the server.
+/// </summary>
 /// <param name="Players">The connected players.</param>
 /// <param name="Settings">The runtime settings.</param>
 /// <param name="ProfilesVersion">
 /// A counter that changes whenever the profiles or the players may have changed; it restarts with the server, so
 /// only a change means something.
 /// </param>
-public sealed record ControlSnapshot(List<PlayerStatus> Players, RuntimeSettings Settings, ulong ProfilesVersion);
+/// <param name="Control">The state of the control of the server the connector carries.</param>
+public sealed record ControlSnapshot(
+    List<PlayerStatus> Players,
+    RuntimeSettings Settings,
+    ulong ProfilesVersion,
+    ControlState Control);
 
 /// <summary>The state of the control plane with its revision, as the live channel returns it on request.</summary>
 /// <param name="Snapshot">The state.</param>
