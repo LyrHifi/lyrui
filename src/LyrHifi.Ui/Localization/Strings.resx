@@ -786,6 +786,9 @@
   <data name="playerInfo.dsdCause.device_without_dsd" xml:space="preserve">
     <value>No DSD: the device accepts neither native DSD nor the DoP PCM carrier.</value>
   </data>
+  <data name="playerInfo.dsdCause.software_volume" xml:space="preserve">
+    <value>No DSD: the player has software volume, which cannot attenuate DSD, and declares PCM only.</value>
+  </data>
   <data name="playerInfo.dsdCause.player_without_dsd.native" xml:space="preserve">
     <value>No DSD: player started without -D. The device accepts native DSD.</value>
   </data>
@@ -1091,12 +1094,6 @@
   </data>
   <data name="signalPath.muted" xml:space="preserve">
     <value>muted</value>
-  </data>
-  <data name="signalPath.fullScale" xml:space="preserve">
-    <value>full scale</value>
-  </data>
-  <data name="signalPath.dsdSilence" xml:space="preserve">
-    <value>DSD silence</value>
   </data>
   <data name="signalPath.playerSilence" xml:space="preserve">
     <value>player silence</value>
@@ -1509,6 +1506,9 @@
   <data name="issues.noDsdOutput.player_without_dsd" xml:space="preserve">
     <value>{0}the player was started without -D; with DoP, DSD plays only if the DAC decodes it. Restart it with -D or choose the PCM output.</value>
   </data>
+  <data name="issues.noDsdOutput.software_volume" xml:space="preserve">
+    <value>{0}the player has software volume, which cannot attenuate DSD. Use the hardware volume of the DAC or choose the PCM output.</value>
+  </data>
   <data name="issues.noDsdOutput.other" xml:space="preserve">
     <value>{0}the player does not accept DSD. Choose the PCM output.</value>
   </data>
@@ -1577,9 +1577,6 @@
   </data>
   <data name="issues.deviceModulatorMissing" xml:space="preserve">
     <value>{0}this Vulkan engine has no SDM Vulkan modulator. Choose SDM.</value>
-  </data>
-  <data name="issues.dsdWithoutLevelControl" xml:space="preserve">
-    <value>Bit perfect: the player has software volume only and DSD cannot be attenuated. Set a fixed volume in LMS or turn bit perfect off.</value>
   </data>
   <data name="diagnostics.packaging" xml:space="preserve">
     <value>Preparing…</value>

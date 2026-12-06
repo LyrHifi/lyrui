@@ -536,12 +536,6 @@ public enum IssueCode
     /// <summary>The device modulator, with a sox_ng2 that does not expose it.</summary>
     DeviceModulatorMissing,
 
-    /// <summary>
-    /// Bit perfect: a DSD source, while nobody sets the level of the DSD output: the player has software volume and
-    /// the source no fixed level.
-    /// </summary>
-    DsdWithoutLevelControl,
-
     /// <summary>The source rate is below the lowest the bridge plays.</summary>
     SourceRateBelowMinimum,
 }
@@ -555,4 +549,10 @@ public enum DsdCause
 
     /// <summary>The player was started without DSD output; the device accepts native DSD or a DoP PCM carrier.</summary>
     PlayerWithoutDsd,
+
+    /// <summary>
+    /// The player has software volume, which cannot attenuate DSD, and declares PCM only; the device accepts native
+    /// DSD or a DoP PCM carrier.
+    /// </summary>
+    SoftwareVolume,
 }

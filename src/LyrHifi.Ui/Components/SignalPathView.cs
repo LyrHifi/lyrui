@@ -246,10 +246,6 @@ internal sealed record SignalPathView(bool Clipping, ulong Underruns, string Rou
                         {
                             level = [l["signalPath.playerSilence"]];
                         }
-                        else if (Text(p["dsd"], string.Empty) is { Length: > 0 } dsd)
-                        {
-                            level = [dsd == "silence" ? l["signalPath.dsdSilence"] : l["signalPath.fullScale"]];
-                        }
                         else if (p["gain_db"]?.GetValueKind() == JsonValueKind.Number)
                         {
                             level = [SignedDb(p["gain_db"])];

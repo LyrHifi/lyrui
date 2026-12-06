@@ -28,6 +28,7 @@ internal static class OutputIssueText
             {
                 DsdCause.DeviceWithoutDsd => "device_without_dsd",
                 DsdCause.PlayerWithoutDsd => "player_without_dsd",
+                DsdCause.SoftwareVolume => "software_volume",
                 _ => "other",
             }), where],
             IssueCode.RateNotAccepted => rate.Length > 0
@@ -54,7 +55,6 @@ internal static class OutputIssueText
             IssueCode.SourceRateBelowMinimum => localizer["issues.sourceRateBelowMinimum", rate],
             IssueCode.VulkanRequired => localizer["issues.vulkanRequired", where],
             IssueCode.DeviceModulatorMissing => localizer["issues.deviceModulatorMissing", where],
-            IssueCode.DsdWithoutLevelControl => localizer["issues.dsdWithoutLevelControl"],
             _ => null,
         };
         return text?.Value ?? where + SnakeCaseEnumConverter<IssueCode>.Name(issue.Code);

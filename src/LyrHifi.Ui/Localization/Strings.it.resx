@@ -786,6 +786,9 @@
   <data name="playerInfo.dsdCause.device_without_dsd" xml:space="preserve">
     <value>Niente DSD: il dispositivo non accetta né il DSD nativo né la portante PCM del DoP.</value>
   </data>
+  <data name="playerInfo.dsdCause.software_volume" xml:space="preserve">
+    <value>Niente DSD: il player ha il volume software, che non può attenuare il DSD, e dichiara solo PCM.</value>
+  </data>
   <data name="playerInfo.dsdCause.player_without_dsd.native" xml:space="preserve">
     <value>Niente DSD: player avviato senza -D. Il dispositivo accetta il DSD nativo.</value>
   </data>
@@ -1091,12 +1094,6 @@
   </data>
   <data name="signalPath.muted" xml:space="preserve">
     <value>muto</value>
-  </data>
-  <data name="signalPath.fullScale" xml:space="preserve">
-    <value>piena scala</value>
-  </data>
-  <data name="signalPath.dsdSilence" xml:space="preserve">
-    <value>silenzio DSD</value>
   </data>
   <data name="signalPath.playerSilence" xml:space="preserve">
     <value>silenzio dal player</value>
@@ -1509,6 +1506,9 @@
   <data name="issues.noDsdOutput.player_without_dsd" xml:space="preserve">
     <value>{0}il player è stato avviato senza -D; col DoP il DSD si sente solo se il DAC decodifica il DoP. Riavvialo con -D o scegli l'uscita PCM.</value>
   </data>
+  <data name="issues.noDsdOutput.software_volume" xml:space="preserve">
+    <value>{0}il player ha il volume software, che non può attenuare il DSD. Usa il volume hardware del DAC oppure scegli l'uscita PCM.</value>
+  </data>
   <data name="issues.noDsdOutput.other" xml:space="preserve">
     <value>{0}il player non accetta il DSD. Scegli l'uscita PCM.</value>
   </data>
@@ -1577,9 +1577,6 @@
   </data>
   <data name="issues.deviceModulatorMissing" xml:space="preserve">
     <value>{0}questo motore Vulkan non ha il modulatore SDM Vulkan. Scegli SDM.</value>
-  </data>
-  <data name="issues.dsdWithoutLevelControl" xml:space="preserve">
-    <value>Bit perfect: il player ha solo volume software e il DSD non si può attenuare. Usa il volume fisso in LMS oppure disattiva il bit perfect.</value>
   </data>
   <data name="diagnostics.packaging" xml:space="preserve">
     <value>Preparazione…</value>

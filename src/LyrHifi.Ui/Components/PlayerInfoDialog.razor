@@ -157,9 +157,12 @@
                         }
                         @if (p.DsdCause is { } cause)
                         {
-                            <p class="muted">@(cause == DsdCause.DeviceWithoutDsd
-                                ? L["playerInfo.dsdCause.device_without_dsd"]
-                                : L["playerInfo.dsdCause.player_without_dsd." + (read?.NativeDsd.Count > 0 ? "native" : "dop")])</p>
+                            <p class="muted">@(cause switch
+                            {
+                                DsdCause.DeviceWithoutDsd => L["playerInfo.dsdCause.device_without_dsd"],
+                                DsdCause.SoftwareVolume => L["playerInfo.dsdCause.software_volume"],
+                                _ => L["playerInfo.dsdCause.player_without_dsd." + (read?.NativeDsd.Count > 0 ? "native" : "dop")],
+                            })</p>
                         }
                     </section>
                     @{
