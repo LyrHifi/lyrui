@@ -4,6 +4,7 @@
 @inject LiveState Live
 @inject IUiLanguage Language
 @inject LanguageChoice Choice
+@inject Embedding Embedding
 @inject ProfileDraft Drafts
 @inject NavigationManager Navigation
 @using Microsoft.AspNetCore.Components.Sections
@@ -28,41 +29,45 @@
                     <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Warning">@L["shell.reconnecting"]</FluentBadge>
                 }
             </span>
-            <div class="wide-only">
-                <LanguageSelector />
-            </div>
-            @if (Auth.LoginRequired)
+            @* Inside LyrDroid the language is the one of the phone and the session the one of the app. *@
+            @if (!Embedding.Embedded)
             {
                 <div class="wide-only">
-                    <FluentButton Class="sign-out" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" OnClick="LogoutAsync">
-                        <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
-                        @L["shell.signOut"]
+                    <LanguageSelector />
+                </div>
+                @if (Auth.LoginRequired)
+                {
+                    <div class="wide-only">
+                        <FluentButton Class="sign-out" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" OnClick="LogoutAsync">
+                            <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
+                            @L["shell.signOut"]
+                        </FluentButton>
+                    </div>
+                }
+                @* Phones and narrower desktops: the language and the sign out in one menu. *@
+                <div class="phone-menu">
+                    <FluentButton Id="phone-menu-trigger" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly aria-label="@L["shell.menu"]">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
                     </FluentButton>
+                    <FluentMenu Trigger="phone-menu-trigger">
+                        <FluentMenuList>
+                            @foreach (var language in UiLanguages.All)
+                            {
+                                <FluentMenuItem @key="@((language.Code, Choice.Count))" Role="MenuItemRole.Radio" Checked="@(language.Code == Language.Current)" lang="@language.Code"
+                                                CheckedChanged="@(isChecked => isChecked == true ? Choice.ChooseAsync(language.Code) : Task.CompletedTask)">@language.Name</FluentMenuItem>
+                            }
+                            @if (Auth.LoginRequired)
+                            {
+                                <FluentDivider role="separator" />
+                                <FluentMenuItem OnClick="LogoutAsync">
+                                    <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
+                                    @L["shell.signOut"]
+                                </FluentMenuItem>
+                            }
+                        </FluentMenuList>
+                    </FluentMenu>
                 </div>
             }
-            @* Phones and narrower desktops: the language and the sign out in one menu. *@
-            <div class="phone-menu">
-                <FluentButton Id="phone-menu-trigger" Appearance="ButtonAppearance.Subtle" Type="ButtonType.Button" IconOnly aria-label="@L["shell.menu"]">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5h.01M12 12h.01M12 19h.01" /></svg>
-                </FluentButton>
-                <FluentMenu Trigger="phone-menu-trigger">
-                    <FluentMenuList>
-                        @foreach (var language in UiLanguages.All)
-                        {
-                            <FluentMenuItem @key="@((language.Code, Choice.Count))" Role="MenuItemRole.Radio" Checked="@(language.Code == Language.Current)" lang="@language.Code"
-                                            CheckedChanged="@(isChecked => isChecked == true ? Choice.ChooseAsync(language.Code) : Task.CompletedTask)">@language.Name</FluentMenuItem>
-                        }
-                        @if (Auth.LoginRequired)
-                        {
-                            <FluentDivider role="separator" />
-                            <FluentMenuItem OnClick="LogoutAsync">
-                                <svg slot="start" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="@SignOutIcon" /></svg>
-                                @L["shell.signOut"]
-                            </FluentMenuItem>
-                        }
-                    </FluentMenuList>
-                </FluentMenu>
-            </div>
         </header>
     }
     <main class="page-content">

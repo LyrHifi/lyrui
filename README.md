@@ -14,6 +14,9 @@ The shared web interface of LyrHifi: Razor components that a host runs in the br
   - **Texts** (`Localization/`): English and Italian resources, read through
     `IStringLocalizer<Strings>`.
   - **Theme**: the system's light or dark scheme, on the Fluent UI tokens (`wwwroot/theme.css`).
+  - **Inside LyrDroid** (`Embedding`): the app opens the pages with `?embedded=light` or
+    `?embedded=dark` and `?language=`; the pages take its theme and language and have no
+    choice of the language and no sign out.
 
 A host provides what depends on it: the `HttpClient` of the server, the live channel
 (`ILiveChannel`), the language store (`IUiLanguage`) and the file saver (`IFileSaver`).

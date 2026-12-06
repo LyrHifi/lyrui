@@ -36,6 +36,8 @@ public static class UiServiceCollectionExtensions
         services.AddScoped<LanguageChoice>();
         services.AddScoped<Toasts>();
         services.AddScoped<Formats>();
+        // Read once, from the address the pages start from.
+        services.AddSingleton<Embedding>();
         return services;
     }
 }
