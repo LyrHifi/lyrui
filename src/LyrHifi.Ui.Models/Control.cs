@@ -23,7 +23,7 @@ public enum ControlState
     Unreachable,
 }
 
-/// <summary>A player of the server as the selector lists it: an LMS player or a Roon zone.</summary>
+/// <summary>A player of the server: an LMS player or a Roon zone.</summary>
 /// <param name="Id">The id of the player on the server.</param>
 /// <param name="Name">The name of the player.</param>
 /// <param name="Playing">Whether the player plays.</param>
@@ -31,11 +31,48 @@ public enum ControlState
 /// The id of the LyrDSP player this player of the server is, the <see cref="PlayerStatus.Id"/> of the player;
 /// <see langword="null"/> for the other players of the server.
 /// </param>
+/// <param name="Outputs">The outputs of a Roon zone; <see langword="null"/> for an LMS player.</param>
 public sealed record PlayerEntry(
     string Id,
     string Name,
     bool Playing,
+    [property: JsonPropertyName("lyrdsp_player_id")] string? LyrDspPlayerId,
+    List<ZoneOutput>? Outputs);
+
+/// <summary>An output of a Roon zone.</summary>
+/// <param name="OutputId">The id of the output on the Core, which stays when the output is renamed.</param>
+/// <param name="Name">The name of the output.</param>
+/// <param name="LyrPlayer">The output is a LyrPlayer: its source control is named <c>LyrPlayer</c>.</param>
+/// <param name="LyrDspPlayerId">
+/// The LyrDSP player the output is paired with, the <see cref="PlayerStatus.Id"/> of the player.
+/// </param>
+public sealed record ZoneOutput(
+    string OutputId,
+    string Name,
+    [property: JsonPropertyName("lyrplayer")] bool LyrPlayer,
     [property: JsonPropertyName("lyrdsp_player_id")] string? LyrDspPlayerId);
+
+/// <summary>A LyrPlayer output of a Roon zone, for the choice of the zone of a LyrDSP player.</summary>
+/// <param name="ZoneId">The id of the zone, the <see cref="PlayerEntry.Id"/> of the zone.</param>
+/// <param name="ZoneName">The name of the zone.</param>
+/// <param name="OutputId">The id of the output on the Core.</param>
+/// <param name="OutputName">The name of the output.</param>
+/// <param name="PlayerId">
+/// The LyrDSP player the output is paired with; <see langword="null"/> while the output is free.
+/// </param>
+/// <param name="PlayerName">The name of <paramref name="PlayerId"/>.</param>
+public sealed record RoonZoneChoice(
+    string ZoneId, string ZoneName, string OutputId, string OutputName, string? PlayerId, string? PlayerName);
+
+/// <summary>The Roon output paired with a LyrDSP player.</summary>
+/// <param name="OutputId">The id of the output on the Core; <see langword="null"/> while the player has none.</param>
+/// <param name="ZoneId">The zone that holds the output now; <see langword="null"/> while the Core does not list it.</param>
+/// <param name="Missing">The Core gave its zones and none has the output.</param>
+public sealed record RoonPairing(string? OutputId, string? ZoneId, bool Missing);
+
+/// <summary>Pairs a LyrDSP player with a Roon output, which leaves the player it was paired with.</summary>
+/// <param name="OutputId">The id of the output on the Core, a LyrPlayer output.</param>
+public sealed record RoonPairingRequest(string OutputId);
 
 /// <summary>The players of the server with their revision, as the live channel sends them.</summary>
 /// <param name="Players">The players.</param>
@@ -180,6 +217,10 @@ public enum VolumeKind
 /// <param name="ImageKey">The key of the cover, for <c>/api/images/{key}</c>.</param>
 /// <param name="ArtistImageKey">The key of an image of the artist.</param>
 /// <param name="Favorite">Whether the track is among the favorites; <see langword="null"/> when it cannot be one.</param>
+/// <param name="Ref">The reference of the track, for <c>/api/player/{id}/play</c>, where the server tells it.</param>
+/// <param name="AlbumRef">The reference of the album, where the server tells it.</param>
+/// <param name="ArtistRef">The reference of the artist, where the server tells it.</param>
+/// <param name="StartsRadio">The track takes <see cref="ItemAction.StartRadio"/> with <paramref name="Ref"/>.</param>
 public sealed record NowPlaying(
     string Line1,
     string? Line2,
@@ -188,7 +229,11 @@ public sealed record NowPlaying(
     double? Position,
     string? ImageKey,
     string? ArtistImageKey,
-    bool? Favorite);
+    bool? Favorite,
+    string? Ref,
+    string? AlbumRef,
+    string? ArtistRef,
+    bool StartsRadio);
 
 /// <summary>The summary of the queue of a player; its items come a page at a time.</summary>
 /// <param name="Count">The number of items.</param>
@@ -211,7 +256,21 @@ public sealed record QueuePage(int Offset, int Count, string Version, List<Queue
 /// <param name="Line3">The third line, the album.</param>
 /// <param name="Duration">The duration in seconds.</param>
 /// <param name="ImageKey">The key of the cover.</param>
-public sealed record QueueItem(string Id, string Line1, string? Line2, string? Line3, double? Duration, string? ImageKey);
+/// <param name="Ref">The reference of the track, for <c>/api/player/{id}/play</c>, where the server tells it.</param>
+/// <param name="AlbumRef">The reference of the album, where the server tells it.</param>
+/// <param name="ArtistRef">The reference of the artist, where the server tells it.</param>
+/// <param name="StartsRadio">The track takes <see cref="ItemAction.StartRadio"/> with <paramref name="Ref"/>.</param>
+public sealed record QueueItem(
+    string Id,
+    string Line1,
+    string? Line2,
+    string? Line3,
+    double? Duration,
+    string? ImageKey,
+    string? Ref,
+    string? AlbumRef,
+    string? ArtistRef,
+    bool StartsRadio);
 
 /// <summary>The control of the server: what it offers beyond the common player, from which the interface decides what to show.</summary>
 /// <param name="Kind">The kind of control.</param>

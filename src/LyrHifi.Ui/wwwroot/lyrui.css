@@ -186,12 +186,3 @@ fluent-dialog-body::part(title) { z-index: 2; }
 
 /* The line under the selected tab stacks within its tab list, under the bar at the top of the page. */
 fluent-tablist { isolation: isolate; }
-
-/* A subtle button that turns a mode on and off: tinted while on. */
-fluent-button.toggle.on { color: var(--colorBrandForeground1); background-color: var(--colorBrandBackground2); }
-
-/* A slider over many steps, as a position or a volume: a plain track, without a mark at each step. */
-.plain > fluent-slider { --step-rate: 200%; }
-
-/* The copy of a row that follows the pointer while the row is dragged to another position. */
-.drag-ghost { background: var(--colorNeutralBackground1); border-radius: var(--borderRadiusMedium); box-shadow: var(--shadow16); opacity: 0.95; }

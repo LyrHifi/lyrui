@@ -9,9 +9,8 @@ public static class UiServiceCollectionExtensions
 {
     /// <summary>
     /// Registers FluentUI, the texts and the services of the interface. The host registers in addition the
-    /// <see cref="HttpClient"/> of the server API with its cookies, an <see cref="ILiveChannel"/> with its
-    /// <see cref="IPlayerChannel"/>, an <see cref="IUiLanguage"/> and an <see cref="IFileSaver"/>. A host that drives the
-    /// volume of its own player registers its <see cref="IPlayerVolumes"/> after this call.
+    /// <see cref="HttpClient"/> of the server API with its cookies, an <see cref="ILiveChannel"/>, an
+    /// <see cref="IUiLanguage"/> and an <see cref="IFileSaver"/>.
     /// </summary>
     /// <param name="services">The services of the host.</param>
     /// <returns><paramref name="services"/>.</returns>
@@ -31,9 +30,6 @@ public static class UiServiceCollectionExtensions
         services.AddLocalization();
         services.AddScoped<AuthState>();
         services.AddScoped<LyrDspApi>();
-        services.AddScoped<IPlayerControlApi>(provider => provider.GetRequiredService<LyrDspApi>());
-        services.AddScoped<ServerPlayerVolumes>();
-        services.AddScoped<IPlayerVolumes>(provider => provider.GetRequiredService<ServerPlayerVolumes>());
         services.AddScoped<LiveState>();
         services.AddScoped<ProfileDraft>();
         services.AddScoped<PageScript>();
