@@ -3,9 +3,9 @@
 .panel + .panel { margin-top: 0; }
 .card { display: grid; align-content: start; gap: var(--spacingVerticalS); }
 .card-header { display: flex; align-items: start; justify-content: space-between; gap: var(--spacingHorizontalS); }
-.card-title { min-width: 0; }
+.card-title { flex: 1 1 auto; min-width: 0; contain: inline-size; }
 .card-title h2 { margin: 0; overflow-wrap: anywhere; }
-.card-title .muted { overflow-wrap: anywhere; }
+.card-title .muted { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-tools { display: flex; align-items: center; gap: var(--spacingHorizontalXXS); margin-inline-start: auto; }
 .card .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .link { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacingVerticalXXS) var(--spacingHorizontalS); }
